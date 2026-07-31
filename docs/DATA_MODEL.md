@@ -189,13 +189,15 @@ erDiagram
 
 | 字段 | 类型 | 约束/说明 |
 |---|---|---|
-| `platform_widget_id` | INTEGER | PK，Android 分配 |
+| `platform_widget_id` | INTEGER | PK，Android 分配，范围 1～2147483647 |
 | `kind` | TEXT | `today_list/single_habit` |
 | `habit_id` | TEXT | 单习惯组件必填 |
 | `size_class` | TEXT | 当前尺寸投影 |
 | `updated_at_utc` | INTEGER | 非空 |
 
 此表是 Android 设备专属状态，不进入跨端备份。
+表使用 `WITHOUT ROWID`，调用方必须显式传入有效的 Android widget ID，禁止
+SQLite 通过 rowid 别名自动生成主键。
 
 ### 4.10 `app_settings`
 
@@ -294,3 +296,23 @@ magic | format_version | kdf_params | salt | nonce | encrypted_payload | auth_ta
 3. Flutter 和 Kotlin 共同使用的表变更必须同步更新契约测试；
 4. 新应用可读取当前版本及至少前一个 Beta 备份版本；
 5. 不支持的未来版本必须拒绝导入，不尝试猜测字段。
+
+### 8.1 Drift schema 快照
+
+schema v1 是首个正式数据库版本，不存在也不伪造 v0 → v1 迁移。使用项目
+锁定的 Drift 工具生成和验证 v1 快照：
+
+```bash
+dart run drift_dev schema dump \
+  lib/core/database/app_database.dart \
+  test/drift
+dart run drift_dev schema generate \
+  test/drift \
+  test/core/database/generated
+flutter test test/core/database/migration_test.dart
+```
+
+首次真实升级到 schema v2 时，先保留
+`test/drift/drift_schema_v1.json`，再生成 v2 快照，并新增基于 v1 fixture
+的 v1 → v2 schema 与数据完整性测试。禁止用当前 schema 反向构造虚假的
+历史版本。

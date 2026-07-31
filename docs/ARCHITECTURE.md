@@ -184,6 +184,8 @@ iOS 采用滚动窗口安排未来提醒，不一次展开无限重复：
 
 - 无账号、无服务器、无远程配置；
 - Android manifest 不声明网络权限；
+- Android 禁用系统 Auto Backup，并排除云端备份与设备迁移；只有用户主动生成的
+  加密备份可离开应用沙箱；
 - iOS/Flutter 代码不包含网络 client 和联网 SDK；
 - 数据库默认由 OS sandbox 保护；
 - 应用锁密钥进入系统安全存储，不进入 SQLite 或备份；

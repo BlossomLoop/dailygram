@@ -217,6 +217,8 @@
 
 - PRD 默认业务规则、Flutter SDK 安装和 Android 工程初始化已确认；
 - Flutter 3.44.8、Android API 36 与 ARM64 模拟器已就绪；
+- M1 工程骨架和 M2A 领域/SQLite 数据库基础已完成并通过完整质量门禁；
+- M2B 习惯持久化与事务用例、M2C 派生规则与统计契约尚待实施；
 - 完整 Xcode、iOS Simulator 和 CocoaPods 尚未安装；
 - Xiaomi 真机尚未连接，具体型号、系统版本和 Android API 待记录；
 - iOS Beta 仍限定为 Simulator 预览，不能代表 iPhone 真机通过。

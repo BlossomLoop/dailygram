@@ -1,0 +1,169 @@
+# DailyGram 开发工具链
+
+本文记录 2026-07-31 在当前 macOS Apple Silicon 开发机上实际验证过的
+工具版本、固定路径和验证结果。未列为“通过”的项目不得视为已验证。
+
+## 1. Flutter
+
+| 项目 | 值 |
+|---|---|
+| Flutter | 3.44.8 stable |
+| Dart | 3.12.2 |
+| DevTools | 2.57.0 |
+| SDK 路径 | `/Users/DG39XCTVJV/work/tools/flutter/3.44.8` |
+| CLI 遥测 | 已关闭 |
+| 全局 PATH | 未修改 |
+
+当前终端可直接使用固定路径：
+
+```bash
+/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter --version
+```
+
+## 2. Android
+
+| 项目 | 值 |
+|---|---|
+| Android SDK | `/Users/DG39XCTVJV/Library/Android/sdk` |
+| Command-line Tools | 22.0 |
+| Platform | Android 16 / API 36 |
+| Platform Tools | 37.0.0 |
+| Build Tools | 36.0.0、36.1.0 |
+| Emulator | 36.6.11.0 |
+| NDK | 28.2.13676358 / r28c |
+| CMake | 3.22.1 |
+| JDK | Android Studio JBR 21.0.6 |
+| Gradle | 9.1.0 |
+| Android Gradle Plugin | 9.0.1 |
+| Kotlin | 2.3.20 |
+
+Android Command-line Tools 的官方 ARM64 压缩包已经过 SHA-256 校验：
+
+```text
+835b62a26162b229b441d1f6d4680383815a270809eb33522c0d480fa5002c4e
+```
+
+### 虚拟设备
+
+| 项目 | 值 |
+|---|---|
+| AVD | `DailyGram_API_36` |
+| 设备模板 | Pixel 7 |
+| 系统镜像 | Google APIs ARM64 Revision 7 |
+| Android | 16 / API 36 |
+| ABI | `arm64-v8a` |
+| 分辨率 | 1080 × 2400 |
+| ADB 序列号 | `emulator-5554`，每次启动可能变化 |
+
+首次开机已经验证：
+
+- `sys.boot_completed=1`；
+- Flutter 能识别为 Android 移动设备；
+- CPU 使用 macOS Hypervisor Framework 硬件加速；
+- 当前开发机内存压力较高时会自动使用软件图形渲染，功能可用但性能较慢。
+
+## 3. Flutter 依赖
+
+### 运行时依赖
+
+| 依赖 | 版本 | 用途 |
+|---|---|---|
+| `flutter` | SDK | Material 应用与跨平台运行时 |
+| `flutter_localizations` | SDK | Flutter 中文本地化支持 |
+| `flutter_riverpod` | `^3.4.2` | 依赖注入与状态管理基础 |
+| `go_router` | `^17.3.0` | 声明式路由与四个主目的地切换 |
+| `intl` | `^0.20.2` | 本地化消息与区域格式支持 |
+
+### 开发依赖
+
+| 依赖 | 版本 | 用途 |
+|---|---|---|
+| `flutter_test` | SDK | Widget 与单元测试 |
+| `flutter_lints` | `^6.0.0` | Flutter/Dart 静态分析规则 |
+
+`pubspec.yaml` 未引入 HTTP、Dio 或 Analytics 依赖。
+
+## 4. 工程平台约束
+
+| 项目 | 值 |
+|---|---|
+| Dart 包名 | `dailygram` |
+| Android application ID | `com.dailygram.app` |
+| Android 最低版本 | API 28 / Android 9 |
+| Android 目标版本 | API 36 |
+| iOS bundle ID | `com.dailygram.app` |
+| iOS 最低版本 | 16.0 |
+
+Android 主 Manifest 不声明 `INTERNET` 权限。Debug Manifest 包含 Flutter
+调试、热重载所需的 `INTERNET` 权限，因此 Debug APK 的合并权限清单包含
+`INTERNET`。这不作为 Release 离线门禁的失败依据；产品“完全离线”的最终
+门禁必须检查 Release APK 的合并 Manifest，不能用 Debug APK 代替。
+
+## 5. M1 质量门禁
+
+仓库脚本：
+
+```bash
+/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter pub get
+bash tool/quality_gate.sh
+```
+
+依赖获取是质量门禁的明确前置步骤；门禁内的 analyze、test 和 build 均使用
+`--no-pub`，不会隐式修改依赖解析结果。
+
+脚本可从任意工作目录调用，并按以下顺序执行：
+
+1. 切换到脚本所在仓库根目录；
+2. 检查 Android 主 Manifest 不包含 `android.permission.INTERNET`；
+3. 运行 `flutter gen-l10n` 更新本地化生成文件；
+4. 运行 Dart 格式检查；
+5. 运行 Flutter 静态分析；
+6. 运行全部测试；
+7. 构建 Debug APK。
+
+如设置了 `FLUTTER_BIN`，脚本使用显式路径；否则优先使用 PATH 中的 Flutter，
+最后回退到本机固定 Flutter 3.44.8 路径。未设置 `DART_BIN` 时，脚本从所选
+Flutter 的 `bin` 目录派生 Dart，确保两者属于同一 SDK。工具不存在或不可执行
+时，脚本会输出明确错误并退出。
+
+## 6. 已通过的验证
+
+```bash
+/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/dart \
+  format --output=none --set-exit-if-changed lib test
+
+/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter gen-l10n
+/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter analyze --no-pub
+/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter test --no-pub
+/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter build apk --debug --no-pub
+```
+
+结果：
+
+- `dart format` 检查 16 个文件，0 个文件变化；
+- `flutter analyze` 通过，0 问题；
+- `flutter test` 通过，9/9 测试成功；
+- `flutter build apk --debug` 通过；
+- `flutter gen-l10n` 通过，未出现 `synthetic-package` 废弃警告，重复生成
+  后两个生成文件的 SHA-256 保持一致；
+- Android 主 Manifest 的 `INTERNET` 权限检查无匹配；
+- Debug APK 权限清单包含 `INTERNET`，来源为 Flutter Debug Manifest，
+  不作为 Release 离线门禁。
+
+当前 Debug APK：
+
+```text
+build/app/outputs/flutter-apk/app-debug.apk
+SHA-256: bce4ad22e2efe399defdf2add690de669920c5f81b4ddc25d1dccafae0e39af5
+大小: 169592807 bytes（约 162 MiB）
+```
+
+## 7. 未完成项
+
+- 完整 Xcode 尚未安装；
+- iOS Simulator runtime 尚未安装；
+- CocoaPods 尚未安装；
+- iOS 构建尚未验证；
+- Xiaomi 真机尚未连接，型号、系统版本和 Android API 未记录；
+- Release APK 和 Release 权限清单尚未验证；
+- Android API 28 最低版本兼容性模拟器尚未安装。

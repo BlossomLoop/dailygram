@@ -1,0 +1,27 @@
+{
+  "@@locale": "zh",
+  "appName": "DailyGram",
+  "@appName": {
+    "description": "应用标题与品牌名称"
+  },
+  "todayTab": "今天",
+  "@todayTab": {
+    "description": "底部导航栏“今天”页签标签"
+  },
+  "calendarTab": "日历",
+  "@calendarTab": {
+    "description": "底部导航栏“日历”页签标签"
+  },
+  "statisticsTab": "统计",
+  "@statisticsTab": {
+    "description": "底部导航栏“统计”页签标签"
+  },
+  "settingsTab": "设置",
+  "@settingsTab": {
+    "description": "底部导航栏“设置”页签标签"
+  },
+  "foundationPlaceholder": "功能将在后续里程碑中实现",
+  "@foundationPlaceholder": {
+    "description": "M1 应用骨架主内容区的占位提示"
+  }
+}

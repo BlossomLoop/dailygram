@@ -1,0 +1,255 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "DailyGram 本地优先架构",
+    "subtitle": "Flutter 双端主体、Android 原生小组件、设备内唯一数据源",
+    "output": "dailygram-architecture.html",
+    "quality_profile": "showcase",
+    "animation": "none",
+    "views": [
+      {
+        "id": "daily-record",
+        "label": "日常记录主路径",
+        "focus": ["user", "flutter_ui", "view_models", "domain_rules", "repositories", "sqlite"],
+        "note": "从用户操作到设备内权威记录的主路径。"
+      },
+      {
+        "id": "reminder-path",
+        "label": "本地提醒路径",
+        "focus": ["domain_rules", "reminder_planner", "platform_notifications"],
+        "note": "业务规则生成计划，再由系统本地通知执行。"
+      },
+      {
+        "id": "widget-and-backup",
+        "label": "小组件与备份",
+        "focus": ["android_widget", "sqlite", "repositories", "backup_service", "encrypted_file"],
+        "note": "Android 小组件直接写入权威记录；备份经认证加密后离开应用沙箱。"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "user",
+      "type": "external",
+      "label": "用户",
+      "sublabel": "Android / iOS",
+      "pos": [30, 310],
+      "size": [120, 64]
+    },
+    {
+      "id": "flutter_ui",
+      "type": "frontend",
+      "label": "Flutter 界面",
+      "sublabel": "Today / Calendar / Stats",
+      "pos": [200, 310],
+      "size": [150, 64]
+    },
+    {
+      "id": "view_models",
+      "type": "frontend",
+      "label": "View Models",
+      "sublabel": "页面状态与命令",
+      "pos": [400, 310],
+      "size": [150, 64]
+    },
+    {
+      "id": "domain_rules",
+      "type": "backend",
+      "label": "领域规则",
+      "sublabel": "换日 / 周目标 / 统计",
+      "pos": [600, 310],
+      "size": [150, 64]
+    },
+    {
+      "id": "repositories",
+      "type": "backend",
+      "label": "Repositories",
+      "sublabel": "业务数据唯一入口",
+      "pos": [800, 310],
+      "size": [150, 64]
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "设备内权威数据",
+      "pos": [1020, 310],
+      "size": [150, 64]
+    },
+    {
+      "id": "reminder_planner",
+      "type": "backend",
+      "label": "提醒计划器",
+      "sublabel": "可重建计划投影",
+      "pos": [600, 100],
+      "size": [150, 64]
+    },
+    {
+      "id": "platform_notifications",
+      "type": "cloud",
+      "label": "系统本地通知",
+      "sublabel": "AlarmManager / UNCenter",
+      "pos": [800, 100],
+      "size": [170, 64]
+    },
+    {
+      "id": "android_widget",
+      "type": "frontend",
+      "label": "Android 小组件",
+      "sublabel": "Kotlin 原生读写网关",
+      "pos": [1010, 100],
+      "size": [170, 64]
+    },
+    {
+      "id": "secure_storage",
+      "type": "security",
+      "label": "系统安全存储",
+      "sublabel": "应用锁密钥",
+      "pos": [1200, 310],
+      "size": [150, 64]
+    },
+    {
+      "id": "backup_service",
+      "type": "security",
+      "label": "备份服务",
+      "sublabel": "校验 + 认证加密",
+      "pos": [800, 500],
+      "size": [150, 64]
+    },
+    {
+      "id": "encrypted_file",
+      "type": "external",
+      "label": "加密备份文件",
+      "sublabel": "用户主动保存",
+      "pos": [1200, 500],
+      "size": [150, 64]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Flutter 共享应用主体",
+      "wraps": ["flutter_ui", "view_models", "domain_rules", "repositories", "reminder_planner", "backup_service"]
+    },
+    {
+      "kind": "security-group",
+      "label": "设备私有存储边界",
+      "wraps": ["sqlite", "secure_storage"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "user-to-ui",
+      "from": "user",
+      "to": "flutter_ui",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ui-to-view-model",
+      "from": "flutter_ui",
+      "to": "view_models"
+    },
+    {
+      "id": "view-model-to-domain",
+      "from": "view_models",
+      "to": "domain_rules"
+    },
+    {
+      "id": "domain-to-repositories",
+      "from": "domain_rules",
+      "to": "repositories",
+      "variant": "emphasis"
+    },
+    {
+      "id": "repositories-to-sqlite",
+      "from": "repositories",
+      "to": "sqlite",
+      "label": "事务",
+      "variant": "emphasis"
+    },
+    {
+      "id": "domain-to-reminder",
+      "from": "domain_rules",
+      "to": "reminder_planner",
+      "label": "生成计划",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "reminder-to-platform",
+      "from": "reminder_planner",
+      "to": "platform_notifications",
+      "label": "本地调度",
+      "variant": "dashed"
+    },
+    {
+      "id": "widget-to-sqlite",
+      "from": "android_widget",
+      "to": "sqlite",
+      "label": "受限 UPSERT",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "route": "straight",
+      "labelAt": [1140, 237]
+    },
+    {
+      "id": "repositories-to-backup",
+      "from": "repositories",
+      "to": "backup_service",
+      "label": "规范化 DTO",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [920, 470]
+    },
+    {
+      "id": "repositories-to-secure-storage",
+      "from": "repositories",
+      "to": "secure_storage",
+      "label": "锁状态",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "bottom",
+      "via": [[875, 430], [1275, 430]],
+      "labelAt": [1080, 420]
+    },
+    {
+      "id": "backup-to-file",
+      "from": "backup_service",
+      "to": "encrypted_file",
+      "label": "AES-GCM",
+      "variant": "security",
+      "fromSide": "right",
+      "toSide": "left",
+      "route": "straight",
+      "labelDy": -20
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "单一事实源",
+      "items": [
+        "SQLite 保存全部权威业务数据",
+        "统计与提醒计划均可从业务表重建"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "平台边界",
+      "items": [
+        "Flutter 共享界面和领域规则",
+        "Kotlin 仅实现小组件与 Android 恢复钩子"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "离线与安全",
+      "items": [
+        "运行时不依赖网络或账号",
+        "只有加密备份文件可由用户主动带出沙箱"
+      ]
+    }
+  ]
+}

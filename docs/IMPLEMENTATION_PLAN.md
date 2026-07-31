@@ -54,7 +54,8 @@
 
 ### 交付
 
-- habits、schedule versions、records、pauses；
+- habits、schedule versions、records、record operation receipts、pauses；
+- schema v1 中的 app settings 与 widget bindings 基础表；
 - repositories 与 transaction service；
 - 业务日、达标、周目标、连续性算法；
 - schema v1、迁移框架和 fixture；

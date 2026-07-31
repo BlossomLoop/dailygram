@@ -75,6 +75,9 @@ erDiagram
 | `created_at_utc` | INTEGER | 非空 |
 
 同一习惯的有效区间不得重叠。
+`weekly_quota` 的目标版本只能从周一生效，保证一个自然周只有一个 quota。
+周一当天仅在本周尚无记录时允许立即切换；其他时间修改从下一个周一生效。
+`weekdays` 版本仍可从任意未来业务日生效。
 
 ### 4.3 `habit_records`
 
@@ -91,6 +94,25 @@ erDiagram
 | `write_source` | TEXT | `app/widget/import`，仅供诊断，不在 UI 标记补录 |
 
 主键保证每天一条聚合记录。Flutter 与 Kotlin 必须使用同一条 UPSERT 契约。
+记录本身不受排期限制：用户可以补录任意历史业务日。固定星期的非执行日和
+暂停日记录会保留，但不进入完成率、连续性或每周目标。
+
+#### `habit_record_operations`
+
+非幂等快捷动作的本地操作回执，用于抵御 Android 广播重投和进程重试。
+
+| 字段 | 类型 | 约束/说明 |
+|---|---|---|
+| `operation_id` | TEXT | PK，由动作发起方生成 UUID |
+| `habit_id` | TEXT | FK → `habits.id` |
+| `business_date` | TEXT | 动作归属业务日 |
+| `operation_type` | TEXT | `toggle/increment` |
+| `operand_milli` | INTEGER | toggle 固定为 1000；increment > 0 |
+| `applied_at_utc` | INTEGER | 非空 |
+| `write_source` | TEXT | `app/widget` |
+
+登记回执与更新 `habit_records` 必须处于同一事务。若 `operation_id` 已存在，
+整个动作不得再次改变记录。回执属于设备运行状态，不进入备份。
 
 ### 4.4 `habit_reminders`
 
@@ -189,14 +211,18 @@ erDiagram
 
 | 字段 | 类型 | 约束/说明 |
 |---|---|---|
+| `singleton_id` | INTEGER | PK，固定为 1 |
 | `schema_version` | INTEGER | 单行 |
 | `minimum_reader_version` | INTEGER | 备份兼容判断 |
 | `migrated_at_utc` | INTEGER | 非空 |
+
+`CHECK(singleton_id = 1)` 从数据库层保证 metadata 只有一行。
 
 ## 5. 索引与约束
 
 - `habit_records(business_date)`；
 - `habit_records(habit_id, business_date)` 由主键覆盖；
+- `habit_record_operations(habit_id, business_date)`；
 - `habit_schedule_versions(habit_id, effective_from)`；
 - `scheduled_notifications(status, fire_at_utc)`；
 - `anniversaries(status, sort_order)`；
@@ -230,7 +256,10 @@ Flutter 与 Kotlin 使用同一组金丝雀样例验证：
 - 完成型：`value_milli >= 1000`；
 - 其他类型：`value_milli >= 当日生效 schedule.daily_target_value_milli`；
 - 暂停日期不生成达标要求；
-- 每周 quota 按一周内达标业务日数量计算。
+- 固定星期的非执行日和暂停日即使存在记录，也不计为达标日；
+- 每周 quota 按一周内达标业务日数量计算；
+- quota 的本周有效目标为 `min(配置目标, 本周未暂停且在习惯有效期内的天数)`；
+- 若整周都无可用日期，该周既不成功也不失败，连续周统计跳过。
 
 ### 6.3 连续天数
 

@@ -1,0 +1,183 @@
+import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/features/habits/domain/habit.dart';
+import 'package:dailygram/features/habits/domain/habit_record.dart';
+
+final class WeekdaysScheduleDraft {
+  const WeekdaysScheduleDraft({
+    required this.weekdaysMask,
+    required this.dailyTargetValueMilli,
+  });
+
+  final int weekdaysMask;
+  final int dailyTargetValueMilli;
+}
+
+final class CreateHabitRequest {
+  const CreateHabitRequest({
+    required this.name,
+    required this.recordType,
+    required this.unit,
+    required this.targetValueMilli,
+    required this.widgetStepMilli,
+    required this.colorToken,
+    required this.sortOrder,
+    required this.startsOn,
+    required this.initialSchedule,
+  });
+
+  final String name;
+  final RecordType recordType;
+  final String unit;
+  final int targetValueMilli;
+  final int widgetStepMilli;
+  final String colorToken;
+  final int sortOrder;
+  final BusinessDate startsOn;
+  final WeekdaysScheduleDraft initialSchedule;
+}
+
+final class EditHabitDetailsRequest {
+  const EditHabitDetailsRequest({
+    required this.habitId,
+    required this.name,
+    required this.colorToken,
+  });
+
+  final String habitId;
+  final String name;
+  final String colorToken;
+}
+
+final class PauseHabitRequest {
+  const PauseHabitRequest({required this.habitId});
+
+  final String habitId;
+}
+
+final class ResumeHabitRequest {
+  const ResumeHabitRequest({required this.habitId});
+
+  final String habitId;
+}
+
+final class ArchiveHabitRequest {
+  const ArchiveHabitRequest({required this.habitId});
+
+  final String habitId;
+}
+
+final class DeleteHabitRequest {
+  const DeleteHabitRequest({required this.habitId});
+
+  final String habitId;
+}
+
+final class ReplaceWeekdaysScheduleRequest {
+  const ReplaceWeekdaysScheduleRequest({
+    required this.habitId,
+    required this.effectiveFrom,
+    required this.weekdaysMask,
+    required this.dailyTargetValueMilli,
+  });
+
+  final String habitId;
+  final BusinessDate effectiveFrom;
+  final int weekdaysMask;
+  final int dailyTargetValueMilli;
+}
+
+final class ReplaceWeeklyQuotaScheduleRequest {
+  const ReplaceWeeklyQuotaScheduleRequest({
+    required this.habitId,
+    required this.weeklyTargetDays,
+    required this.dailyTargetValueMilli,
+  });
+
+  final String habitId;
+  final int weeklyTargetDays;
+  final int dailyTargetValueMilli;
+}
+
+sealed class TodayRecordAction {
+  const TodayRecordAction();
+}
+
+final class TodaySetValue extends TodayRecordAction {
+  const TodaySetValue({required this.valueMilli});
+
+  final int valueMilli;
+}
+
+final class TodayIncrementValue extends TodayRecordAction {
+  const TodayIncrementValue({
+    required this.operationId,
+    required this.incrementMilli,
+  });
+
+  final String operationId;
+  final int incrementMilli;
+}
+
+final class TodayToggleValue extends TodayRecordAction {
+  const TodayToggleValue({required this.operationId});
+
+  final String operationId;
+}
+
+final class TodayRecordRequest {
+  const TodayRecordRequest({
+    required this.habitId,
+    required this.timezoneId,
+    required this.utcOffsetMinutes,
+    required this.writeSource,
+    required this.action,
+  });
+
+  final String habitId;
+  final String timezoneId;
+  final int utcOffsetMinutes;
+  final WriteSource writeSource;
+  final TodayRecordAction action;
+}
+
+sealed class HistoricalRecordAction {
+  const HistoricalRecordAction();
+}
+
+final class HistoricalSetValue extends HistoricalRecordAction {
+  const HistoricalSetValue({required this.valueMilli});
+
+  final int valueMilli;
+}
+
+final class HistoricalIncrementValue extends HistoricalRecordAction {
+  const HistoricalIncrementValue({
+    required this.operationId,
+    required this.incrementMilli,
+  });
+
+  final String operationId;
+  final int incrementMilli;
+}
+
+final class HistoricalDelete extends HistoricalRecordAction {
+  const HistoricalDelete();
+}
+
+final class HistoricalRecordRequest {
+  const HistoricalRecordRequest({
+    required this.habitId,
+    required this.businessDate,
+    required this.timezoneId,
+    required this.utcOffsetMinutes,
+    required this.writeSource,
+    required this.action,
+  });
+
+  final String habitId;
+  final BusinessDate businessDate;
+  final String timezoneId;
+  final int utcOffsetMinutes;
+  final WriteSource writeSource;
+  final HistoricalRecordAction action;
+}

@@ -62,5 +62,27 @@ void main() {
       expect(failure, isA<UnexpectedFailure>());
       expect(failure.cause, same(cause));
     });
+
+    test('uses a stable code and safe message for missing data', () {
+      final cause = StateError('SELECT * FROM habits WHERE id = secret-id');
+      final failure = AppFailure.notFound(cause: cause);
+
+      expect(failure, isA<NotFoundFailure>());
+      expect(failure.code, 'not_found');
+      expect(failure.userMessage, '未找到要操作的数据');
+      expect(failure.userMessage, isNot(contains('secret-id')));
+      expect(failure.cause, same(cause));
+    });
+
+    test('uses a stable code and safe message for conflicting data', () {
+      final cause = StateError('UNIQUE constraint failed: secret_table.id');
+      final failure = AppFailure.conflict(cause: cause);
+
+      expect(failure, isA<ConflictFailure>());
+      expect(failure.code, 'conflict');
+      expect(failure.userMessage, '当前数据状态已发生变化，请重试');
+      expect(failure.userMessage, isNot(contains('secret_table')));
+      expect(failure.cause, same(cause));
+    });
   });
 }

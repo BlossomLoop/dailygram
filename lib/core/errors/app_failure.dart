@@ -14,6 +14,10 @@ sealed class AppFailure {
     Object? cause,
   }) = StorageFailure;
 
+  const factory AppFailure.notFound({Object? cause}) = NotFoundFailure;
+
+  const factory AppFailure.conflict({Object? cause}) = ConflictFailure;
+
   const factory AppFailure.permission({
     required String code,
     required String userMessage,
@@ -62,6 +66,16 @@ final class StorageFailure extends AppFailure {
     required super.userMessage,
     super.cause,
   });
+}
+
+final class NotFoundFailure extends AppFailure {
+  const NotFoundFailure({super.cause})
+    : super(code: 'not_found', userMessage: '未找到要操作的数据');
+}
+
+final class ConflictFailure extends AppFailure {
+  const ConflictFailure({super.cause})
+    : super(code: 'conflict', userMessage: '当前数据状态已发生变化，请重试');
 }
 
 final class PermissionFailure extends AppFailure {

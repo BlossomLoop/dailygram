@@ -8,8 +8,9 @@ DailyGram 是一个完全离线的日常打卡与纪念日应用方案，第一�
 - 所有业务数据只保存在设备本地；
 - 支持 Android 与 iOS 之间的手动加密备份迁移。
 
-当前仓库已完成产品与技术方案、M1 Flutter 工程骨架，以及 M2A 领域与
-SQLite 数据库基础。下一阶段为 M2B 习惯持久化与事务用例。
+当前仓库已完成产品与技术方案、M1 Flutter 工程骨架、M2A 领域与 SQLite
+数据库基础，以及 M2B 习惯持久化与事务用例。下一阶段为 M2C 派生规则与
+统计契约。
 
 ## 方案文档
 
@@ -35,9 +36,13 @@ SQLite 数据库基础。下一阶段为 M2B 习惯持久化与事务用例。
    `tool/quality_gate.sh` 质量门禁。
 8. M2A 已交付业务日期、习惯/排期/记录/暂停领域模型，以及包含八张表、
    WAL、有限 busy timeout、严格 CHECK/FK/索引和 v1 迁移快照的 Drift 数据库。
-9. M2A 质量门禁已通过：44 个 Dart 文件格式无漂移、Flutter 静态分析
-   0 问题、测试 87/87 通过、Debug APK 构建成功，Release 合并 Manifest
-   已确认无网络权限并禁用系统云备份与设备迁移。
-10. 当前 Debug APK SHA-256 为
+9. M2B 已交付 Habit、Schedule、Pause、Record 四个 Drift Repository，以及
+   创建、编辑、排期、暂停/恢复、今日记录、历史补录、归档和删除事务用例。
+   非幂等记录使用 operation ID 回执实现精确一次语义；删除依赖 SQLite FK
+   cascade，跨表失败均由真实数据库测试验证回滚。
+10. M2B 完整质量门禁已通过：63 个 Dart 文件格式无漂移、Flutter 静态分析
+    0 问题、习惯模块测试 194/194、全仓测试 246/246 通过、Debug APK 构建
+    成功，Release 合并 Manifest 已确认无网络权限并禁用系统云备份与设备迁移。
+11. 当前 Debug APK SHA-256 为
     `6725df5d4cc97f80497f2b78357fb646936daadf94c08006853bdc1baccfe067`。
-11. 完整 Xcode、iOS Simulator、Xiaomi 真机和 Release APK 验证尚未完成。
+12. 完整 Xcode、iOS Simulator、Xiaomi 真机和 Release APK 验证尚未完成。

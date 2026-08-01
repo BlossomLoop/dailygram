@@ -49,20 +49,8 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
-      await customStatement('PRAGMA journal_mode = WAL');
       await customStatement(
         'PRAGMA busy_timeout = ${databaseBusyTimeout.inMilliseconds}',
-      );
-      final journalModeRow = await customSelect(
-        'PRAGMA journal_mode',
-      ).getSingle();
-      final databaseList = await customSelect('PRAGMA database_list').get();
-      final mainDatabase = databaseList.singleWhere(
-        (row) => row.read<String>('name') == 'main',
-      );
-      ensureSupportedJournalMode(
-        journalMode: journalModeRow.data.values.single as String,
-        isInMemory: mainDatabase.read<String>('file').isEmpty,
       );
 
       final now = DateTime.now().toUtc().millisecondsSinceEpoch;
@@ -79,18 +67,34 @@ class AppDatabase extends _$AppDatabase {
       }
 
       final metadataRows = await customSelect('''
-          SELECT schema_version, minimum_reader_version
+          SELECT singleton_id, schema_version, minimum_reader_version
           FROM schema_metadata
-          WHERE singleton_id = 1
         ''').get();
-      if (metadataRows.length != 1) {
+      if (metadataRows.isEmpty) {
         throw UnsupportedDatabaseVersionException(
           'Existing database is missing its schema metadata.',
+        );
+      }
+      if (metadataRows.length != 1 ||
+          metadataRows.single.read<int>('singleton_id') != 1) {
+        throw UnsupportedDatabaseVersionException(
+          'Database schema metadata must contain exactly one row with '
+          'singleton_id 1.',
         );
       }
       final metadata = metadataRows.single;
       final persistedVersion = metadata.read<int>('schema_version');
       final minimumReaderVersion = metadata.read<int>('minimum_reader_version');
+      if (persistedVersion < 1 ||
+          minimumReaderVersion < 1 ||
+          minimumReaderVersion > persistedVersion) {
+        throw UnsupportedDatabaseVersionException(
+          'Database metadata contains invalid schema versions: '
+          'schema version $persistedVersion and minimum reader version '
+          '$minimumReaderVersion, but this app supports version '
+          '$schemaVersion.',
+        );
+      }
       if (persistedVersion > schemaVersion ||
           minimumReaderVersion > schemaVersion) {
         throw UnsupportedDatabaseVersionException(
@@ -99,6 +103,19 @@ class AppDatabase extends _$AppDatabase {
           'supports version $schemaVersion.',
         );
       }
+
+      await customStatement('PRAGMA journal_mode = WAL');
+      final journalModeRow = await customSelect(
+        'PRAGMA journal_mode',
+      ).getSingle();
+      final databaseList = await customSelect('PRAGMA database_list').get();
+      final mainDatabase = databaseList.singleWhere(
+        (row) => row.read<String>('name') == 'main',
+      );
+      ensureSupportedJournalMode(
+        journalMode: journalModeRow.data.values.single as String,
+        isInMemory: mainDatabase.read<String>('file').isEmpty,
+      );
 
       await customStatement(
         '''

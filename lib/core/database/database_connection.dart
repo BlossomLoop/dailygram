@@ -24,10 +24,12 @@ void ensureSupportedJournalMode({
   );
 }
 
-/// Applies the native SQLite settings required by both Flutter and widgets.
+/// Applies connection-local SQLite settings safe before version validation.
+///
+/// [AppDatabase] enables persistent WAL mode only after the schema and metadata
+/// gates accept the database.
 void configureNativeDatabase(CommonDatabase sqlite) {
   sqlite.execute('PRAGMA foreign_keys = ON');
-  sqlite.execute('PRAGMA journal_mode = WAL');
   sqlite.execute('PRAGMA busy_timeout = ${databaseBusyTimeout.inMilliseconds}');
 }
 

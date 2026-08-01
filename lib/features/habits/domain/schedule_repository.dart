@@ -10,6 +10,12 @@ abstract interface class ScheduleRepository {
     required String habitId,
     required BusinessDate onDate,
   });
+
+  Future<List<HabitScheduleVersion>> listInRange({
+    required String habitId,
+    required BusinessDate fromInclusive,
+    required BusinessDate toInclusive,
+  });
 }
 
 final class CreateScheduleCommand {

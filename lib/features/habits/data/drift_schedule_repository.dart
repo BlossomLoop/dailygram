@@ -100,6 +100,37 @@ final class DriftScheduleRepository implements ScheduleRepository {
     });
   }
 
+  @override
+  Future<List<domain.HabitScheduleVersion>> listInRange({
+    required String habitId,
+    required BusinessDate fromInclusive,
+    required BusinessDate toInclusive,
+  }) {
+    return _guard(() async {
+      if (habitId.trim().isEmpty || toInclusive < fromInclusive) {
+        throw TransactionFailure.validation(
+          cause: (habitId, fromInclusive, toInclusive),
+        );
+      }
+      final from = fromInclusive.toString();
+      final to = toInclusive.toString();
+      final query = _database.select(_database.habitScheduleVersions)
+        ..where(
+          (row) =>
+              row.habitId.equals(habitId) &
+              row.effectiveFrom.isSmallerOrEqualValue(to) &
+              (row.effectiveUntil.isNull() |
+                  row.effectiveUntil.isBiggerThanValue(from)),
+        )
+        ..orderBy([
+          (row) => OrderingTerm.asc(row.effectiveFrom),
+          (row) => OrderingTerm.asc(row.id),
+        ]);
+      final rows = await query.get();
+      return List.unmodifiable(rows.map(_fromRow));
+    });
+  }
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();

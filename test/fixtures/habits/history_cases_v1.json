@@ -1,0 +1,296 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "shanghai_midnight_rollover",
+      "rolloverMinute": 0,
+      "schedules": [
+        {
+          "id": "schedule-shanghai-midnight",
+          "habitId": "habit-shanghai-midnight",
+          "kind": "weekdays",
+          "weekdaysMask": 127,
+          "weeklyTargetDays": 7,
+          "dailyTargetValueMilli": 1000,
+          "effectiveFrom": "2026-03-01",
+          "effectiveUntil": null,
+          "createdAtUtcMillis": "1772300000000"
+        }
+      ],
+      "pauses": [],
+      "records": [
+        {
+          "habitId": "habit-shanghai-midnight",
+          "businessDate": "2026-03-02",
+          "valueMilli": 2000,
+          "isComplete": true,
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "createdAtUtcMillis": "1772380800000",
+          "updatedAtUtcMillis": "1772382600000",
+          "writeSource": "app"
+        }
+      ],
+      "inputs": [
+        {
+          "occurredAtUtcMillis": "1772380740000",
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "businessDate": "2026-03-01",
+          "valueMilli": 1000,
+          "writeSource": "app"
+        },
+        {
+          "occurredAtUtcMillis": "1772380800000",
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "businessDate": "2026-03-02",
+          "valueMilli": 1000,
+          "writeSource": "widget"
+        },
+        {
+          "occurredAtUtcMillis": "1772382600000",
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "businessDate": "2026-03-02",
+          "valueMilli": 2000,
+          "writeSource": "app"
+        }
+      ]
+    },
+    {
+      "name": "shanghai_0400_rollover",
+      "rolloverMinute": 240,
+      "schedules": [
+        {
+          "id": "schedule-shanghai-0400",
+          "habitId": "habit-shanghai-0400",
+          "kind": "weekdays",
+          "weekdaysMask": 31,
+          "weeklyTargetDays": 5,
+          "dailyTargetValueMilli": 3000,
+          "effectiveFrom": "2026-03-01",
+          "effectiveUntil": null,
+          "createdAtUtcMillis": "1772300000000"
+        }
+      ],
+      "pauses": [],
+      "records": [
+        {
+          "habitId": "habit-shanghai-0400",
+          "businessDate": "2026-03-02",
+          "valueMilli": 3000,
+          "isComplete": true,
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "createdAtUtcMillis": "1772395200000",
+          "updatedAtUtcMillis": "1772395200000",
+          "writeSource": "app"
+        }
+      ],
+      "inputs": [
+        {
+          "occurredAtUtcMillis": "1772395140000",
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "businessDate": "2026-03-01",
+          "valueMilli": 2000,
+          "writeSource": "app"
+        },
+        {
+          "occurredAtUtcMillis": "1772395200000",
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "businessDate": "2026-03-02",
+          "valueMilli": 3000,
+          "writeSource": "app"
+        }
+      ]
+    },
+    {
+      "name": "new_york_dst",
+      "rolloverMinute": 0,
+      "schedules": [
+        {
+          "id": "schedule-new-york-quota",
+          "habitId": "habit-new-york-dst",
+          "kind": "weekly_quota",
+          "weekdaysMask": 0,
+          "weeklyTargetDays": 4,
+          "dailyTargetValueMilli": 5000,
+          "effectiveFrom": "2026-03-02",
+          "effectiveUntil": null,
+          "createdAtUtcMillis": "1772300000000"
+        }
+      ],
+      "pauses": [],
+      "records": [
+        {
+          "habitId": "habit-new-york-dst",
+          "businessDate": "2026-03-08",
+          "valueMilli": 5000,
+          "isComplete": true,
+          "timezoneId": "America/New_York",
+          "utcOffsetMinutes": -240,
+          "createdAtUtcMillis": "1772953200000",
+          "updatedAtUtcMillis": "1772953200000",
+          "writeSource": "app"
+        }
+      ],
+      "inputs": [
+        {
+          "occurredAtUtcMillis": "1772953140000",
+          "timezoneId": "America/New_York",
+          "utcOffsetMinutes": -300,
+          "businessDate": "2026-03-08",
+          "valueMilli": 4000,
+          "writeSource": "app"
+        },
+        {
+          "occurredAtUtcMillis": "1772953200000",
+          "timezoneId": "America/New_York",
+          "utcOffsetMinutes": -240,
+          "businessDate": "2026-03-08",
+          "valueMilli": 5000,
+          "writeSource": "app"
+        }
+      ]
+    },
+    {
+      "name": "manual_timezone_change",
+      "rolloverMinute": 0,
+      "schedules": [
+        {
+          "id": "schedule-timezone-change",
+          "habitId": "habit-timezone-change",
+          "kind": "weekdays",
+          "weekdaysMask": 127,
+          "weeklyTargetDays": 7,
+          "dailyTargetValueMilli": 1000,
+          "effectiveFrom": "2026-08-01",
+          "effectiveUntil": null,
+          "createdAtUtcMillis": "1785600000000"
+        }
+      ],
+      "pauses": [
+        {
+          "id": "pause-timezone-closed",
+          "habitId": "habit-timezone-change",
+          "startsOn": "2026-08-01",
+          "endsOn": "2026-08-01",
+          "createdAtUtcMillis": "1785600000000"
+        }
+      ],
+      "records": [
+        {
+          "habitId": "habit-timezone-change",
+          "businessDate": "2026-08-02",
+          "valueMilli": 1000,
+          "isComplete": true,
+          "timezoneId": "America/Los_Angeles",
+          "utcOffsetMinutes": -420,
+          "createdAtUtcMillis": "1785684600000",
+          "updatedAtUtcMillis": "1785688200000",
+          "writeSource": "import"
+        }
+      ],
+      "inputs": [
+        {
+          "occurredAtUtcMillis": "1785684600000",
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "businessDate": "2026-08-02",
+          "valueMilli": 500,
+          "writeSource": "app"
+        },
+        {
+          "occurredAtUtcMillis": "1785688200000",
+          "timezoneId": "America/Los_Angeles",
+          "utcOffsetMinutes": -420,
+          "businessDate": "2026-08-02",
+          "valueMilli": 1000,
+          "writeSource": "app"
+        }
+      ]
+    },
+    {
+      "name": "sunday_to_monday",
+      "rolloverMinute": 0,
+      "schedules": [
+        {
+          "id": "schedule-week-one",
+          "habitId": "habit-week-boundary",
+          "kind": "weekdays",
+          "weekdaysMask": 127,
+          "weeklyTargetDays": 7,
+          "dailyTargetValueMilli": 1000,
+          "effectiveFrom": "2026-07-27",
+          "effectiveUntil": "2026-08-03",
+          "createdAtUtcMillis": "1785100000000"
+        },
+        {
+          "id": "schedule-week-two",
+          "habitId": "habit-week-boundary",
+          "kind": "weekly_quota",
+          "weekdaysMask": 0,
+          "weeklyTargetDays": 3,
+          "dailyTargetValueMilli": 2000,
+          "effectiveFrom": "2026-08-03",
+          "effectiveUntil": null,
+          "createdAtUtcMillis": "1785688200000"
+        }
+      ],
+      "pauses": [
+        {
+          "id": "pause-week-boundary-open",
+          "habitId": "habit-week-boundary",
+          "startsOn": "2026-08-04",
+          "endsOn": null,
+          "createdAtUtcMillis": "1785772800000"
+        }
+      ],
+      "records": [
+        {
+          "habitId": "habit-week-boundary",
+          "businessDate": "2026-08-02",
+          "valueMilli": 1000,
+          "isComplete": true,
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "createdAtUtcMillis": "1785684600000",
+          "updatedAtUtcMillis": "1785684600000",
+          "writeSource": "widget"
+        },
+        {
+          "habitId": "habit-week-boundary",
+          "businessDate": "2026-08-03",
+          "valueMilli": 2000,
+          "isComplete": true,
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "createdAtUtcMillis": "1785688200000",
+          "updatedAtUtcMillis": "1785688200000",
+          "writeSource": "widget"
+        }
+      ],
+      "inputs": [
+        {
+          "occurredAtUtcMillis": "1785684600000",
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "businessDate": "2026-08-02",
+          "valueMilli": 1000,
+          "writeSource": "widget"
+        },
+        {
+          "occurredAtUtcMillis": "1785688200000",
+          "timezoneId": "Asia/Shanghai",
+          "utcOffsetMinutes": 480,
+          "businessDate": "2026-08-03",
+          "valueMilli": 2000,
+          "writeSource": "widget"
+        }
+      ]
+    }
+  ]
+}

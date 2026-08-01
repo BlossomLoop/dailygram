@@ -304,10 +304,10 @@ Lane B: contract JSON -> schema contract test
 
 ## 7. Implementation Tasks
 
-- [ ] **T1 (P1, human: ~2h / Codex: ~25min)** — Fixtures — 建立跨时区、跨周和历史版本金丝雀样例
-- [ ] **T2 (P1, human: ~4h / Codex: ~50min)** — Domain — 完成每日投影、quota 和连续性纯规则
-- [ ] **T3 (P1, human: ~3h / Codex: ~40min)** — Application — 实现无 N+1 的批量历史投影服务
-- [ ] **T4 (P1, human: ~3h / Codex: ~40min)** — Contract — 固化 schema v1 机器契约和 future-version gate
+- [x] **T1 (P1, human: ~2h / Codex: ~25min)** — Fixtures — 建立跨时区、跨周和历史版本金丝雀样例
+- [x] **T2 (P1, human: ~4h / Codex: ~50min)** — Domain — 完成每日投影、quota 和连续性纯规则
+- [x] **T3 (P1, human: ~3h / Codex: ~40min)** — Application — 实现无 N+1 的批量历史投影服务
+- [x] **T4 (P1, human: ~3h / Codex: ~40min)** — Contract — 固化 schema v1 机器契约和 future-version gate
 - [ ] **T5 (P1, human: ~1h / Codex: ~15min)** — Verification — 运行性能、迁移、契约和 Android 全量门禁
 
 ## GSTACK REVIEW REPORT

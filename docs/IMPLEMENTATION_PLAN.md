@@ -2,10 +2,10 @@
 
 ## 1. 执行约束
 
-- 当前只确认方案，不创建应用代码；
+- 按用户已确认的里程碑计划实施应用代码；
 - 每个里程碑开始前由用户确认；
 - 每个环节只使用确实匹配任务的 Skill，并提前说明用途；
-- 不主动创建 Git 分支、commit 或 push；
+- 仅在用户明确要求并确认后创建 Git 分支或 commit；未经要求不 push；
 - 涉及 Flutter/Xcode/依赖安装时，先按高风险操作格式请求明确确认；
 - 未经真机或自动化验证的能力必须标记为未验证。
 
@@ -210,8 +210,10 @@
 | 视觉设计阶段 | `design-taste-frontend`（需先验证其移动端适用性） | 约束视觉方向，若不适配则不用 |
 | 图标/启动视觉 | `imagegen` | 仅在确认需要位图资产后生成 |
 | 应用可用性验收 | `ux-audit`（仅当可操作应用已就绪且适配移动端测试） | 真实交互式走查 |
+| 分阶段编码 | `superpowers` | 计划执行、TDD、子任务复审和完成前验证 |
+| 数据安全复审 | `gstack-cso` | 审查本地数据、SQLite 契约与跨语言写入边界 |
 
-没有匹配 Skill 的 Flutter、SQLite、Kotlin 和测试实现直接按工程规范完成，不强行套用无关 Skill。
+Skill 负责约束工作流和复审；具体 Flutter、SQLite、Kotlin 实现仍遵循仓库工程规范，不强行套用不相关能力。
 
 ## 13. 当前状态与剩余阻断项
 
@@ -220,7 +222,10 @@
 - M1 工程骨架、M2A 领域/SQLite 数据库基础和 M2B 习惯持久化与事务用例
   已完成；M2B 门禁结果为格式 63 个文件无漂移、静态分析 0 问题、测试
   246/246 通过、Debug APK 与 Release 合并 Manifest 检查通过；
-- M2C 派生规则与统计契约尚待实施；
+- M2C 已实现派生规则、无 N+1 历史投影、共享数据库契约、冻结迁移 fixture、
+  future-version/损坏 metadata 门禁和 10 年性能回归；最终门禁为格式 77 个
+  Dart 文件无漂移、静态分析 0 问题、目标测试 268/268、全仓测试 338/338，
+  Debug APK 与 Release 合并 Manifest 检查通过；
 - 完整 Xcode、iOS Simulator 和 CocoaPods 尚未安装；
 - Xiaomi 真机尚未连接，具体型号、系统版本和 Android API 待记录；
 - iOS Beta 仍限定为 Simulator 预览，不能代表 iPhone 真机通过。

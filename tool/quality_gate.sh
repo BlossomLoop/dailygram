@@ -53,8 +53,11 @@ MAIN_MANIFEST="android/app/src/main/AndroidManifest.xml"
 check_offline_manifest "${MAIN_MANIFEST}"
 
 "${FLUTTER_BIN}" gen-l10n
-"${DART_BIN}" format --output=none --set-exit-if-changed "lib" "test"
+"${DART_BIN}" run "tool/generate_database_fixtures.dart" --check
+"${DART_BIN}" format --output=none --set-exit-if-changed "lib" "test" "tool"
 "${FLUTTER_BIN}" analyze --no-pub
+"${FLUTTER_BIN}" test --no-pub "test/contract/"
+"${FLUTTER_BIN}" test --no-pub "test/core/database/migration_test.dart"
 "${FLUTTER_BIN}" test --no-pub
 "${FLUTTER_BIN}" build apk --debug --no-pub
 (

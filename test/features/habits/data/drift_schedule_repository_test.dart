@@ -73,6 +73,106 @@ void main() {
     );
   });
 
+  test(
+    'listInRange returns only intersecting versions for the requested habit',
+    () async {
+      await DriftHabitRepository(
+        database,
+      ).create(CreateHabitCommand(habit: _habit(id: 'habit-2')));
+      final schedules = [
+        _weekdaysSchedule(
+          id: 'before',
+          effectiveFrom: BusinessDate.parse('2026-07-20'),
+          effectiveUntil: BusinessDate.parse('2026-08-01'),
+        ),
+        _weekdaysSchedule(
+          id: 'first',
+          effectiveFrom: BusinessDate.parse('2026-08-01'),
+          effectiveUntil: BusinessDate.parse('2026-08-03'),
+        ),
+        _weekdaysSchedule(
+          id: 'middle',
+          effectiveFrom: BusinessDate.parse('2026-08-03'),
+          effectiveUntil: BusinessDate.parse('2026-08-07'),
+        ),
+        _weekdaysSchedule(
+          id: 'last',
+          effectiveFrom: BusinessDate.parse('2026-08-07'),
+          effectiveUntil: BusinessDate.parse('2026-08-10'),
+        ),
+        _weekdaysSchedule(
+          id: 'after',
+          effectiveFrom: BusinessDate.parse('2026-08-10'),
+        ),
+        _weekdaysSchedule(
+          id: 'other-habit',
+          habitId: 'habit-2',
+          effectiveFrom: BusinessDate.parse('2026-08-01'),
+        ),
+      ];
+      for (final schedule in schedules) {
+        await repository.create(CreateScheduleCommand(schedule: schedule));
+      }
+
+      expect(
+        await repository.listInRange(
+          habitId: 'habit-1',
+          fromInclusive: BusinessDate.parse('2026-08-01'),
+          toInclusive: BusinessDate.parse('2026-08-07'),
+        ),
+        [schedules[1], schedules[2], schedules[3]],
+      );
+    },
+  );
+
+  test('listInRange has stable effectiveFrom then id ordering', () async {
+    final laterId = _weekdaysSchedule(
+      id: 'schedule-b',
+      effectiveFrom: BusinessDate.parse('2026-08-01'),
+      effectiveUntil: BusinessDate.parse('2026-08-05'),
+    );
+    final earlierId = _weekdaysSchedule(
+      id: 'schedule-a',
+      effectiveFrom: BusinessDate.parse('2026-08-01'),
+      effectiveUntil: BusinessDate.parse('2026-08-05'),
+    );
+    await database.customStatement('PRAGMA ignore_check_constraints = ON');
+    try {
+      await _insertRawSchedule(database, laterId);
+      await _insertRawSchedule(database, earlierId);
+    } finally {
+      await database.customStatement('PRAGMA ignore_check_constraints = OFF');
+    }
+
+    expect(
+      await repository.listInRange(
+        habitId: 'habit-1',
+        fromInclusive: BusinessDate.parse('2026-08-02'),
+        toInclusive: BusinessDate.parse('2026-08-03'),
+      ),
+      [earlierId, laterId],
+    );
+  });
+
+  test('listInRange rejects blank habits and inverted ranges', () async {
+    await expectLater(
+      repository.listInRange(
+        habitId: '   ',
+        fromInclusive: BusinessDate.parse('2026-08-01'),
+        toInclusive: BusinessDate.parse('2026-08-02'),
+      ),
+      throwsA(isA<TransactionValidationFailure>()),
+    );
+    await expectLater(
+      repository.listInRange(
+        habitId: 'habit-1',
+        fromInclusive: BusinessDate.parse('2026-08-02'),
+        toInclusive: BusinessDate.parse('2026-08-01'),
+      ),
+      throwsA(isA<TransactionValidationFailure>()),
+    );
+  });
+
   test('weekdays and weekly quota schedules round-trip unchanged', () async {
     final weekdays = _weekdaysSchedule(
       effectiveUntil: BusinessDate.parse('2026-08-03'),

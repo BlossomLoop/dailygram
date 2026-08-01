@@ -171,6 +171,49 @@ void main() {
       },
     );
 
+    test(
+      'ScheduleRepository lists versions intersecting a closed range',
+      () async {
+        final repository = _MemoryScheduleRepository();
+        final before = schedule(
+          id: 'schedule-before',
+          effectiveFrom: '2026-07-20',
+          effectiveUntil: '2026-08-01',
+        );
+        final first = schedule(
+          id: 'schedule-first',
+          effectiveFrom: '2026-08-01',
+          effectiveUntil: '2026-08-03',
+        );
+        final middle = schedule(
+          id: 'schedule-middle',
+          effectiveFrom: '2026-08-03',
+          effectiveUntil: '2026-08-07',
+        );
+        final last = schedule(
+          id: 'schedule-last',
+          effectiveFrom: '2026-08-07',
+          effectiveUntil: '2026-08-10',
+        );
+        final after = schedule(
+          id: 'schedule-after',
+          effectiveFrom: '2026-08-10',
+        );
+        for (final value in [before, first, middle, last, after]) {
+          await repository.create(CreateScheduleCommand(schedule: value));
+        }
+
+        expect(
+          await repository.listInRange(
+            habitId: 'habit-1',
+            fromInclusive: BusinessDate.parse('2026-08-01'),
+            toInclusive: BusinessDate.parse('2026-08-07'),
+          ),
+          [first, middle, last],
+        );
+      },
+    );
+
     test('PauseRepository finds the inclusive pause for a date', () async {
       final repository = _MemoryPauseRepository();
       final pause = HabitPause(
@@ -596,6 +639,32 @@ final class _MemoryScheduleRepository implements ScheduleRepository {
   @override
   Future<void> create(CreateScheduleCommand command) async {
     _schedules.add(command.schedule);
+  }
+
+  @override
+  Future<List<HabitScheduleVersion>> listInRange({
+    required String habitId,
+    required BusinessDate fromInclusive,
+    required BusinessDate toInclusive,
+  }) async {
+    if (habitId.trim().isEmpty || toInclusive < fromInclusive) {
+      throw const TransactionFailure.validation();
+    }
+    final matches =
+        _schedules
+            .where(
+              (value) =>
+                  value.habitId == habitId &&
+                  value.effectiveFrom <= toInclusive &&
+                  (value.effectiveUntil == null ||
+                      value.effectiveUntil! > fromInclusive),
+            )
+            .toList()
+          ..sort((left, right) {
+            final byStart = left.effectiveFrom.compareTo(right.effectiveFrom);
+            return byStart != 0 ? byStart : left.id.compareTo(right.id);
+          });
+    return List.unmodifiable(matches);
   }
 
   @override

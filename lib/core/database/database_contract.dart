@@ -1,7 +1,10 @@
 /// Version and capability constants shared with the database contract fixture.
-const databaseContractVersion = 1;
-const databaseContractSchemaVersion = 1;
+const databaseContractVersion = 2;
+const databaseContractSchemaVersion = 2;
 const databaseContractMinimumReaderVersion = 1;
+const databaseContractV1Version = 1;
+const databaseContractV1SchemaVersion = 1;
+const databaseContractV1MinimumReaderVersion = 1;
 const databaseContractMetadataSingletonId = 1;
 const databaseContractDatabaseName = 'dailygram';
 const databaseContractFileName = 'dailygram.sqlite';

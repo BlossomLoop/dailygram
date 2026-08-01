@@ -27,7 +27,7 @@ void main() {
     }
   });
 
-  test('v1 snapshot matches the current database schema', () async {
+  test('v1 snapshot migrates to the current database schema', () async {
     final verifier = SchemaVerifier(GeneratedHelper());
     final schema = await verifier.schemaAt(1);
     addTearDown(schema.close);
@@ -50,12 +50,12 @@ void main() {
     );
   });
 
-  test('v1 snapshot records the complete first formal schema', () async {
+  test('schema snapshots retain v1 and add the current v2 schema', () async {
     final snapshot =
         jsonDecode(await File('test/drift/drift_schema_v1.json').readAsString())
             as Map<String, Object?>;
 
-    expect(GeneratedHelper.versions, [1]);
+    expect(GeneratedHelper.versions, [1, 2]);
     expect((snapshot['_meta']! as Map<String, Object?>)['version'], '1.3.0');
     final entities = snapshot['entities']! as List<Object?>;
     final names = entities
@@ -80,19 +80,132 @@ void main() {
     );
   });
 
-  test('opening the frozen v1 fixture preserves every stored value', () async {
-    final fixture = await _copyFixture(temporaryDirectory, 'schema_v1.sqlite');
-    final before = _readAllFixtureRows(fixture);
-    expect(before.values.every((rows) => rows.length == 1), isTrue);
-    expect(before['habits']!.single['name'], 'Fixture habit');
+  test(
+    'v1 fixture migrates to v2 while retaining every pre-existing row value',
+    () async {
+      final fixture = await _copyFixture(
+        temporaryDirectory,
+        'schema_v1.sqlite',
+      );
+      final before = _readAllFixtureRows(fixture);
+      expect(before.values.every((rows) => rows.length == 1), isTrue);
+      expect(before['habits']!.single['name'], 'Fixture habit');
+      final migrationStartedAt = DateTime.now().toUtc().millisecondsSinceEpoch;
 
+      final database = AppDatabase(
+        NativeDatabase(fixture, setup: configureNativeDatabase),
+      );
+      await database.customSelect('SELECT 1').getSingle();
+      await database.close();
+
+      final after = _readAllFixtureRows(fixture);
+      for (final table in _fixtureTables.keys.where(
+        (name) => name != 'app_settings' && name != 'schema_metadata',
+      )) {
+        expect(after[table], before[table], reason: table);
+      }
+      expect(
+        after['app_settings'],
+        containsAll(before['app_settings']!),
+        reason:
+            'Every pre-existing setting row must remain byte-for-byte equal.',
+      );
+      expect(
+        after['schema_metadata']!.single,
+        containsPair(
+          'singleton_id',
+          before['schema_metadata']!.single['singleton_id'],
+        ),
+      );
+      expect(after['schema_metadata']!.single['schema_version'], 2);
+      expect(after['schema_metadata']!.single['minimum_reader_version'], 1);
+      expect(
+        after['schema_metadata']!.single['migrated_at_utc'],
+        greaterThanOrEqualTo(migrationStartedAt),
+      );
+      expect(_readUserVersion(fixture), 2);
+      expect(
+        _readTableSql(fixture, 'schema_metadata'),
+        contains('CHECK (schema_version = 2)'),
+      );
+    },
+  );
+
+  test('v1 migration installs strict onboarding setting constraints', () async {
+    final fixture = await _copyFixture(temporaryDirectory, 'schema_v1.sqlite');
     final database = AppDatabase(
       NativeDatabase(fixture, setup: configureNativeDatabase),
     );
-    await database.customSelect('SELECT 1').getSingle();
-    await database.close();
+    addTearDown(database.close);
 
-    expect(_readAllFixtureRows(fixture), before);
+    await database.customStatement('''
+      INSERT OR REPLACE INTO app_settings ("key", value_json, updated_at_utc)
+      VALUES ('onboarding_complete', 'true', 1)
+    ''');
+    expect(
+      await database
+          .customSelect(
+            "SELECT value_json FROM app_settings "
+            "WHERE \"key\" = 'onboarding_complete'",
+          )
+          .map((row) => row.read<String>('value_json'))
+          .getSingle(),
+      'true',
+    );
+
+    for (final statement in <String>[
+      '''
+        INSERT OR REPLACE INTO app_settings
+          ("key", value_json, updated_at_utc)
+        VALUES ('onboarding_complete', 'not-json', 1)
+      ''',
+      '''
+        INSERT OR REPLACE INTO app_settings
+          ("key", value_json, updated_at_utc)
+        VALUES ('onboarding_complete', '0', 1)
+      ''',
+      '''
+        INSERT OR REPLACE INTO app_settings
+          ("key", value_json, updated_at_utc)
+        VALUES ('onboarding_complete', '"false"', 1)
+      ''',
+      '''
+        INSERT OR REPLACE INTO app_settings
+          ("key", value_json, updated_at_utc)
+        VALUES ('unknown_key', 'false', 1)
+      ''',
+    ]) {
+      await expectLater(database.customStatement(statement), throwsA(anything));
+    }
+  });
+
+  test('failed v1 migration rolls back every schema and data change', () async {
+    final fixture = await _copyFixture(temporaryDirectory, 'schema_v1.sqlite');
+    _installFailingMetadataUpdateTrigger(fixture);
+    final beforeRows = _readAllFixtureRows(fixture);
+    final beforeSchema = _readSchemaObjects(fixture);
+    final beforeSettingsSql = _readTableSql(fixture, 'app_settings');
+    final beforeMetadataSql = _readTableSql(fixture, 'schema_metadata');
+    final beforeUserVersion = _readUserVersion(fixture);
+    final database = AppDatabase(
+      NativeDatabase(fixture, setup: configureNativeDatabase),
+    );
+
+    try {
+      await expectLater(
+        database.customSelect('SELECT 1').getSingle(),
+        throwsA(anything),
+      );
+    } finally {
+      await database.close();
+    }
+
+    expect(_readAllFixtureRows(fixture), beforeRows);
+    expect(_readSchemaObjects(fixture), beforeSchema);
+    expect(_readTableSql(fixture, 'app_settings'), beforeSettingsSql);
+    expect(_readTableSql(fixture, 'schema_metadata'), beforeMetadataSql);
+    expect(_readUserVersion(fixture), beforeUserVersion);
+    _expectNoSidecars(fixture);
   });
 
   test(
@@ -117,7 +230,7 @@ void main() {
       _mutateMetadata(
         fixture,
         'UPDATE schema_metadata '
-        'SET schema_version = 2, minimum_reader_version = 2',
+        'SET schema_version = 3, minimum_reader_version = 3',
       );
 
       await _expectRejectedWriteWithoutPersistence(fixture);
@@ -232,6 +345,50 @@ int _readUserVersion(File fixture) {
   final database = sqlite.sqlite3.open(fixture.path);
   try {
     return database.select('PRAGMA user_version').single.values.single as int;
+  } finally {
+    database.close();
+  }
+}
+
+String _readTableSql(File fixture, String table) {
+  final database = sqlite.sqlite3.open(fixture.path);
+  try {
+    return database.select(
+          "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?",
+          [table],
+        ).single['sql']!
+        as String;
+  } finally {
+    database.close();
+  }
+}
+
+Map<String, String> _readSchemaObjects(File fixture) {
+  final database = sqlite.sqlite3.open(fixture.path);
+  try {
+    return {
+      for (final row in database.select(
+        "SELECT type, name, sql FROM sqlite_master "
+        "WHERE name NOT LIKE 'sqlite_%' AND sql IS NOT NULL "
+        'ORDER BY type, name',
+      ))
+        '${row['type']}:${row['name']}': row['sql']! as String,
+    };
+  } finally {
+    database.close();
+  }
+}
+
+void _installFailingMetadataUpdateTrigger(File fixture) {
+  final database = sqlite.sqlite3.open(fixture.path);
+  try {
+    database.execute('''
+      CREATE TRIGGER fail_schema_metadata_update
+      BEFORE UPDATE ON schema_metadata
+      BEGIN
+        SELECT RAISE(FAIL, 'Injected schema metadata update failure');
+      END
+    ''');
   } finally {
     database.close();
   }

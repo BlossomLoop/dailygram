@@ -129,6 +129,102 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'功能将在后续里程碑中实现'**
   String get foundationPlaceholder;
+
+  /// 设置首页和外观设置页的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'外观与语言'**
+  String get appearanceSettingsTitle;
+
+  /// 设置首页和换日时间页的标题
+  ///
+  /// In zh, this message translates to:
+  /// **'换日时间'**
+  String get rolloverSettingsTitle;
+
+  /// 外观设置页的主题分组标题
+  ///
+  /// In zh, this message translates to:
+  /// **'主题'**
+  String get themeSettingsLabel;
+
+  /// 跟随设备系统主题的选项
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随系统'**
+  String get themeSystemLabel;
+
+  /// 浅色主题选项
+  ///
+  /// In zh, this message translates to:
+  /// **'浅色'**
+  String get themeLightLabel;
+
+  /// 深色主题选项
+  ///
+  /// In zh, this message translates to:
+  /// **'深色'**
+  String get themeDarkLabel;
+
+  /// 外观设置页的语言分组标题
+  ///
+  /// In zh, this message translates to:
+  /// **'语言'**
+  String get languageSettingsLabel;
+
+  /// 当前 Beta 版本提供的应用语言
+  ///
+  /// In zh, this message translates to:
+  /// **'简体中文'**
+  String get simplifiedChineseLabel;
+
+  /// 换日时间规则说明
+  ///
+  /// In zh, this message translates to:
+  /// **'在这个时间之前的记录归入前一个记录日。'**
+  String get rolloverSettingsDescription;
+
+  /// 换日时间选择控件的标签
+  ///
+  /// In zh, this message translates to:
+  /// **'每天换日时间'**
+  String get rolloverTimeLabel;
+
+  /// 换日时间选择器的帮助标题
+  ///
+  /// In zh, this message translates to:
+  /// **'选择换日时间'**
+  String get rolloverTimePickerHelp;
+
+  /// 保存当前设置的操作标签
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get saveAction;
+
+  /// 取消当前操作的标签
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get cancelAction;
+
+  /// 确认当前选择的标签
+  ///
+  /// In zh, this message translates to:
+  /// **'确定'**
+  String get confirmAction;
+
+  /// 设置读取失败时显示的安全提示
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取应用设置，请稍后重试'**
+  String get settingsReadFailedMessage;
+
+  /// 未知设置写入失败时显示的安全提示
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法保存应用设置，请稍后重试'**
+  String get settingsWriteFailedMessage;
 }
 
 class _AppLocalizationsDelegate

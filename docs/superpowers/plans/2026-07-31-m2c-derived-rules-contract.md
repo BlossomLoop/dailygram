@@ -6,6 +6,10 @@
 
 **架构：** 统计是权威记录与计划的确定性投影，不增加统计表。纯规则接收领域数据，不访问数据库；查询适配器只负责批量取数。共享契约以版本化 JSON 为机器可读权威，Dart 常量由其映射，M5 的 Kotlin 网关必须通过相同 fixture。
 
+**执行状态：** 已完成（2026-08-01，`8669f0d`）。最终门禁为目标测试
+268/268、全仓测试 338/338，并通过 Debug APK、契约、fixture、迁移和
+Release 合并 Manifest 检查。
+
 ---
 
 ## 1. 范围边界
@@ -308,7 +312,7 @@ Lane B: contract JSON -> schema contract test
 - [x] **T2 (P1, human: ~4h / Codex: ~50min)** — Domain — 完成每日投影、quota 和连续性纯规则
 - [x] **T3 (P1, human: ~3h / Codex: ~40min)** — Application — 实现无 N+1 的批量历史投影服务
 - [x] **T4 (P1, human: ~3h / Codex: ~40min)** — Contract — 固化 schema v1 机器契约和 future-version gate
-- [ ] **T5 (P1, human: ~1h / Codex: ~15min)** — Verification — 运行性能、迁移、契约和 Android 全量门禁
+- [x] **T5 (P1, human: ~1h / Codex: ~15min)** — Verification — 运行性能、迁移、契约和 Android 全量门禁
 
 ## GSTACK REVIEW REPORT
 

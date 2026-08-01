@@ -1,0 +1,433 @@
+import 'dart:async';
+
+import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/core/database/app_database.dart';
+import 'package:dailygram/core/errors/app_failure.dart';
+import 'package:dailygram/core/settings/app_preferences.dart';
+import 'package:dailygram/core/settings/app_settings_repository.dart';
+import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/core/time/device_time_context.dart';
+import 'package:dailygram/features/habits/application/habit_commands.dart';
+import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
+import 'package:dailygram/features/habits/application/history_projection_service.dart';
+import 'package:dailygram/features/habits/data/drift_habit_repository.dart';
+import 'package:dailygram/features/habits/data/drift_pause_repository.dart';
+import 'package:dailygram/features/habits/data/drift_record_repository.dart';
+import 'package:dailygram/features/habits/data/drift_schedule_repository.dart';
+import 'package:dailygram/features/habits/domain/habit.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test(
+    'recomputes the Shanghai business date when rollover settings change',
+    () async {
+      final settings = _SettingsFake(
+        const AppPreferences(
+          themeMode: AppThemePreference.system,
+          rolloverMinute: 0,
+          onboardingComplete: false,
+        ),
+      );
+      addTearDown(settings.close);
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          appSettingsRepositoryProvider.overrideWithValue(settings),
+          deviceTimeContextSourceProvider.overrideWithValue(
+            const _DeviceTimeSourceFake(
+              DeviceTimeContext(
+                timezoneId: 'Asia/Shanghai',
+                utcOffsetMinutes: 480,
+              ),
+            ),
+          ),
+          utcNowProvider.overrideWithValue(
+            () => DateTime.parse('2026-08-01T19:00:00Z'),
+          ),
+        ],
+      );
+      container.listen(currentBusinessDateProvider, (_, _) {});
+
+      expect(
+        await container.read(currentBusinessDateProvider.future),
+        BusinessDate.parse('2026-08-02'),
+      );
+
+      await settings.setRolloverMinute(240);
+      await container.pump();
+
+      expect(
+        await container.read(currentBusinessDateProvider.future),
+        BusinessDate.parse('2026-08-01'),
+      );
+    },
+  );
+
+  test(
+    'propagates the device-time failure identity, cause, and stack',
+    () async {
+      final cause = Object();
+      final PlatformFailure failure = PlatformFailure(
+        code: 'device_time_unavailable',
+        userMessage: '暂时无法读取设备时间信息，请稍后重试',
+        cause: cause,
+      );
+      final sourceStack = StackTrace.fromString('device-time-source-sentinel');
+      final settings = _SettingsFake(const AppPreferences.defaults());
+      addTearDown(settings.close);
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          appSettingsRepositoryProvider.overrideWithValue(settings),
+          deviceTimeContextSourceProvider.overrideWithValue(
+            _FailingDeviceTimeSource(failure, sourceStack),
+          ),
+          utcNowProvider.overrideWithValue(
+            () => DateTime.parse('2026-08-01T19:00:00Z'),
+          ),
+        ],
+      );
+      container.listen(currentBusinessDateProvider, (_, _) {});
+
+      final captured = await _captureFailure(
+        () => container.read(currentBusinessDateProvider.future),
+      );
+
+      expect(captured.error, same(failure));
+      expect(
+        (captured.error as PlatformFailure).code,
+        'device_time_unavailable',
+      );
+      expect((captured.error as PlatformFailure).cause, same(cause));
+      expect(
+        captured.stack.toString(),
+        contains('device-time-source-sentinel'),
+      );
+    },
+  );
+
+  test(
+    'business date resolver reads a fresh UTC instant on every call',
+    () async {
+      final settings = _SettingsFake(
+        const AppPreferences(
+          themeMode: AppThemePreference.system,
+          rolloverMinute: 240,
+          onboardingComplete: false,
+        ),
+      );
+      addTearDown(settings.close);
+      var utcNow = DateTime.parse('2026-08-01T19:59:00Z');
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          appSettingsRepositoryProvider.overrideWithValue(settings),
+          deviceTimeContextSourceProvider.overrideWithValue(
+            const _DeviceTimeSourceFake(
+              DeviceTimeContext(
+                timezoneId: 'Asia/Shanghai',
+                utcOffsetMinutes: 480,
+              ),
+            ),
+          ),
+          utcNowProvider.overrideWithValue(() => utcNow),
+        ],
+      );
+
+      final resolver = container.read(businessDateResolverProvider);
+
+      expect(await resolver(), BusinessDate.parse('2026-08-01'));
+      utcNow = DateTime.parse('2026-08-01T20:00:00Z');
+      expect(await resolver(), BusinessDate.parse('2026-08-02'));
+    },
+  );
+
+  test('responsive business date advances on the next refresh tick', () async {
+    final settings = _SettingsFake(
+      const AppPreferences(
+        themeMode: AppThemePreference.system,
+        rolloverMinute: 240,
+        onboardingComplete: false,
+      ),
+    );
+    final ticks = StreamController<int>.broadcast();
+    addTearDown(settings.close);
+    addTearDown(ticks.close);
+    var utcNow = DateTime.parse('2026-08-01T19:59:00Z');
+    final firstDate = Completer<BusinessDate>();
+    final secondDate = Completer<BusinessDate>();
+    final container = ProviderContainer.test(
+      retry: (_, _) => null,
+      overrides: [
+        appSettingsRepositoryProvider.overrideWithValue(settings),
+        deviceTimeContextSourceProvider.overrideWithValue(
+          const _DeviceTimeSourceFake(
+            DeviceTimeContext(
+              timezoneId: 'Asia/Shanghai',
+              utcOffsetMinutes: 480,
+            ),
+          ),
+        ),
+        utcNowProvider.overrideWithValue(() => utcNow),
+        businessDateRefreshProvider.overrideWith((ref) => ticks.stream),
+      ],
+    );
+    container.listen(currentBusinessDateProvider, (_, next) {
+      if (next case AsyncData(:final value)) {
+        if (value == BusinessDate.parse('2026-08-01') &&
+            !firstDate.isCompleted) {
+          firstDate.complete(value);
+        }
+        if (value == BusinessDate.parse('2026-08-02') &&
+            !secondDate.isCompleted) {
+          secondDate.complete(value);
+        }
+      }
+    });
+
+    ticks.add(0);
+    expect(
+      await firstDate.future.timeout(const Duration(seconds: 2)),
+      BusinessDate.parse('2026-08-01'),
+    );
+
+    utcNow = DateTime.parse('2026-08-01T20:00:00Z');
+    ticks.add(1);
+    expect(
+      await secondDate.future.timeout(const Duration(seconds: 2)),
+      BusinessDate.parse('2026-08-02'),
+    );
+  });
+
+  test(
+    'habit service awaits an overridden resolver without provider preheating',
+    () async {
+      final database = _CountingAppDatabase();
+      final dateCompleter = Completer<BusinessDate>();
+      final ids = _IdQueue([
+        '11111111-1111-4111-8111-111111111111',
+        '22222222-2222-4222-8222-222222222222',
+        '33333333-3333-4333-8333-333333333333',
+      ]);
+      var resolverCalls = 0;
+      final container = ProviderContainer.test(
+        overrides: [
+          appDatabaseFactoryProvider.overrideWithValue(() => database),
+          businessDateResolverProvider.overrideWithValue(() {
+            resolverCalls += 1;
+            return dateCompleter.future;
+          }),
+          utcNowProvider.overrideWithValue(() => DateTime.utc(2026, 8, 1, 1)),
+          uuidV4Provider.overrideWithValue(ids.next),
+        ],
+      );
+      final service = container.read(habitTransactionServiceProvider);
+      final startsOn = BusinessDate.parse('2026-08-01');
+      await service.createHabit(
+        CreateHabitRequest(
+          name: 'Read',
+          recordType: RecordType.count,
+          unit: 'pages',
+          targetValueMilli: 10000,
+          widgetStepMilli: 1000,
+          colorToken: 'blue',
+          sortOrder: 0,
+          startsOn: startsOn,
+          initialSchedule: const WeekdaysScheduleDraft(
+            weekdaysMask: 0x7f,
+            dailyTargetValueMilli: 10000,
+          ),
+        ),
+      );
+      var pauseCompleted = false;
+
+      final pause = service
+          .pauseHabit(
+            const PauseHabitRequest(
+              habitId: '11111111-1111-4111-8111-111111111111',
+            ),
+          )
+          .whenComplete(() => pauseCompleted = true);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(resolverCalls, 1);
+      expect(pauseCompleted, isFalse);
+
+      dateCompleter.complete(startsOn);
+      await pause;
+
+      expect(
+        (await container
+                .read(habitRepositoryProvider)
+                .getById('11111111-1111-4111-8111-111111111111'))
+            ?.status,
+        HabitStatus.paused,
+      );
+    },
+  );
+
+  test('owns one database and closes it exactly once on dispose', () async {
+    final database = _CountingAppDatabase();
+    var factoryCalls = 0;
+    final container = ProviderContainer(
+      overrides: [
+        appDatabaseFactoryProvider.overrideWithValue(() {
+          factoryCalls += 1;
+          return database;
+        }),
+      ],
+    );
+
+    expect(container.read(appDatabaseProvider), same(database));
+    expect(container.read(appDatabaseProvider), same(database));
+    expect(factoryCalls, 1);
+
+    container.dispose();
+    await database.closed;
+    container.dispose();
+
+    expect(database.closeCalls, 1);
+  });
+
+  test(
+    'all Drift repositories and services reuse the composition-root database',
+    () async {
+      final database = _CountingAppDatabase();
+      var factoryCalls = 0;
+      final container = ProviderContainer.test(
+        overrides: [
+          appDatabaseFactoryProvider.overrideWithValue(() {
+            factoryCalls += 1;
+            return database;
+          }),
+        ],
+      );
+
+      expect(
+        container.read(habitRepositoryProvider),
+        isA<DriftHabitRepository>(),
+      );
+      expect(
+        container.read(scheduleRepositoryProvider),
+        isA<DriftScheduleRepository>(),
+      );
+      expect(
+        container.read(pauseRepositoryProvider),
+        isA<DriftPauseRepository>(),
+      );
+      expect(
+        container.read(recordRepositoryProvider),
+        isA<DriftRecordRepository>(),
+      );
+      expect(
+        container.read(habitTransactionServiceProvider),
+        isA<HabitTransactionService>(),
+      );
+      expect(
+        container.read(historyProjectionServiceProvider),
+        isA<HistoryProjectionService>(),
+      );
+      expect(container.read(appDatabaseProvider), same(database));
+      expect(factoryCalls, 1);
+    },
+  );
+}
+
+final class _CountingAppDatabase extends AppDatabase {
+  _CountingAppDatabase() : super(NativeDatabase.memory());
+
+  final Completer<void> _closed = Completer<void>();
+  int closeCalls = 0;
+
+  Future<void> get closed => _closed.future;
+
+  @override
+  Future<void> close() async {
+    closeCalls += 1;
+    try {
+      await super.close();
+    } finally {
+      if (!_closed.isCompleted) {
+        _closed.complete();
+      }
+    }
+  }
+}
+
+final class _DeviceTimeSourceFake implements DeviceTimeContextSource {
+  const _DeviceTimeSourceFake(this.value);
+
+  final DeviceTimeContext value;
+
+  @override
+  Future<DeviceTimeContext> current() async => value;
+}
+
+final class _FailingDeviceTimeSource implements DeviceTimeContextSource {
+  const _FailingDeviceTimeSource(this.failure, this.stack);
+
+  final PlatformFailure failure;
+  final StackTrace stack;
+
+  @override
+  Future<DeviceTimeContext> current() async {
+    Error.throwWithStackTrace(failure, stack);
+  }
+}
+
+final class _SettingsFake implements AppSettingsRepository {
+  _SettingsFake(this.value);
+
+  AppPreferences value;
+  final StreamController<AppPreferences> _changes =
+      StreamController<AppPreferences>.broadcast();
+
+  Future<void> close() => _changes.close();
+
+  @override
+  Future<AppPreferences> load() async => value;
+
+  @override
+  Stream<AppPreferences> watch() async* {
+    yield value;
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<void> setOnboardingComplete(bool value) async {}
+
+  @override
+  Future<void> setRolloverMinute(int minuteOfDay) async {
+    value = AppPreferences(
+      themeMode: value.themeMode,
+      rolloverMinute: minuteOfDay,
+      onboardingComplete: value.onboardingComplete,
+    );
+    _changes.add(value);
+  }
+
+  @override
+  Future<void> setThemeMode(AppThemePreference value) async {}
+}
+
+Future<({Object error, StackTrace stack})> _captureFailure(
+  Future<Object?> Function() action,
+) async {
+  try {
+    await action();
+  } catch (error, stack) {
+    return (error: error, stack: stack);
+  }
+  throw StateError('Expected action to fail.');
+}
+
+final class _IdQueue {
+  _IdQueue(this._ids);
+
+  final List<String> _ids;
+  var _index = 0;
+
+  String next() => _ids[_index++];
+}

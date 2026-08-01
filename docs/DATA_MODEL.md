@@ -207,7 +207,9 @@ SQLite 通过 rowid 别名自动生成主键。
 | `value_json` | TEXT | 通过键级 schema 校验 |
 | `updated_at_utc` | INTEGER | 非空 |
 
-允许的首版键是封闭集合：主题、语言、换日分钟、通知隐私、追提醒默认值。应用锁密钥不进入此表。
+允许的键是封闭集合：主题、语言、换日分钟、通知隐私、追提醒默认值和首次引导完成状态。`onboarding_complete` 必须是严格 JSON boolean，不接受整数、字符串或 `null`。应用锁密钥不进入此表。
+
+schema v2 的业务 schema 只扩展 `app_settings` 的封闭键和键级 `CHECK`，加入 `onboarding_complete`；同时把 `schema_metadata` 自身的版本标记约束推进到 2。它不新增表或列，也不放宽任何 v1 键的值约束。
 
 ### 4.11 `schema_metadata`
 
@@ -312,7 +314,8 @@ dart run drift_dev schema generate \
 flutter test test/core/database/migration_test.dart
 ```
 
-首次真实升级到 schema v2 时，先保留
-`test/drift/drift_schema_v1.json`，再生成 v2 快照，并新增基于 v1 fixture
-的 v1 → v2 schema 与数据完整性测试。禁止用当前 schema 反向构造虚假的
-历史版本。
+schema v2 保留冻结的 `test/drift/drift_schema_v1.json`，当前快照为
+`test/drift/drift_schema_v2.json`，生成的迁移 helper 同时包含版本 1 和 2。
+v1 → v2 迁移重建 `app_settings` 的键级 `CHECK` 和 `schema_metadata` 的版本
+标记约束，再更新 schema metadata；必须通过冻结 v1 fixture 的逐值数据完整性
+测试。禁止用当前 schema 反向构造虚假的历史版本。

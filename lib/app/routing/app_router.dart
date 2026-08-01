@@ -1,5 +1,7 @@
 import 'package:dailygram/app/view/app_shell.dart';
 import 'package:dailygram/features/calendar/presentation/calendar_page.dart';
+import 'package:dailygram/features/settings/presentation/appearance_settings_page.dart';
+import 'package:dailygram/features/settings/presentation/rollover_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/settings_page.dart';
 import 'package:dailygram/features/statistics/presentation/statistics_page.dart';
 import 'package:dailygram/features/today/presentation/today_page.dart';
@@ -43,6 +45,16 @@ GoRouter createAppRouter() {
               GoRoute(
                 path: '/settings',
                 builder: (context, state) => const SettingsPage(),
+                routes: [
+                  GoRoute(
+                    path: 'appearance',
+                    builder: (context, state) => const AppearanceSettingsPage(),
+                  ),
+                  GoRoute(
+                    path: 'rollover',
+                    builder: (context, state) => const RolloverSettingsPage(),
+                  ),
+                ],
               ),
             ],
           ),

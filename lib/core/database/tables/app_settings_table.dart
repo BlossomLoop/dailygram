@@ -13,7 +13,8 @@ class AppSettings extends Table {
   @override
   List<String> get customConstraints => [
     "CHECK (\"key\" IN ('theme_mode', 'language', 'rollover_minute', "
-        "'notification_privacy', 'follow_up_default'))",
+        "'notification_privacy', 'follow_up_default', "
+        "'onboarding_complete'))",
     'CHECK (COALESCE(CASE '
         'WHEN json_valid(value_json) = 0 THEN 0 '
         'WHEN "key" = \'theme_mode\' THEN '
@@ -26,6 +27,8 @@ class AppSettings extends Table {
         "(json_type(value_json) = 'integer' "
         "AND json_extract(value_json, '\$') BETWEEN 0 AND 1439) "
         'WHEN "key" = \'notification_privacy\' THEN '
+        "(json_type(value_json) IN ('true', 'false')) "
+        'WHEN "key" = \'onboarding_complete\' THEN '
         "(json_type(value_json) IN ('true', 'false')) "
         'WHEN "key" = \'follow_up_default\' THEN '
         "(json_type(value_json) = 'object' "

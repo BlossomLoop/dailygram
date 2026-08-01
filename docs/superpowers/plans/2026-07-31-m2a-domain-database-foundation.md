@@ -8,6 +8,9 @@
 
 **依赖：** Flutter 3.44.8、Dart 3.12.2、Drift、drift_flutter、timezone、uuid；开发依赖 drift_dev、build_runner。
 
+**执行状态：** 已完成（2026-07-31，`c59d017`）。领域、数据库、迁移和
+Android 门禁证据已同步到 `README.md` 与 `docs/DELIVERY_STATUS.md`。
+
 ---
 
 ## 1. 范围边界
@@ -346,11 +349,11 @@ Sequential implementation, no parallelization opportunity。领域编码、Drift
 
 ## 7. Implementation Tasks
 
-- [ ] **T1 (P1, human: ~1h / Codex: ~10min)** — Dependencies — 锁定 Drift/timezone/UUID 和生成工具
-- [ ] **T2 (P1, human: ~3h / Codex: ~35min)** — Domain — 完成业务日、模型和达标规则的测试先行实现
-- [ ] **T3 (P1, human: ~4h / Codex: ~50min)** — Database — 建立 schema v1、约束、索引和 PRAGMA
-- [ ] **T4 (P1, human: ~2h / Codex: ~25min)** — Migration — 生成 v1 快照并建立未来迁移门禁
-- [ ] **T5 (P1, human: ~1h / Codex: ~15min)** — Verification — 通过全量 Flutter/Android 门禁
+- [x] **T1 (P1, human: ~1h / Codex: ~10min)** — Dependencies — 锁定 Drift/timezone/UUID 和生成工具
+- [x] **T2 (P1, human: ~3h / Codex: ~35min)** — Domain — 完成业务日、模型和达标规则的测试先行实现
+- [x] **T3 (P1, human: ~4h / Codex: ~50min)** — Database — 建立 schema v1、约束、索引和 PRAGMA
+- [x] **T4 (P1, human: ~2h / Codex: ~25min)** — Migration — 生成 v1 快照并建立未来迁移门禁
+- [x] **T5 (P1, human: ~1h / Codex: ~15min)** — Verification — 通过全量 Flutter/Android 门禁
 
 ## GSTACK REVIEW REPORT
 

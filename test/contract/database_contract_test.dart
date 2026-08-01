@@ -6,16 +6,21 @@ import 'package:dailygram/core/database/database_connection.dart';
 import 'package:dailygram/core/database/database_contract.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
+  late Map<String, Object?> v1Contract;
   late Map<String, Object?> contract;
   late AppDatabase database;
 
   setUpAll(() {
-    final source = File(
-      'docs/contracts/database-contract-v1.json',
-    ).readAsStringSync();
-    contract = _decodeStrictJson(source);
+    v1Contract = _decodeStrictJson(
+      File('docs/contracts/database-contract-v1.json').readAsStringSync(),
+    );
+    contract = _decodeStrictJson(
+      File('docs/contracts/database-contract-v2.json').readAsStringSync(),
+    );
+    _validateContractShape(v1Contract);
     _validateContractShape(contract);
   });
 
@@ -30,6 +35,12 @@ void main() {
   test(
     'top-level contract matches Dart and database runtime constants',
     () async {
+      expect(v1Contract['contractVersion'], databaseContractV1Version);
+      expect(v1Contract['schemaVersion'], databaseContractV1SchemaVersion);
+      expect(
+        v1Contract['minimumReaderVersion'],
+        databaseContractV1MinimumReaderVersion,
+      );
       expect(contract['contractVersion'], databaseContractVersion);
       expect(contract['schemaVersion'], databaseContractSchemaVersion);
       expect(
@@ -68,6 +79,13 @@ void main() {
       );
     },
   );
+
+  test('v2 changes only contract and schema versions from frozen v1', () {
+    final expectedV2 = _clone(v1Contract)
+      ..['contractVersion'] = 2
+      ..['schemaVersion'] = 2;
+    expect(contract, expectedV2);
+  });
 
   test(
     'JSON schema exactly matches all live Drift tables and columns',
@@ -109,6 +127,122 @@ void main() {
         ];
 
         expect(actualColumns, expectedColumns, reason: tableName);
+      }
+    },
+  );
+
+  test('v2 fixture PRAGMA and defaults match the current contract', () {
+    final fixture = sqlite.sqlite3.open(
+      'test/fixtures/database/schema_v2.sqlite',
+    );
+    try {
+      expect(
+        fixture.select('PRAGMA user_version').single.values.single,
+        databaseContractSchemaVersion,
+      );
+      for (final table in _objects(contract['tables'], 'tables')) {
+        final tableName = table['name']! as String;
+        final actualColumns = fixture
+            .select('PRAGMA table_info("$tableName")')
+            .map(
+              (row) => <String, Object?>{
+                'name': row['name'],
+                'type': (row['type']! as String).toUpperCase(),
+                'nullable': row['notnull'] == 0,
+                'primaryKeyPosition': row['pk'],
+              },
+            )
+            .toList(growable: false);
+        expect(actualColumns, table['columns'], reason: tableName);
+      }
+      expect(
+        fixture
+            .select('SELECT "key", value_json FROM app_settings ORDER BY "key"')
+            .map((row) => [row['key'], row['value_json']])
+            .toList(growable: false),
+        [
+          ['onboarding_complete', 'false'],
+          ['rollover_minute', '0'],
+          ['theme_mode', '"system"'],
+        ],
+      );
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test(
+    'frozen v1 fixture migrates without changing pre-existing rows',
+    () async {
+      final temporaryDirectory = Directory.systemTemp.createTempSync(
+        'dailygram-contract-v1-',
+      );
+      try {
+        final fixture = File(
+          'test/fixtures/database/schema_v1.sqlite',
+        ).copySync('${temporaryDirectory.path}/schema_v1.sqlite');
+        final before = _readContractFixtureRows(fixture);
+        final migrated = AppDatabase(
+          NativeDatabase(fixture, setup: configureNativeDatabase),
+        );
+        await migrated.customSelect('SELECT 1').getSingle();
+        await migrated.close();
+        final after = _readContractFixtureRows(fixture);
+
+        for (final table in _contractFixtureTableOrder.keys.where(
+          (name) => name != 'app_settings' && name != 'schema_metadata',
+        )) {
+          expect(after[table], before[table], reason: table);
+        }
+        expect(after['app_settings'], containsAll(before['app_settings']!));
+        expect(after['schema_metadata']!.single['singleton_id'], 1);
+        expect(after['schema_metadata']!.single['schema_version'], 2);
+        expect(after['schema_metadata']!.single['minimum_reader_version'], 1);
+      } finally {
+        temporaryDirectory.deleteSync(recursive: true);
+      }
+    },
+  );
+
+  test(
+    'future fixture is rejected before any persistent business write',
+    () async {
+      final temporaryDirectory = Directory.systemTemp.createTempSync(
+        'dailygram-contract-future-',
+      );
+      try {
+        final fixture = File(
+          'test/fixtures/database/future_schema.sqlite',
+        ).copySync('${temporaryDirectory.path}/future_schema.sqlite');
+        final beforeBytes = fixture.readAsBytesSync();
+        final beforeRows = _readContractFixtureRows(fixture);
+        final futureDatabase = AppDatabase(
+          NativeDatabase(fixture, setup: configureNativeDatabase),
+        );
+        try {
+          await expectLater(
+            futureDatabase.customStatement('''
+            INSERT INTO habits
+              (id, name, record_type, unit, target_value_milli,
+               widget_step_milli, color_token, sort_order, status, starts_on,
+               created_at_utc, updated_at_utc)
+            VALUES
+              ('must-not-write', 'Blocked', 'boolean', 'times', 1000,
+               1000, 'red', 0, 'active', '2026-01-01', 1, 1)
+          '''),
+            throwsA(isA<UnsupportedDatabaseVersionException>()),
+          );
+        } finally {
+          await futureDatabase.close();
+        }
+
+        expect(fixture.readAsBytesSync(), beforeBytes);
+        expect(_readContractFixtureRows(fixture), beforeRows);
+        for (final suffix in ['-wal', '-shm', '-journal']) {
+          expect(File('${fixture.path}$suffix').existsSync(), isFalse);
+        }
+      } finally {
+        temporaryDirectory.deleteSync(recursive: true);
       }
     },
   );
@@ -331,6 +465,32 @@ void main() {
       );
     },
   );
+}
+
+const _contractFixtureTableOrder = <String, String>{
+  'habits': 'id',
+  'habit_schedule_versions': 'id',
+  'habit_records': 'habit_id, business_date',
+  'habit_record_operations': 'operation_id',
+  'habit_pauses': 'id',
+  'app_settings': '"key"',
+  'widget_bindings': 'platform_widget_id',
+  'schema_metadata': 'singleton_id',
+};
+
+Map<String, List<Map<String, Object?>>> _readContractFixtureRows(File file) {
+  final fixture = sqlite.sqlite3.open(file.path);
+  try {
+    return {
+      for (final entry in _contractFixtureTableOrder.entries)
+        entry.key: fixture
+            .select('SELECT * FROM "${entry.key}" ORDER BY ${entry.value}')
+            .map(Map<String, Object?>.from)
+            .toList(growable: false),
+    };
+  } finally {
+    fixture.close();
+  }
 }
 
 typedef _ExpectedOperation = ({

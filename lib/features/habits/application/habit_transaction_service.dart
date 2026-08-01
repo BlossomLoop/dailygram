@@ -23,6 +23,7 @@ import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 typedef TransactionFailureMapper =
     FutureOr<AppFailure> Function(TransactionFailure failure);
+typedef CurrentBusinessDate = FutureOr<BusinessDate> Function();
 
 final class HabitTransactionService {
   HabitTransactionService({
@@ -32,7 +33,7 @@ final class HabitTransactionService {
     required schedule_repository.ScheduleRepository scheduleRepository,
     required RecordRepository recordRepository,
     required DateTime Function() nowUtc,
-    required BusinessDate Function() currentBusinessDate,
+    required CurrentBusinessDate currentBusinessDate,
     required String Function() nextId,
     TransactionFailureMapper failureMapper = mapTransactionFailure,
   }) : _database = database,
@@ -51,7 +52,7 @@ final class HabitTransactionService {
   final schedule_repository.ScheduleRepository _scheduleRepository;
   final RecordRepository _recordRepository;
   final DateTime Function() _nowUtc;
-  final BusinessDate Function() _currentBusinessDate;
+  final CurrentBusinessDate _currentBusinessDate;
   final String Function() _nextId;
   final TransactionFailureMapper _failureMapper;
 
@@ -128,7 +129,7 @@ final class HabitTransactionService {
       }
 
       final changedAtUtc = _nowUtc();
-      final startsOn = _currentBusinessDate();
+      final startsOn = await _currentBusinessDate();
       final pause = _validated(
         () => HabitPause(
           id: _nextId(),
@@ -165,7 +166,7 @@ final class HabitTransactionService {
       await _pauseRepository.closeOpen(
         CloseOpenPauseCommand(
           habitId: current.id,
-          endsOn: _currentBusinessDate(),
+          endsOn: await _currentBusinessDate(),
         ),
       );
       await _habitRepository.update(
@@ -202,7 +203,7 @@ final class HabitTransactionService {
 
   Future<void> replaceWeekdaysSchedule(ReplaceWeekdaysScheduleRequest request) {
     return _runTransaction(() async {
-      if (request.effectiveFrom <= _currentBusinessDate()) {
+      if (request.effectiveFrom <= await _currentBusinessDate()) {
         throw TransactionFailure.validation(cause: request.effectiveFrom);
       }
       final current = await _resolveCurrentSchedule(
@@ -234,7 +235,7 @@ final class HabitTransactionService {
     ReplaceWeeklyQuotaScheduleRequest request,
   ) {
     return _runTransaction(() async {
-      final today = _currentBusinessDate();
+      final today = await _currentBusinessDate();
       final thisMonday = today.addDays(1 - today.weekday);
       var effectiveFrom = thisMonday.addDays(7);
       if (today.weekday == DateTime.monday) {
@@ -278,7 +279,7 @@ final class HabitTransactionService {
       if (request.writeSource == WriteSource.import) {
         throw TransactionFailure.validation(cause: request.writeSource);
       }
-      final businessDate = _currentBusinessDate();
+      final businessDate = await _currentBusinessDate();
       final habit = await _habitRepository.getById(request.habitId);
       if (habit == null) {
         throw TransactionFailure.notFound(cause: request.habitId);
@@ -330,8 +331,12 @@ final class HabitTransactionService {
 
   Future<RecordWriteResult?> recordHistorical(HistoricalRecordRequest request) {
     return _runTransaction(() async {
-      if (request.writeSource == WriteSource.widget ||
-          request.businessDate > _currentBusinessDate()) {
+      if (request.writeSource == WriteSource.widget) {
+        throw TransactionFailure.validation(
+          cause: (request.writeSource, request.businessDate),
+        );
+      }
+      if (request.businessDate > await _currentBusinessDate()) {
         throw TransactionFailure.validation(
           cause: (request.writeSource, request.businessDate),
         );

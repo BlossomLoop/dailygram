@@ -10,6 +10,10 @@
 
 **Execution constraints:** 当前目录不是 Git 仓库，不执行 commit、分支或 worktree 操作。完整 Xcode 尚未安装，因此 Android 构建是本轮可执行门禁，iOS 构建继续标记为未验证。
 
+**执行状态：** 本计划定义的 Android 范围已完成（2026-07-31，`4a0acfb`）。
+由于主实施计划还要求 iOS smoke build，而完整 iOS 环境尚未就绪，M1 里程碑
+总体状态仍为“部分完成”。
+
 ---
 
 ### Task 1: 安装并配置应用级依赖
@@ -20,7 +24,7 @@
 - Create: `l10n.yaml`
 - Create: `lib/l10n/app_zh.arb`
 
-- [ ] **Step 1: 安装兼容当前 Flutter SDK 的依赖**
+- [x] **Step 1: 安装兼容当前 Flutter SDK 的依赖**
 
 Run:
 
@@ -31,7 +35,7 @@ Run:
 
 Expected: 依赖解析成功，`pubspec.lock` 更新。
 
-- [ ] **Step 2: 启用 Flutter 国际化代码生成**
+- [x] **Step 2: 启用 Flutter 国际化代码生成**
 
 在 `pubspec.yaml` 的 `flutter` 节点加入：
 
@@ -66,7 +70,7 @@ nullable-getter: false
 }
 ```
 
-- [ ] **Step 3: 生成国际化代码**
+- [x] **Step 3: 生成国际化代码**
 
 Run:
 
@@ -91,7 +95,7 @@ Expected: `lib/l10n/app_localizations.dart` 生成成功。
 - Modify: `lib/main.dart`
 - Delete: `test/smoke_test.dart`
 
-- [ ] **Step 1: 写应用壳失败测试**
+- [x] **Step 1: 写应用壳失败测试**
 
 测试必须验证：
 
@@ -119,7 +123,7 @@ testWidgets('switches primary destination without stacking routes', (tester) asy
 });
 ```
 
-- [ ] **Step 2: 运行测试并确认 RED**
+- [x] **Step 2: 运行测试并确认 RED**
 
 Run:
 
@@ -129,7 +133,7 @@ Run:
 
 Expected: 因 `DailyGramApp` 或相关文件尚不存在而失败。
 
-- [ ] **Step 3: 实现最小应用壳**
+- [x] **Step 3: 实现最小应用壳**
 
 实现要求：
 
@@ -145,7 +149,7 @@ void main() {
 
 四个页面均为无业务状态的 `Scaffold`，标题和占位文案只能从 `AppLocalizations` 获取。
 
-- [ ] **Step 4: 运行测试并确认 GREEN**
+- [x] **Step 4: 运行测试并确认 GREEN**
 
 Run:
 
@@ -155,7 +159,7 @@ Run:
 
 Expected: 全部通过且无 warning。
 
-- [ ] **Step 5: 重构重复页面结构**
+- [x] **Step 5: 重构重复页面结构**
 
 仅在四个页面存在完全相同结构时提取私有或共享的最小占位组件，不加入 M2 之后才需要的抽象。重构后重复运行该测试。
 
@@ -167,7 +171,7 @@ Expected: 全部通过且无 warning。
 - Modify: `lib/app/theme/app_theme.dart`
 - Create: `lib/core/errors/app_failure.dart`
 
-- [ ] **Step 1: 写主题失败测试**
+- [x] **Step 1: 写主题失败测试**
 
 ```dart
 test('provides Material 3 light and dark themes', () {
@@ -178,7 +182,7 @@ test('provides Material 3 light and dark themes', () {
 });
 ```
 
-- [ ] **Step 2: 写错误模型失败测试**
+- [x] **Step 2: 写错误模型失败测试**
 
 ```dart
 test('keeps user-safe failures independent from infrastructure exceptions', () {
@@ -193,7 +197,7 @@ test('keeps user-safe failures independent from infrastructure exceptions', () {
 });
 ```
 
-- [ ] **Step 3: 运行测试并确认 RED**
+- [x] **Step 3: 运行测试并确认 RED**
 
 Run:
 
@@ -203,11 +207,11 @@ Run:
 
 Expected: 因主题或错误契约缺失而失败。
 
-- [ ] **Step 4: 实现最小主题和封闭错误类型**
+- [x] **Step 4: 实现最小主题和封闭错误类型**
 
 `AppTheme` 使用低饱和绿色种子色、Material 3、非纯黑深色背景和至少 48dp 的交互尺寸。`AppFailure` 使用 Dart `sealed class`，仅暴露稳定 `code`、安全 `userMessage` 和可选 `cause`，首版包含 `validation`、`storage`、`permission`、`platform`、`unexpected` 五个具名工厂。
 
-- [ ] **Step 5: 运行测试并确认 GREEN**
+- [x] **Step 5: 运行测试并确认 GREEN**
 
 Run:
 
@@ -224,7 +228,7 @@ Expected: 全部通过。
 - Modify: `README.md`
 - Modify: `docs/TOOLCHAIN.md`
 
-- [ ] **Step 1: 创建单入口门禁脚本**
+- [x] **Step 1: 创建单入口门禁脚本**
 
 ```bash
 #!/usr/bin/env bash
@@ -239,7 +243,7 @@ DART_BIN="${DART_BIN:-/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/dart}"
 "$FLUTTER_BIN" build apk --debug
 ```
 
-- [ ] **Step 2: 执行格式化，再运行质量门禁**
+- [x] **Step 2: 执行格式化，再运行质量门禁**
 
 Run:
 
@@ -250,7 +254,7 @@ bash tool/quality_gate.sh
 
 Expected: format、analyze、test、debug APK 全部退出 0。
 
-- [ ] **Step 3: 验证主 Manifest 和 APK 权限边界**
+- [x] **Step 3: 验证主 Manifest 和 APK 权限边界**
 
 Run:
 
@@ -261,7 +265,7 @@ rg -n "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml
 
 Expected: 主 Manifest 不包含 `INTERNET`。Debug APK 可因 Flutter 调试能力包含 `INTERNET`，不得把 Debug APK 当作 Release 离线门禁。
 
-- [ ] **Step 4: 更新状态文档**
+- [x] **Step 4: 更新状态文档**
 
 README 和 TOOLCHAIN 记录 M1 已完成项、依赖用途、实际测试数量、APK 路径与哈希；继续明确 iOS、Xiaomi 真机、Release APK 未验证，不虚构结果。
 

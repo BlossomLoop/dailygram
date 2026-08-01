@@ -1,6 +1,6 @@
 # DailyGram 开发工具链
 
-本文记录 2026-07-31 在当前 macOS Apple Silicon 开发机上实际验证过的
+本文记录截至 2026-08-02 在当前 macOS Apple Silicon 开发机上实际验证过的
 工具版本、固定路径和验证结果。未列为“通过”的项目不得视为已验证。
 
 ## 1. Flutter
@@ -109,7 +109,7 @@ Android 主 Manifest 不声明 `INTERNET` 权限。Debug Manifest 包含 Flutter
 Manifest 同时设置 `android:allowBackup="false"`，并通过 API 31+ 与旧版两套
 XML 规则排除云端备份和设备迁移。
 
-## 5. M1/M2A 质量门禁
+## 5. M1～M3A 质量门禁
 
 仓库脚本：
 
@@ -127,11 +127,12 @@ bash tool/quality_gate.sh
 2. 检查 Android 主 Manifest 不包含 `android.permission.INTERNET`，且禁用
    系统备份并引用两套数据提取规则；
 3. 运行 `flutter gen-l10n` 更新本地化生成文件；
-4. 运行 Dart 格式检查；
-5. 运行 Flutter 静态分析；
-6. 运行全部测试；
-7. 构建 Debug APK；
-8. 以 Gradle offline 模式生成 Release 合并 Manifest，并再次检查无网络权限、
+4. 校验 v1/v2 数据库 fixture 与 schema JSON 一致；
+5. 运行 Dart 格式检查；
+6. 运行 Flutter 静态分析；
+7. 独立运行数据库契约与 v1→v2 迁移测试，再运行全部测试；
+8. 构建 Debug APK；
+9. 以 Gradle offline 模式生成 Release 合并 Manifest，并再次检查无网络权限、
    禁用系统备份和数据迁移。
 
 如设置了 `FLUTTER_BIN`，脚本使用显式路径；否则优先使用 PATH 中的 Flutter，
@@ -154,9 +155,10 @@ cd android && ./gradlew --offline :app:processReleaseMainManifest
 
 结果：
 
-- `dart format` 检查 44 个文件，0 个文件变化；
+- `dart format` 检查 91 个文件，0 个文件变化；
 - `flutter analyze` 通过，0 问题；
-- `flutter test` 通过，87/87 测试成功；
+- 数据库契约测试通过，10/10；v1→v2 迁移测试通过，11/11；
+- `flutter test` 通过，400/400 测试成功；
 - `flutter build apk --debug` 通过；
 - `flutter gen-l10n` 通过，未出现 `synthetic-package` 废弃警告，重复生成
   后两个生成文件的 SHA-256 保持一致；
@@ -165,12 +167,18 @@ cd android && ./gradlew --offline :app:processReleaseMainManifest
   不作为 Release 离线门禁；
 - Release 合并 Manifest 无 `INTERNET`，且包含 `allowBackup=false`、
   `dataExtractionRules` 与 `fullBackupContent`。
+- `DailyGram_API_36`（Android 16/API 36、ARM64、1080×2400）覆盖安装成功；
+  生产沙箱创建 `dailygram.sqlite`、WAL 与 SHM；深色主题及 20:00 换日时间在
+  `am force-stop` 后冷启动保持；今天页仍显示后续里程碑占位。
+- 该 API 36 镜像执行 `monkey -p com.dailygram.app 1` 返回 251 且未注入事件；
+  包管理器成功解析 `com.dailygram.app/.MainActivity`，改用 `am start -W` 完成
+  等价冷启动验证。
 
 当前 Debug APK：
 
 ```text
 build/app/outputs/flutter-apk/app-debug.apk
-SHA-256: 6725df5d4cc97f80497f2b78357fb646936daadf94c08006853bdc1baccfe067
+SHA-256: 32291ad238d23b9b672fc30b00a4f40082b74a96071f478028bd99a7258b8c5c
 大小: 189234619 bytes（约 180 MiB）
 ```
 

@@ -2,7 +2,7 @@
 
 | 字段 | 内容 |
 |---|---|
-| 文档状态 | 方案草案，待确认 |
+| 文档状态 | Beta 范围已确认（Android 优先；iOS Simulator 预览） |
 | 工程代号 | DailyGram |
 | 产品阶段 | Beta |
 | 目标平台 | Android 9+、iOS 16+ |

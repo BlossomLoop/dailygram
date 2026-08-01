@@ -8,9 +8,10 @@ DailyGram 是一个完全离线的日常打卡与纪念日应用方案，第一�
 - 所有业务数据只保存在设备本地；
 - 支持 Android 与 iOS 之间的手动加密备份迁移。
 
-当前仓库已完成产品与技术方案、M1 Flutter 工程骨架，以及 M2A-M2C
-领域、SQLite、习惯事务、派生规则与共享数据库契约。下一阶段为 M3
-今日与习惯闭环。
+当前仓库已完成 Android 工程骨架、M2A～M2C 数据/规则基础，以及 M3A 的 schema v2、
+设置 Repository、生产组合根、可操作设置页面和 Android 模拟器验收；但尚未形成用户可操作的打卡闭环。M1 因 iOS
+smoke build 未验证仍为部分完成，M3 处于部分完成，M4～M9 尚未开始。当前
+安装包的设置主页面已可操作，今天、日历和统计仍为占位页；当前仍是工程预览，不是可用 Beta。
 
 ## 方案文档
 
@@ -19,6 +20,7 @@ DailyGram 是一个完全离线的日常打卡与纪念日应用方案，第一�
 - [数据模型](docs/DATA_MODEL.md)
 - [技术架构](docs/ARCHITECTURE.md)
 - [实施与验收计划](docs/IMPLEMENTATION_PLAN.md)
+- [交付状态与需求追踪](docs/DELIVERY_STATUS.md)
 - [共享数据库契约](docs/contracts/DATABASE_CONTRACT.md)
 - [数据库契约 v1（JSON）](docs/contracts/database-contract-v1.json)
 - [开发工具链与验证记录](docs/TOOLCHAIN.md)
@@ -28,30 +30,18 @@ DailyGram 是一个完全离线的日常打卡与纪念日应用方案，第一�
 
 ## 当前状态
 
-1. `/grilling` 需求访谈已完成，Beta 范围已冻结。
-2. 产品与技术方案已获确认。
-3. 架构图已通过 `archify` Showcase 确定性门禁并交付。
-4. Flutter 3.44.8 与 Android API 36 开发环境已就绪。
-5. Android 16 ARM64 模拟器已通过首次开机验证。
-6. 工程骨架使用 `com.dailygram.app`，Android 最低 API 28，iOS 最低 16.0。
-7. M1 已接入 Riverpod、GoRouter、中文本地化、明暗主题、统一错误模型和
-   `tool/quality_gate.sh` 质量门禁。
-8. M2A 已交付业务日期、习惯/排期/记录/暂停领域模型，以及包含八张表、
-   WAL、有限 busy timeout、严格 CHECK/FK/索引和 v1 迁移快照的 Drift 数据库。
-9. M2B 已交付 Habit、Schedule、Pause、Record 四个 Drift Repository，以及
-   创建、编辑、排期、暂停/恢复、今日记录、历史补录、归档和删除事务用例。
-   非幂等记录使用 operation ID 回执实现精确一次语义；删除依赖 SQLite FK
-   cascade，跨表失败均由真实数据库测试验证回滚。
-10. M2B 完整质量门禁已通过：63 个 Dart 文件格式无漂移、Flutter 静态分析
-    0 问题、习惯模块测试 194/194、全仓测试 246/246 通过、Debug APK 构建
-    成功，Release 合并 Manifest 已确认无网络权限并禁用系统云备份与设备迁移。
-11. 当前 Debug APK SHA-256 为
-    `6725df5d4cc97f80497f2b78357fb646936daadf94c08006853bdc1baccfe067`。
-12. M2C 已交付跨时区 fixture、每日需求投影、周目标、连续性、批量历史投影、
-    10 年性能回归，以及 Flutter/Kotlin 共享的数据库 v1 契约。
-13. 冻结的 v1/future SQLite fixture 已覆盖全表数据保持、未来版本零写入拒绝、
-    metadata 缺失、非法 singleton 与损坏版本门禁。
-14. M2C 完整质量门禁已通过：77 个 Dart 文件格式无漂移、静态分析 0 问题、
-    M2C 目标测试 268/268、全仓测试 338/338、fixture 字节一致性、Debug APK、
-    Release 合并 Manifest 离线与备份限制均通过。
-15. 完整 Xcode、iOS Simulator、Xiaomi 真机和 Release APK 验证尚未完成。
+| 阶段 | 状态 | 当前事实 |
+|---|---|---|
+| 产品与架构 | 已确认 | Android 优先的 Beta 范围、页面、数据模型和架构已建立 |
+| 工具链 | 部分完成 | Flutter 3.44.8、Android API 36 和 ARM64 AVD 可用；完整 iOS 环境、Xiaomi 真机和 API 28 AVD 未完成 |
+| M1 | 部分完成 | Riverpod、GoRouter、中文资源、主题和 Android 质量门禁已接入；iOS smoke build 未验证 |
+| M2A | 完成 | 业务日、习惯领域、Drift schema v1、数据库约束和迁移快照 |
+| M2B | 完成 | Repository、事务服务、精确一次记录语义和真实数据库回滚测试 |
+| M2C | 完成 | 派生规则、历史投影、共享数据库契约、迁移 fixture 和 10 年性能回归 |
+| M3 | 部分完成 | M3A 功能、门禁、Android 模拟器验收及本地提交已完成；M3B/M3C 尚未实现 |
+| M4～M9 | 未开始 | 提醒、小组件、纪念日、统计、备份、应用锁和 Beta 硬化均未形成用户闭环 |
+
+最近一次 M3A 完整门禁记录：契约 10/10、迁移 11/11、全仓测试 400/400、
+静态分析 0 问题、Debug APK 与 Release Manifest 门禁通过；API 36 ARM64 模拟器已验证
+深色主题与 20:00 换日时间在强停冷启动后保持。M3A 已完成本地提交。完整证据、61 条 FR、19 个页面和状态刷新规则见
+[`docs/DELIVERY_STATUS.md`](docs/DELIVERY_STATUS.md)。

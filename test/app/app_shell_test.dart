@@ -1,5 +1,8 @@
 import 'package:dailygram/app/app.dart';
+import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
+import 'package:dailygram/core/settings/app_preferences.dart';
+import 'package:dailygram/core/settings/app_settings_repository.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +14,16 @@ void main() {
     final router = createAppRouter();
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(ProviderScope(child: DailyGramApp(router: router)));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSettingsRepositoryProvider.overrideWithValue(
+            const _AppSettingsRepositoryFake(),
+          ),
+        ],
+        child: DailyGramApp(router: router),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('今天'), findsWidgets);
@@ -27,7 +39,16 @@ void main() {
     final router = createAppRouter();
     addTearDown(router.dispose);
 
-    await tester.pumpWidget(ProviderScope(child: DailyGramApp(router: router)));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSettingsRepositoryProvider.overrideWithValue(
+            const _AppSettingsRepositoryFake(),
+          ),
+        ],
+        child: DailyGramApp(router: router),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(router.state.uri.path, '/today');
@@ -37,8 +58,33 @@ void main() {
 
     expect(find.text('设置'), findsNWidgets(2));
     expect(find.text('今天'), findsOneWidget);
-    expect(find.text('功能将在后续里程碑中实现'), findsOneWidget);
+    expect(find.text('功能将在后续里程碑中实现'), findsNothing);
+    expect(find.text('外观与语言'), findsOneWidget);
+    expect(find.text('换日时间'), findsOneWidget);
+    expect(find.text('提醒与权限'), findsNothing);
+    expect(find.text('隐私设置'), findsNothing);
+    expect(find.text('备份与恢复'), findsNothing);
     expect(router.state.uri.path, '/settings');
     expect(router.canPop(), isFalse);
   });
+}
+
+final class _AppSettingsRepositoryFake implements AppSettingsRepository {
+  const _AppSettingsRepositoryFake();
+
+  @override
+  Future<AppPreferences> load() async => const AppPreferences.defaults();
+
+  @override
+  Stream<AppPreferences> watch() =>
+      Stream.value(const AppPreferences.defaults());
+
+  @override
+  Future<void> setOnboardingComplete(bool value) async {}
+
+  @override
+  Future<void> setRolloverMinute(int minuteOfDay) async {}
+
+  @override
+  Future<void> setThemeMode(AppThemePreference value) async {}
 }

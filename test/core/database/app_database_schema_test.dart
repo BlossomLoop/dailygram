@@ -15,8 +15,8 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete schema v1 contract', () async {
-    expect(database.schemaVersion, 1);
+  test('creates the complete schema v2 contract', () async {
+    expect(database.schemaVersion, 2);
 
     final tableRows = await database
         .customSelect(
@@ -630,31 +630,57 @@ void main() {
   });
 
   test(
-    'initializes singleton metadata and rollover setting idempotently',
+    'initializes v2 metadata and all M3 settings without overwriting values',
     () async {
       expect(await _rowCount(database, 'schema_metadata'), 1);
       final metadata = await database
           .customSelect('SELECT * FROM schema_metadata')
           .getSingle();
       expect(metadata.read<int>('singleton_id'), 1);
-      expect(metadata.read<int>('schema_version'), 1);
+      expect(metadata.read<int>('schema_version'), 2);
       expect(metadata.read<int>('minimum_reader_version'), 1);
       expect(metadata.read<int>('migrated_at_utc'), greaterThan(0));
 
-      final setting = await database
+      final settings = await database
           .customSelect(
-            "SELECT value_json FROM app_settings WHERE \"key\" = "
-            "'rollover_minute'",
+            'SELECT "key", value_json FROM app_settings ORDER BY "key"',
           )
-          .getSingle();
-      expect(setting.read<String>('value_json'), '0');
+          .get();
+      expect(
+        {
+          for (final setting in settings)
+            setting.read<String>('key'): setting.read<String>('value_json'),
+        },
+        {
+          'onboarding_complete': 'false',
+          'rollover_minute': '0',
+          'theme_mode': '"system"',
+        },
+      );
+
+      await database.customStatement('''
+        UPDATE app_settings
+        SET value_json = 'true', updated_at_utc = 2
+        WHERE "key" = 'onboarding_complete'
+      ''');
+      await database.customSelect('SELECT 1').getSingle();
+      expect(
+        await database
+            .customSelect(
+              "SELECT value_json FROM app_settings "
+              "WHERE \"key\" = 'onboarding_complete'",
+            )
+            .map((row) => row.read<String>('value_json'))
+            .getSingle(),
+        'true',
+      );
 
       await expectLater(
         database.customStatement('''
         INSERT INTO schema_metadata
           (singleton_id, schema_version, minimum_reader_version,
            migrated_at_utc)
-        VALUES (2, 1, 1, 1)
+        VALUES (2, 2, 1, 1)
       '''),
         throwsA(anything),
       );
@@ -663,12 +689,47 @@ void main() {
         INSERT INTO schema_metadata
           (singleton_id, schema_version, minimum_reader_version,
            migrated_at_utc)
-        VALUES (1, 1, 1, 1)
+        VALUES (1, 2, 1, 1)
       '''),
         throwsA(anything),
       );
     },
   );
+
+  test('app settings enforce strict JSON and onboarding booleans', () async {
+    await _upsertSetting(database, 'onboarding_complete', 'true');
+    await _upsertSetting(database, 'onboarding_complete', 'false');
+
+    for (final value in ['not-json', '0', '1', 'null', '"false"']) {
+      await expectLater(
+        _upsertSetting(database, 'onboarding_complete', value),
+        throwsA(anything),
+        reason: value,
+      );
+    }
+    await expectLater(
+      _upsertSetting(database, 'unknown_key', 'false'),
+      throwsA(anything),
+    );
+    await expectLater(
+      _upsertSetting(database, 'theme_mode', 'not-json'),
+      throwsA(anything),
+    );
+  });
+
+  test('schema v2 metadata rejects every non-v2 schema version', () async {
+    for (final version in [1, 3]) {
+      await expectLater(
+        database.customStatement(
+          'UPDATE schema_metadata SET schema_version = ? '
+          'WHERE singleton_id = 1',
+          [version],
+        ),
+        throwsA(anything),
+        reason: 'schema_version=$version',
+      );
+    }
+  });
 }
 
 Future<Set<String>> _columnNames(AppDatabase database, String table) async {

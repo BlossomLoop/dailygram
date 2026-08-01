@@ -6,6 +6,9 @@
 
 **架构：** Domain 定义 Repository 接口和命令；Data 层用 Drift 实现。跨表写入只经过 `HabitTransactionService`，从而集中管理计划区间、暂停区间、当日目标解析、记录 UPSERT 和删除级联。
 
+**执行状态：** 已完成（2026-08-01，`66096a9`）。Repository、事务服务、
+回滚测试和 Android 门禁证据已同步到 `README.md` 与 `docs/DELIVERY_STATUS.md`。
+
 ---
 
 ## 1. 范围边界
@@ -312,10 +315,10 @@ Sequential implementation, no parallelization opportunity。四个 Repository �
 
 ## 7. Implementation Tasks
 
-- [ ] **T1 (P1, human: ~2h / Codex: ~20min)** — Contracts — 定义最小 Repository 与错误契约
-- [ ] **T2 (P1, human: ~5h / Codex: ~60min)** — Persistence — 实现四个 Drift Repository 和边界测试
-- [ ] **T3 (P1, human: ~5h / Codex: ~70min)** — Transactions — 实现创建、编辑、暂停、记录、归档和删除原子语义
-- [ ] **T4 (P1, human: ~1h / Codex: ~15min)** — Verification — 运行生成器、Repository 测试和完整 Android 门禁
+- [x] **T1 (P1, human: ~2h / Codex: ~20min)** — Contracts — 定义最小 Repository 与错误契约
+- [x] **T2 (P1, human: ~5h / Codex: ~60min)** — Persistence — 实现四个 Drift Repository 和边界测试
+- [x] **T3 (P1, human: ~5h / Codex: ~70min)** — Transactions — 实现创建、编辑、暂停、记录、归档和删除原子语义
+- [x] **T4 (P1, human: ~1h / Codex: ~15min)** — Verification — 运行生成器、Repository 测试和完整 Android 门禁
 
 ## GSTACK REVIEW REPORT
 

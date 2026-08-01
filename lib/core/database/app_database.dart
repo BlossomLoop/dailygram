@@ -29,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.production() : super(openProductionDatabaseConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -42,6 +42,28 @@ class AppDatabase extends _$AppDatabase {
           'Database schema version $from is newer than supported version '
           '$schemaVersion.',
         );
+      }
+      if (from == 1 && to == 2) {
+        await transaction(() async {
+          final metadataRows = await _readMetadataRows();
+          _validateMetadataRows(metadataRows);
+          await migrator.alterTable(TableMigration(appSettings));
+          await migrator.alterTable(
+            TableMigration(
+              schemaMetadata,
+              columnTransformer: {
+                schemaMetadata.schemaVersion: const Constant(2),
+              },
+            ),
+          );
+          await customStatement(
+            'UPDATE schema_metadata SET schema_version = 2, '
+            'minimum_reader_version = 1, migrated_at_utc = ? '
+            'WHERE singleton_id = 1',
+            [DateTime.now().toUtc().millisecondsSinceEpoch],
+          );
+        });
+        return;
       }
       throw UnsupportedDatabaseVersionException(
         'No migration path exists from schema version $from to $to.',
@@ -60,49 +82,13 @@ class AppDatabase extends _$AppDatabase {
           INSERT OR IGNORE INTO schema_metadata
             (singleton_id, schema_version, minimum_reader_version,
              migrated_at_utc)
-          VALUES (1, 1, 1, ?)
+          VALUES (1, 2, 1, ?)
         ''',
           [now],
         );
       }
 
-      final metadataRows = await customSelect('''
-          SELECT singleton_id, schema_version, minimum_reader_version
-          FROM schema_metadata
-        ''').get();
-      if (metadataRows.isEmpty) {
-        throw UnsupportedDatabaseVersionException(
-          'Existing database is missing its schema metadata.',
-        );
-      }
-      if (metadataRows.length != 1 ||
-          metadataRows.single.read<int>('singleton_id') != 1) {
-        throw UnsupportedDatabaseVersionException(
-          'Database schema metadata must contain exactly one row with '
-          'singleton_id 1.',
-        );
-      }
-      final metadata = metadataRows.single;
-      final persistedVersion = metadata.read<int>('schema_version');
-      final minimumReaderVersion = metadata.read<int>('minimum_reader_version');
-      if (persistedVersion < 1 ||
-          minimumReaderVersion < 1 ||
-          minimumReaderVersion > persistedVersion) {
-        throw UnsupportedDatabaseVersionException(
-          'Database metadata contains invalid schema versions: '
-          'schema version $persistedVersion and minimum reader version '
-          '$minimumReaderVersion, but this app supports version '
-          '$schemaVersion.',
-        );
-      }
-      if (persistedVersion > schemaVersion ||
-          minimumReaderVersion > schemaVersion) {
-        throw UnsupportedDatabaseVersionException(
-          'Database metadata requires schema version $persistedVersion '
-          'and minimum reader version $minimumReaderVersion, but this app '
-          'supports version $schemaVersion.',
-        );
-      }
+      _validateMetadataRows(await _readMetadataRows());
 
       await customStatement('PRAGMA journal_mode = WAL');
       final journalModeRow = await customSelect(
@@ -125,6 +111,65 @@ class AppDatabase extends _$AppDatabase {
         ''',
         [now],
       );
+      await customStatement(
+        '''
+          INSERT OR IGNORE INTO app_settings
+            ("key", value_json, updated_at_utc)
+          VALUES ('theme_mode', '"system"', ?)
+        ''',
+        [now],
+      );
+      await customStatement(
+        '''
+          INSERT OR IGNORE INTO app_settings
+            ("key", value_json, updated_at_utc)
+          VALUES ('onboarding_complete', 'false', ?)
+        ''',
+        [now],
+      );
     },
   );
+
+  Future<List<QueryRow>> _readMetadataRows() {
+    return customSelect('''
+      SELECT singleton_id, schema_version, minimum_reader_version
+      FROM schema_metadata
+    ''').get();
+  }
+
+  void _validateMetadataRows(List<QueryRow> metadataRows) {
+    if (metadataRows.isEmpty) {
+      throw UnsupportedDatabaseVersionException(
+        'Existing database is missing its schema metadata.',
+      );
+    }
+    if (metadataRows.length != 1 ||
+        metadataRows.single.read<int>('singleton_id') != 1) {
+      throw UnsupportedDatabaseVersionException(
+        'Database schema metadata must contain exactly one row with '
+        'singleton_id 1.',
+      );
+    }
+    final metadata = metadataRows.single;
+    final persistedVersion = metadata.read<int>('schema_version');
+    final minimumReaderVersion = metadata.read<int>('minimum_reader_version');
+    if (persistedVersion < 1 ||
+        minimumReaderVersion < 1 ||
+        minimumReaderVersion > persistedVersion) {
+      throw UnsupportedDatabaseVersionException(
+        'Database metadata contains invalid schema versions: '
+        'schema version $persistedVersion and minimum reader version '
+        '$minimumReaderVersion, but this app supports version '
+        '$schemaVersion.',
+      );
+    }
+    if (persistedVersion > schemaVersion ||
+        minimumReaderVersion > schemaVersion) {
+      throw UnsupportedDatabaseVersionException(
+        'Database metadata requires schema version $persistedVersion '
+        'and minimum reader version $minimumReaderVersion, but this app '
+        'supports version $schemaVersion.',
+      );
+    }
+  }
 }

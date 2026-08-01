@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dailygram/core/database/app_database.dart' show AppDatabase;
@@ -1329,6 +1330,52 @@ void main() {
       await pauseRepository.findOnDate(habitId: active.id, onDate: today),
       HabitPause(
         id: 'pause-injected',
+        habitId: active.id,
+        startsOn: today,
+        createdAtUtc: nowUtc,
+      ),
+    );
+  });
+
+  test('pause awaits an asynchronous current business date resolver', () async {
+    final active = _habit(
+      id: 'habit-async-date',
+      startsOn: BusinessDate.parse('2026-08-01'),
+    );
+    await habitRepository.create(
+      habit_repository.CreateHabitCommand(habit: active),
+    );
+    final dateCompleter = Completer<BusinessDate>();
+    final asyncDateService = HabitTransactionService(
+      database: database,
+      habitRepository: habitRepository,
+      pauseRepository: pauseRepository,
+      scheduleRepository: scheduleRepository,
+      recordRepository: DriftRecordRepository(database),
+      nowUtc: () => nowUtc,
+      currentBusinessDate: () => dateCompleter.future,
+      nextId: _IdQueue(['pause-async-date']).next,
+    );
+    var operationCompleted = false;
+
+    final operation = asyncDateService
+        .pauseHabit(const PauseHabitRequest(habitId: 'habit-async-date'))
+        .whenComplete(() => operationCompleted = true);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(operationCompleted, isFalse);
+
+    dateCompleter.complete(today);
+    await operation;
+
+    expect(
+      (await habitRepository.getById(active.id))?.status,
+      HabitStatus.paused,
+    );
+    expect(
+      await pauseRepository.findOnDate(habitId: active.id, onDate: today),
+      HabitPause(
+        id: 'pause-async-date',
         habitId: active.id,
         startsOn: today,
         createdAtUtc: nowUtc,

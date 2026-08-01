@@ -23,5 +23,69 @@
   "foundationPlaceholder": "功能将在后续里程碑中实现",
   "@foundationPlaceholder": {
     "description": "M1 应用骨架主内容区的占位提示"
+  },
+  "appearanceSettingsTitle": "外观与语言",
+  "@appearanceSettingsTitle": {
+    "description": "设置首页和外观设置页的标题"
+  },
+  "rolloverSettingsTitle": "换日时间",
+  "@rolloverSettingsTitle": {
+    "description": "设置首页和换日时间页的标题"
+  },
+  "themeSettingsLabel": "主题",
+  "@themeSettingsLabel": {
+    "description": "外观设置页的主题分组标题"
+  },
+  "themeSystemLabel": "跟随系统",
+  "@themeSystemLabel": {
+    "description": "跟随设备系统主题的选项"
+  },
+  "themeLightLabel": "浅色",
+  "@themeLightLabel": {
+    "description": "浅色主题选项"
+  },
+  "themeDarkLabel": "深色",
+  "@themeDarkLabel": {
+    "description": "深色主题选项"
+  },
+  "languageSettingsLabel": "语言",
+  "@languageSettingsLabel": {
+    "description": "外观设置页的语言分组标题"
+  },
+  "simplifiedChineseLabel": "简体中文",
+  "@simplifiedChineseLabel": {
+    "description": "当前 Beta 版本提供的应用语言"
+  },
+  "rolloverSettingsDescription": "在这个时间之前的记录归入前一个记录日。",
+  "@rolloverSettingsDescription": {
+    "description": "换日时间规则说明"
+  },
+  "rolloverTimeLabel": "每天换日时间",
+  "@rolloverTimeLabel": {
+    "description": "换日时间选择控件的标签"
+  },
+  "rolloverTimePickerHelp": "选择换日时间",
+  "@rolloverTimePickerHelp": {
+    "description": "换日时间选择器的帮助标题"
+  },
+  "saveAction": "保存",
+  "@saveAction": {
+    "description": "保存当前设置的操作标签"
+  },
+  "cancelAction": "取消",
+  "@cancelAction": {
+    "description": "取消当前操作的标签"
+  },
+  "confirmAction": "确定",
+  "@confirmAction": {
+    "description": "确认当前选择的标签"
+  },
+  "settingsReadFailedMessage": "暂时无法读取应用设置，请稍后重试",
+  "@settingsReadFailedMessage": {
+    "description": "设置读取失败时显示的安全提示"
+  },
+  "settingsWriteFailedMessage": "暂时无法保存应用设置，请稍后重试",
+  "@settingsWriteFailedMessage": {
+    "description": "未知设置写入失败时显示的安全提示"
   }
 }

@@ -1,14 +1,14 @@
-# DailyGram 共享数据库契约 v1
+# DailyGram 共享数据库契约 v2
 
-`database-contract-v1.json` 是 Flutter 与未来 Kotlin 数据库网关共同使用的机器可读权威。Dart 文件只映射版本、数据库文件、busy timeout 和操作 ID 白名单，不维护第二份 schema。任何表、列、类型、可空性或主键位置变化，都必须先更新 JSON，并通过真实 Drift `PRAGMA table_info` 契约测试。
+`database-contract-v2.json` 是 Flutter 与未来 Kotlin 数据库网关当前共同使用的机器可读权威。`database-contract-v1.json` 作为历史契约永久冻结，只用于验证 v1 fixture 和 v1 → v2 兼容性。Dart 文件只映射版本、数据库文件、busy timeout 和操作 ID 白名单，不维护第二份 schema。任何表、列、类型、可空性或主键位置变化，都必须先更新当前 JSON，并通过真实 Drift `PRAGMA table_info` 契约测试。
 
 ## 版本与打开规则
 
-- contract version、schema version、minimum reader version 均为 `1`。
+- 当前 contract version 和 schema version 均为 `2`，minimum reader version 仍为 `1`。
 - `schema_metadata.singleton_id` 固定为 `1`。
 - 生产数据库名为 `dailygram`，文件名为 `dailygram.sqlite`，busy timeout 为 `3000 ms`。
 - Kotlin 必须先读取 `schema_metadata`；schema 或 minimum reader 不匹配时拒绝读写，并提示用户打开 Flutter 应用处理升级。
-- Kotlin M5 必须直接加载同一个 `database-contract-v1.json` 执行 instrumentation contract test，不复制或手写另一份表结构。
+- Kotlin M5 必须直接加载同一个当前 `database-contract-v2.json` 执行 instrumentation contract test，不复制或手写另一份表结构。v1 文件不得作为新网关实现的当前契约。
 - Kotlin 不创建表、不迁移、不修改 `PRAGMA user_version`。迁移只由 Flutter/Drift 管理。
 
 ## 日期区间语义
@@ -59,10 +59,11 @@ JSON 白名单是封闭集合。未知字段、重复 object key、重复表/列
 
 ## 迁移与未来版本门禁
 
-- `test/fixtures/database/schema_v1.sqlite` 是冻结的真实 v1 数据库，包含每张 v1 表的一组非个人 canary 数据。当前 reader 打开它时不执行升级 SQL，测试必须证明所有行和字段值保持不变。
-- `test/fixtures/database/future_schema.sqlite` 将 SQLite `user_version`、schema metadata 和 canary schema 提升到未来版本。v1 reader 必须在任何业务写入发生前拒绝它；拒绝前后数据库文件须逐字节一致，且不得残留 `-wal`、`-shm` 或 `-journal` sidecar。
+- `test/fixtures/database/schema_v1.sqlite` 是冻结的真实 v1 数据库，包含每张 v1 表的一组非个人 canary 数据。当前 v2 reader 必须通过唯一的 v1 → v2 路径升级它；除 schema metadata 的版本和迁移时间外，所有既有行字段必须逐值保持，新增默认设置不得覆盖既有值。
+- `test/fixtures/database/schema_v2.sqlite` 是当前真实 v2 数据库，保留同一组非个人 canary 数据，并包含 `rollover_minute=0`、`theme_mode="system"` 和 `onboarding_complete=false`。其真实 `PRAGMA table_info` 必须与 `database-contract-v2.json` 一致。
+- `test/fixtures/database/future_schema.sqlite` 将 SQLite `user_version`、schema metadata 和 canary schema 提升到版本 `3`。v2 reader 必须在任何业务写入发生前拒绝它；拒绝前后数据库文件须逐字节一致，且不得残留 `-wal`、`-shm` 或 `-journal` sidecar。
 - `foreign_keys` 和 busy timeout 可在版本门禁前作为连接级配置启用；`journal_mode = WAL` 等会持久化到数据库文件的配置，只能在 SQLite schema version 与 schema metadata 全部验证通过后执行。有效数据库完成打开后仍必须处于 WAL 模式。
 - 已有数据库缺少 metadata、metadata 不恰好包含一条 `singleton_id = 1` 的记录、版本小于 `1`、minimum reader 小于 `1` 或 minimum reader 大于 schema version 时，均视为损坏并明确拒绝打开。
 - metadata 内部版本关系合法时，schema version 或 minimum reader 高于当前 reader 才按未来版本拒绝；Kotlin 仍不得迁移或修改 `PRAGMA user_version`，只能提示用户通过 Flutter 应用升级。
-- 两份 fixture 由 `tool/generate_database_fixtures.dart` 从冻结的 `test/drift/drift_schema_v1.json` 确定性生成，使用固定 ID、固定 UTC 毫秒值和虚构 canary 文本，不读取设备或用户数据。
-- 第一个真实 schema v2 必须保留本 v1 fixture，并在 Flutter/Drift 中新增 v1 → v2 迁移及数据保持断言；不得用仅从最新 schema 新建数据库的测试替代真实升级入口。
+- 三份 fixture 由 `tool/generate_database_fixtures.dart` 分别从冻结的 `test/drift/drift_schema_v1.json` 和当前 `test/drift/drift_schema_v2.json` 确定性生成，使用固定 ID、固定 UTC 毫秒值和虚构 canary 文本，不读取设备或用户数据。
+- schema v2 保留 v1 snapshot、契约和 fixture，并在 Flutter/Drift 中提供唯一的 v1 → v2 迁移及数据保持断言；不得用仅从最新 schema 新建数据库的测试替代真实升级入口。

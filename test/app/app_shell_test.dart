@@ -11,7 +11,7 @@ void main() {
   testWidgets('starts in Chinese with four primary destinations', (
     tester,
   ) async {
-    final router = createAppRouter();
+    final router = createAppRouter(initialLocation: '/today');
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
@@ -36,7 +36,7 @@ void main() {
   testWidgets('switches primary destination without stacking routes', (
     tester,
   ) async {
-    final router = createAppRouter();
+    final router = createAppRouter(initialLocation: '/today');
     addTearDown(router.dispose);
 
     await tester.pumpWidget(

@@ -225,6 +225,594 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂时无法保存应用设置，请稍后重试'**
   String get settingsWriteFailedMessage;
+
+  /// 启动门禁读取本地设置时的无障碍进度说明
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取本地设置'**
+  String get startupLoadingLabel;
+
+  /// 启动设置出现未知读取错误时的安全提示
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取启动设置，请重试'**
+  String get startupReadFailedMessage;
+
+  /// 首次使用引导页标题
+  ///
+  /// In zh, this message translates to:
+  /// **'欢迎使用 DailyGram'**
+  String get onboardingTitle;
+
+  /// 首次使用引导页简介
+  ///
+  /// In zh, this message translates to:
+  /// **'从一个习惯开始，把值得坚持的日常留在身边。'**
+  String get onboardingIntroduction;
+
+  /// 首次引导的本地数据说明标题
+  ///
+  /// In zh, this message translates to:
+  /// **'数据只保存在这台设备'**
+  String get onboardingLocalDataTitle;
+
+  /// 首次引导的本地数据说明正文
+  ///
+  /// In zh, this message translates to:
+  /// **'无需账号和云端服务，你的习惯与记录默认不会离开设备。'**
+  String get onboardingLocalDataBody;
+
+  /// 首次引导的提醒价值说明标题
+  ///
+  /// In zh, this message translates to:
+  /// **'让提醒帮你记住重要的事'**
+  String get onboardingReminderTitle;
+
+  /// 首次引导的提醒价值说明正文
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒功能将在后续版本提供，当前版本尚不支持设置提醒。'**
+  String get onboardingReminderBody;
+
+  /// 首次引导的本地备份提示标题
+  ///
+  /// In zh, this message translates to:
+  /// **'定期备份，换机也更安心'**
+  String get onboardingBackupTitle;
+
+  /// 首次引导的本地备份提示正文
+  ///
+  /// In zh, this message translates to:
+  /// **'当前版本尚不支持导出备份。数据仅保存在本机，请勿卸载应用或清除应用数据。'**
+  String get onboardingBackupBody;
+
+  /// 完成首次引导并创建习惯的按钮标签
+  ///
+  /// In zh, this message translates to:
+  /// **'开始使用'**
+  String get onboardingStartAction;
+
+  /// 首次引导完成标记写入中的按钮标签
+  ///
+  /// In zh, this message translates to:
+  /// **'正在准备…'**
+  String get onboardingStartingAction;
+
+  /// 首次引导完成标记出现未知写入错误时的安全提示
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法保存引导状态，请重试'**
+  String get onboardingWriteFailedMessage;
+
+  /// No description provided for @createHabitTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建习惯'**
+  String get createHabitTitle;
+
+  /// No description provided for @editHabitTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑习惯'**
+  String get editHabitTitle;
+
+  /// No description provided for @habitNameSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称与颜色'**
+  String get habitNameSection;
+
+  /// No description provided for @habitNameLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'习惯名称'**
+  String get habitNameLabel;
+
+  /// No description provided for @habitColorLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'颜色'**
+  String get habitColorLabel;
+
+  /// No description provided for @habitRecordSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录类型、单位与目标'**
+  String get habitRecordSection;
+
+  /// No description provided for @habitRecordTypeLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录类型'**
+  String get habitRecordTypeLabel;
+
+  /// No description provided for @habitRecordTypeLocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建后不可修改'**
+  String get habitRecordTypeLocked;
+
+  /// No description provided for @habitRecordBoolean.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成型'**
+  String get habitRecordBoolean;
+
+  /// No description provided for @habitRecordCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'计次型'**
+  String get habitRecordCount;
+
+  /// No description provided for @habitRecordNumber.
+  ///
+  /// In zh, this message translates to:
+  /// **'数值型'**
+  String get habitRecordNumber;
+
+  /// No description provided for @habitRecordDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长型'**
+  String get habitRecordDuration;
+
+  /// No description provided for @habitUnitLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'单位'**
+  String get habitUnitLabel;
+
+  /// No description provided for @habitDefaultUnitBoolean.
+  ///
+  /// In zh, this message translates to:
+  /// **'次'**
+  String get habitDefaultUnitBoolean;
+
+  /// No description provided for @habitDefaultUnitCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'次'**
+  String get habitDefaultUnitCount;
+
+  /// No description provided for @habitDefaultUnitNumber.
+  ///
+  /// In zh, this message translates to:
+  /// **'单位'**
+  String get habitDefaultUnitNumber;
+
+  /// No description provided for @habitDefaultUnitDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'分钟'**
+  String get habitDefaultUnitDuration;
+
+  /// No description provided for @habitTargetLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日目标'**
+  String get habitTargetLabel;
+
+  /// No description provided for @habitScheduleSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'周期'**
+  String get habitScheduleSection;
+
+  /// No description provided for @habitScheduleWeekdays.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定星期'**
+  String get habitScheduleWeekdays;
+
+  /// No description provided for @habitScheduleWeekdaysSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'固定星期：{weekdays}'**
+  String habitScheduleWeekdaysSummary(String weekdays);
+
+  /// No description provided for @habitScheduleWeeklyQuota.
+  ///
+  /// In zh, this message translates to:
+  /// **'每周目标'**
+  String get habitScheduleWeeklyQuota;
+
+  /// No description provided for @habitScheduleWeeklyQuotaSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'每周完成 {days} 天'**
+  String habitScheduleWeeklyQuotaSummary(int days);
+
+  /// No description provided for @habitWeeklyTargetDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'每周完成天数'**
+  String get habitWeeklyTargetDays;
+
+  /// No description provided for @habitWeekMonday.
+  ///
+  /// In zh, this message translates to:
+  /// **'周一'**
+  String get habitWeekMonday;
+
+  /// No description provided for @habitWeekTuesday.
+  ///
+  /// In zh, this message translates to:
+  /// **'周二'**
+  String get habitWeekTuesday;
+
+  /// No description provided for @habitWeekWednesday.
+  ///
+  /// In zh, this message translates to:
+  /// **'周三'**
+  String get habitWeekWednesday;
+
+  /// No description provided for @habitWeekThursday.
+  ///
+  /// In zh, this message translates to:
+  /// **'周四'**
+  String get habitWeekThursday;
+
+  /// No description provided for @habitWeekFriday.
+  ///
+  /// In zh, this message translates to:
+  /// **'周五'**
+  String get habitWeekFriday;
+
+  /// No description provided for @habitWeekSaturday.
+  ///
+  /// In zh, this message translates to:
+  /// **'周六'**
+  String get habitWeekSaturday;
+
+  /// No description provided for @habitWeekSunday.
+  ///
+  /// In zh, this message translates to:
+  /// **'周日'**
+  String get habitWeekSunday;
+
+  /// No description provided for @habitWeekdaySeparator.
+  ///
+  /// In zh, this message translates to:
+  /// **'、'**
+  String get habitWeekdaySeparator;
+
+  /// No description provided for @habitWidgetStepSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷步长'**
+  String get habitWidgetStepSection;
+
+  /// No description provided for @habitWidgetStepLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'小组件快捷步长'**
+  String get habitWidgetStepLabel;
+
+  /// No description provided for @habitStartsOnSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次生效日期'**
+  String get habitStartsOnSection;
+
+  /// No description provided for @habitStartsOnLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'生效日期'**
+  String get habitStartsOnLabel;
+
+  /// No description provided for @habitEffectiveDateHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次周期修改将于 {date} 生效'**
+  String habitEffectiveDateHint(String date);
+
+  /// No description provided for @habitEffectiveThisMonday.
+  ///
+  /// In zh, this message translates to:
+  /// **'本周一（{date}）生效'**
+  String habitEffectiveThisMonday(String date);
+
+  /// No description provided for @habitEffectiveNextMonday.
+  ///
+  /// In zh, this message translates to:
+  /// **'下周一（{date}）生效'**
+  String habitEffectiveNextMonday(String date);
+
+  /// No description provided for @habitFormInvalidSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'请检查输入内容'**
+  String get habitFormInvalidSummary;
+
+  /// No description provided for @habitFormWriteInvalidMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'表单内容有误，请检查后重试'**
+  String get habitFormWriteInvalidMessage;
+
+  /// No description provided for @habitManagementUnexpectedMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作未完成，请重试'**
+  String get habitManagementUnexpectedMessage;
+
+  /// No description provided for @habitNameRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入习惯名称'**
+  String get habitNameRequired;
+
+  /// No description provided for @habitNameTooLong.
+  ///
+  /// In zh, this message translates to:
+  /// **'名称最多 60 个字'**
+  String get habitNameTooLong;
+
+  /// No description provided for @habitUnitRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入单位'**
+  String get habitUnitRequired;
+
+  /// No description provided for @habitTargetPositive.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标必须大于 0'**
+  String get habitTargetPositive;
+
+  /// No description provided for @habitStepPositive.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷步长必须大于 0'**
+  String get habitStepPositive;
+
+  /// No description provided for @habitWeekdayRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请至少选择一天'**
+  String get habitWeekdayRequired;
+
+  /// No description provided for @habitWeeklyTargetRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'每周完成天数须为 1 至 7 天'**
+  String get habitWeeklyTargetRange;
+
+  /// No description provided for @habitNumberInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入有效数值'**
+  String get habitNumberInvalid;
+
+  /// No description provided for @habitDateLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在计算日期…'**
+  String get habitDateLoading;
+
+  /// No description provided for @habitReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取习惯，请稍后重试'**
+  String get habitReadFailed;
+
+  /// No description provided for @habitNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到这个习惯'**
+  String get habitNotFound;
+
+  /// No description provided for @backAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回'**
+  String get backAction;
+
+  /// No description provided for @habitSaveAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存习惯'**
+  String get habitSaveAction;
+
+  /// No description provided for @habitSavingAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存…'**
+  String get habitSavingAction;
+
+  /// 直达创建页暂不创建时返回今天的操作标签
+  ///
+  /// In zh, this message translates to:
+  /// **'稍后创建，返回今天'**
+  String get habitSkipCreateAction;
+
+  /// No description provided for @habitColorBlue.
+  ///
+  /// In zh, this message translates to:
+  /// **'蓝色'**
+  String get habitColorBlue;
+
+  /// No description provided for @habitColorGreen.
+  ///
+  /// In zh, this message translates to:
+  /// **'绿色'**
+  String get habitColorGreen;
+
+  /// No description provided for @habitColorOrange.
+  ///
+  /// In zh, this message translates to:
+  /// **'橙色'**
+  String get habitColorOrange;
+
+  /// No description provided for @habitColorPurple.
+  ///
+  /// In zh, this message translates to:
+  /// **'紫色'**
+  String get habitColorPurple;
+
+  /// No description provided for @habitsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部习惯'**
+  String get habitsTitle;
+
+  /// No description provided for @habitsEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有习惯，从创建第一个习惯开始吧'**
+  String get habitsEmpty;
+
+  /// No description provided for @habitDetailTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'习惯详情'**
+  String get habitDetailTitle;
+
+  /// No description provided for @habitStatusActive.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get habitStatusActive;
+
+  /// No description provided for @habitStatusPaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停'**
+  String get habitStatusPaused;
+
+  /// No description provided for @habitStatusArchived.
+  ///
+  /// In zh, this message translates to:
+  /// **'已归档'**
+  String get habitStatusArchived;
+
+  /// No description provided for @habitDetailType.
+  ///
+  /// In zh, this message translates to:
+  /// **'类型'**
+  String get habitDetailType;
+
+  /// No description provided for @habitDetailTarget.
+  ///
+  /// In zh, this message translates to:
+  /// **'目标'**
+  String get habitDetailTarget;
+
+  /// No description provided for @habitDetailUnit.
+  ///
+  /// In zh, this message translates to:
+  /// **'单位'**
+  String get habitDetailUnit;
+
+  /// No description provided for @habitDetailSchedule.
+  ///
+  /// In zh, this message translates to:
+  /// **'周期'**
+  String get habitDetailSchedule;
+
+  /// No description provided for @habitDetailEffectiveDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'生效日'**
+  String get habitDetailEffectiveDate;
+
+  /// No description provided for @habitDetailStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态'**
+  String get habitDetailStatus;
+
+  /// No description provided for @pauseHabitAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂停习惯'**
+  String get pauseHabitAction;
+
+  /// No description provided for @resumeHabitAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复习惯'**
+  String get resumeHabitAction;
+
+  /// No description provided for @archiveHabitAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档习惯'**
+  String get archiveHabitAction;
+
+  /// No description provided for @restoreHabitAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复习惯'**
+  String get restoreHabitAction;
+
+  /// No description provided for @habitOperationConfirmMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定执行这个操作吗？'**
+  String get habitOperationConfirmMessage;
+
+  /// No description provided for @deleteHabitPermanentlyAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'永久删除'**
+  String get deleteHabitPermanentlyAction;
+
+  /// No description provided for @deleteHabitPermanentlyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'永久删除习惯？'**
+  String get deleteHabitPermanentlyTitle;
+
+  /// No description provided for @deleteHabitPermanentlyMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'该习惯的历史记录也会被删除，且无法恢复。'**
+  String get deleteHabitPermanentlyMessage;
+
+  /// No description provided for @habitOperationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作未完成，请重试'**
+  String get habitOperationFailed;
+
+  /// No description provided for @habitOperationBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'已有操作正在处理中，请稍后再试'**
+  String get habitOperationBusy;
+
+  /// No description provided for @retryAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get retryAction;
+
+  /// No description provided for @backToHabitsAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'返回全部习惯'**
+  String get backToHabitsAction;
 }
 
 class _AppLocalizationsDelegate

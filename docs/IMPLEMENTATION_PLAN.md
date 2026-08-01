@@ -264,13 +264,14 @@ Skill 负责约束工作流和复审；具体 Flutter、SQLite、Kotlin 实现�
 | 阶段 | 当前状态 | 说明 |
 |---|---|---|
 | 准入工具链 | 部分完成 | Android 环境和 API 36 AVD 可用；Xcode、iOS Simulator、CocoaPods、Xiaomi 真机和 API 28 模拟器未完成 |
-| M1 | 部分完成 | Android 工程骨架与门禁完成；主计划要求的 iOS smoke build 未验证；安装包只有四个占位页 |
+| M1 | 部分完成 | Android 工程骨架与门禁完成；主计划要求的 iOS smoke build 仍未验证 |
 | M2A | 完成 | `c59d017`：领域模型、Drift schema v1、迁移和数据库约束 |
 | M2B | 完成 | `66096a9`：Repository、事务用例、真实数据库回滚与 Android 门禁 |
 | M2C | 完成 | `8669f0d`：派生规则、共享契约、迁移 fixture、338/338 全仓测试与 Android 门禁 |
-| M3 | 部分完成 | M3A 功能、完整门禁、Android 模拟器设置路径及本地提交已完成；M3B、M3C 待实现 |
+| M3 | 部分完成 | M3A、M3B 功能、完整门禁与 Android 模拟器主流程已完成；M3C 今天打卡和历史记录待实现 |
 | M4～M9 | 未开始 | 仅有概要范围，编码前需逐阶段建立详细执行计划 |
 
-当前安装包是工程预览，不是可用 Beta。M2 的后端能力尚未接入生产页面；
-新增、修改、打卡、提醒、小组件、纪念日、统计、备份和应用锁均未形成
-用户可操作闭环。完整逐项状态和证据见 [`DELIVERY_STATUS.md`](DELIVERY_STATUS.md)。
+当前安装包是工程预览，不是可用 Beta。M2 的习惯能力已通过 M3B 接入生产页面；
+新增、修改、排序、暂停/恢复、归档/恢复和永久删除已形成用户可操作闭环。
+打卡、历史记录、提醒、小组件、纪念日、统计、备份和应用锁仍未形成闭环。
+完整逐项状态和证据见 [`DELIVERY_STATUS.md`](DELIVERY_STATUS.md)。

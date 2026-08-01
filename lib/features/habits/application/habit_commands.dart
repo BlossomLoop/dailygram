@@ -2,14 +2,28 @@ import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
 
-final class WeekdaysScheduleDraft {
+sealed class InitialScheduleDraft {
+  const InitialScheduleDraft({required this.dailyTargetValueMilli});
+
+  final int dailyTargetValueMilli;
+}
+
+final class WeekdaysScheduleDraft extends InitialScheduleDraft {
   const WeekdaysScheduleDraft({
     required this.weekdaysMask,
-    required this.dailyTargetValueMilli,
+    required super.dailyTargetValueMilli,
   });
 
   final int weekdaysMask;
-  final int dailyTargetValueMilli;
+}
+
+final class WeeklyQuotaScheduleDraft extends InitialScheduleDraft {
+  const WeeklyQuotaScheduleDraft({
+    required this.weeklyTargetDays,
+    required super.dailyTargetValueMilli,
+  });
+
+  final int weeklyTargetDays;
 }
 
 final class CreateHabitRequest {
@@ -33,19 +47,30 @@ final class CreateHabitRequest {
   final String colorToken;
   final int sortOrder;
   final BusinessDate startsOn;
-  final WeekdaysScheduleDraft initialSchedule;
+  final InitialScheduleDraft initialSchedule;
 }
 
 final class EditHabitDetailsRequest {
   const EditHabitDetailsRequest({
     required this.habitId,
     required this.name,
+    required this.unit,
+    required this.widgetStepMilli,
     required this.colorToken,
   });
 
   final String habitId;
   final String name;
+  final String unit;
+  final int widgetStepMilli;
   final String colorToken;
+}
+
+final class EditHabitRequest {
+  const EditHabitRequest({required this.details, this.scheduleReplacement});
+
+  final EditHabitDetailsRequest details;
+  final ScheduleReplacementRequest? scheduleReplacement;
 }
 
 final class PauseHabitRequest {
@@ -66,13 +91,35 @@ final class ArchiveHabitRequest {
   final String habitId;
 }
 
+final class RestoreHabitRequest {
+  const RestoreHabitRequest({required this.habitId});
+
+  final String habitId;
+}
+
+final class ReorderHabitsRequest {
+  ReorderHabitsRequest({
+    required this.status,
+    required List<String> orderedHabitIds,
+  }) : orderedHabitIds = List.unmodifiable(orderedHabitIds);
+
+  final HabitStatus status;
+  final List<String> orderedHabitIds;
+}
+
 final class DeleteHabitRequest {
   const DeleteHabitRequest({required this.habitId});
 
   final String habitId;
 }
 
-final class ReplaceWeekdaysScheduleRequest {
+sealed class ScheduleReplacementRequest {
+  const ScheduleReplacementRequest();
+
+  String get habitId;
+}
+
+final class ReplaceWeekdaysScheduleRequest extends ScheduleReplacementRequest {
   const ReplaceWeekdaysScheduleRequest({
     required this.habitId,
     required this.effectiveFrom,
@@ -80,19 +127,22 @@ final class ReplaceWeekdaysScheduleRequest {
     required this.dailyTargetValueMilli,
   });
 
+  @override
   final String habitId;
   final BusinessDate effectiveFrom;
   final int weekdaysMask;
   final int dailyTargetValueMilli;
 }
 
-final class ReplaceWeeklyQuotaScheduleRequest {
+final class ReplaceWeeklyQuotaScheduleRequest
+    extends ScheduleReplacementRequest {
   const ReplaceWeeklyQuotaScheduleRequest({
     required this.habitId,
     required this.weeklyTargetDays,
     required this.dailyTargetValueMilli,
   });
 
+  @override
   final String habitId;
   final int weeklyTargetDays;
   final int dailyTargetValueMilli;

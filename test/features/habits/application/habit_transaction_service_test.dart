@@ -92,6 +92,42 @@ void main() {
   });
 
   test(
+    'create stores a weekly quota from its week Monday without moving startsOn',
+    () async {
+      final startsOn = BusinessDate.parse('2026-08-05');
+
+      await service.createHabit(
+        CreateHabitRequest(
+          name: 'Exercise',
+          recordType: RecordType.duration,
+          unit: 'minutes',
+          targetValueMilli: 30000,
+          widgetStepMilli: 5000,
+          colorToken: 'orange',
+          sortOrder: 0,
+          startsOn: startsOn,
+          initialSchedule: const WeeklyQuotaScheduleDraft(
+            weeklyTargetDays: 3,
+            dailyTargetValueMilli: 30000,
+          ),
+        ),
+      );
+
+      final habit = await habitRepository.getById('habit-1');
+      expect(habit?.startsOn, startsOn);
+      final schedule = await scheduleRepository.resolveEffective(
+        habitId: 'habit-1',
+        onDate: startsOn,
+      );
+      expect(schedule.kind, ScheduleKind.weeklyQuota);
+      expect(schedule.weekdaysMask, 0);
+      expect(schedule.weeklyTargetDays, 3);
+      expect(schedule.dailyTargetValueMilli, 30000);
+      expect(schedule.effectiveFrom, BusinessDate.parse('2026-08-03'));
+    },
+  );
+
+  test(
     'today set writes the current business date with schedule context',
     () async {
       await service.createHabit(_createRequest(startsOn: today));
@@ -965,13 +1001,19 @@ void main() {
         const EditHabitDetailsRequest(
           habitId: 'habit-1',
           name: 'Read deeply',
+          unit: 'chapters',
+          widgetStepMilli: 2000,
           colorToken: 'violet',
         ),
       );
 
       final edited = await habitRepository.getById('habit-1');
       expect(edited?.name, 'Read deeply');
+      expect(edited?.unit, 'chapters');
+      expect(edited?.widgetStepMilli, 2000);
       expect(edited?.colorToken, 'violet');
+      expect(edited?.recordType, RecordType.count);
+      expect(edited?.targetValueMilli, 10000);
       expect(edited?.updatedAtUtc, editedAt);
       expect(
         await scheduleRepository.resolveEffective(
@@ -984,6 +1026,57 @@ void main() {
         await _countRows(database, 'habit_schedule_versions'),
         scheduleCountBefore,
       );
+    },
+  );
+
+  test(
+    'combined edit rolls back details when schedule replacement fails',
+    () async {
+      await service.createHabit(_createRequest(startsOn: today));
+      final habitBefore = await habitRepository.getById('habit-1');
+      final scheduleBefore = await scheduleRepository.resolveEffective(
+        habitId: 'habit-1',
+        onDate: today,
+      );
+      await database.customStatement('''
+      CREATE TRIGGER fail_combined_edit_schedule
+      BEFORE INSERT ON habit_schedule_versions
+      WHEN NEW.id = 'schedule-2'
+      BEGIN
+        SELECT RAISE(ABORT, 'forced combined edit failure');
+      END
+    ''');
+
+      await expectLater(
+        service.editHabit(
+          EditHabitRequest(
+            details: const EditHabitDetailsRequest(
+              habitId: 'habit-1',
+              name: 'Changed name',
+              unit: 'chapters',
+              widgetStepMilli: 2000,
+              colorToken: 'violet',
+            ),
+            scheduleReplacement: ReplaceWeekdaysScheduleRequest(
+              habitId: 'habit-1',
+              effectiveFrom: today.addDays(1),
+              weekdaysMask: 0x15,
+              dailyTargetValueMilli: 12000,
+            ),
+          ),
+        ),
+        throwsA(isA<StorageFailure>()),
+      );
+
+      expect(await habitRepository.getById('habit-1'), habitBefore);
+      expect(
+        await scheduleRepository.resolveEffective(
+          habitId: 'habit-1',
+          onDate: today,
+        ),
+        scheduleBefore,
+      );
+      expect(await _countRows(database, 'habit_schedule_versions'), 1);
     },
   );
 
@@ -1017,6 +1110,59 @@ void main() {
     expect(replacement.weeklyTargetDays, 3);
     expect(replacement.dailyTargetValueMilli, 12000);
   });
+
+  test(
+    'future habit weekdays replacement cannot precede habit startsOn',
+    () async {
+      final startsOn = BusinessDate.parse('2026-08-10');
+      await service.createHabit(_createRequest(startsOn: startsOn));
+
+      await expectLater(
+        service.replaceWeekdaysSchedule(
+          ReplaceWeekdaysScheduleRequest(
+            habitId: 'habit-1',
+            effectiveFrom: today.addDays(1),
+            weekdaysMask: 0x15,
+            dailyTargetValueMilli: 12000,
+          ),
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+
+      expect(
+        (await scheduleRepository.resolveEffective(
+          habitId: 'habit-1',
+          onDate: startsOn,
+        )).id,
+        'schedule-1',
+      );
+    },
+  );
+
+  test(
+    'future habit weekdays replacement can start at habit startsOn',
+    () async {
+      final startsOn = BusinessDate.parse('2026-08-10');
+      await service.createHabit(_createRequest(startsOn: startsOn));
+
+      await service.replaceWeekdaysSchedule(
+        ReplaceWeekdaysScheduleRequest(
+          habitId: 'habit-1',
+          effectiveFrom: startsOn,
+          weekdaysMask: 0x15,
+          dailyTargetValueMilli: 12000,
+        ),
+      );
+
+      expect(
+        (await scheduleRepository.resolveEffective(
+          habitId: 'habit-1',
+          onDate: startsOn,
+        )).id,
+        'schedule-2',
+      );
+    },
+  );
 
   test(
     'weekdays replacement can revise the same future boundary twice',
@@ -1194,6 +1340,57 @@ void main() {
     expect(replacement.kind, ScheduleKind.weeklyQuota);
     expect(replacement.effectiveFrom, today);
   });
+
+  test(
+    'future weekly quota habit replaces its initial quota at the same boundary',
+    () async {
+      final startsOn = BusinessDate.parse('2026-08-12');
+      await service.createHabit(
+        _createRequest(startsOn: startsOn, weeklyTargetDays: 3),
+      );
+
+      await service.replaceWeeklyQuotaSchedule(
+        const ReplaceWeeklyQuotaScheduleRequest(
+          habitId: 'habit-1',
+          weeklyTargetDays: 4,
+          dailyTargetValueMilli: 12000,
+        ),
+      );
+
+      final boundary = BusinessDate.parse('2026-08-10');
+      final replacement = await scheduleRepository.resolveEffective(
+        habitId: 'habit-1',
+        onDate: boundary,
+      );
+      expect(replacement.id, 'schedule-2');
+      expect(replacement.effectiveFrom, boundary);
+      expect(replacement.weeklyTargetDays, 4);
+    },
+  );
+
+  test(
+    'future weekdays habit switching to quota starts on first Monday on or after startsOn',
+    () async {
+      final startsOn = BusinessDate.parse('2026-08-12');
+      await service.createHabit(_createRequest(startsOn: startsOn));
+
+      await service.replaceWeeklyQuotaSchedule(
+        const ReplaceWeeklyQuotaScheduleRequest(
+          habitId: 'habit-1',
+          weeklyTargetDays: 4,
+          dailyTargetValueMilli: 12000,
+        ),
+      );
+
+      final boundary = BusinessDate.parse('2026-08-17');
+      final replacement = await scheduleRepository.resolveEffective(
+        habitId: 'habit-1',
+        onDate: boundary,
+      );
+      expect(replacement.id, 'schedule-2');
+      expect(replacement.effectiveFrom, boundary);
+    },
+  );
 
   test(
     'quota replaces a schedule that also starts today on record-free Monday',
@@ -1807,6 +2004,7 @@ void main() {
       expect(await _countRows(database, 'habit_records'), 1);
       expect(await _countRows(database, 'habit_record_operations'), 1);
       expect(await _countRows(database, 'habit_pauses'), 1);
+      expect(await _pauseEndsOn(database, 'schedule-2'), today.toString());
       expect(await _countRows(database, 'widget_bindings'), 1);
       await expectLater(
         service.recordToday(_todaySetRequest('habit-1')),
@@ -1843,8 +2041,203 @@ void main() {
     );
   });
 
+  test(
+    'archive rolls the pause close back when the status write fails',
+    () async {
+      final paused = _habit(
+        id: 'habit-archive-rollback',
+        startsOn: BusinessDate.parse('2026-08-01'),
+        status: HabitStatus.paused,
+      );
+      await habitRepository.create(
+        habit_repository.CreateHabitCommand(habit: paused),
+      );
+      final openPause = HabitPause(
+        id: 'pause-archive-rollback',
+        habitId: paused.id,
+        startsOn: BusinessDate.parse('2026-08-01'),
+        createdAtUtc: DateTime.utc(2026, 8, 1),
+      );
+      await pauseRepository.create(CreatePauseCommand(pause: openPause));
+      await _installFailHabitUpdateTrigger(database);
+
+      await expectLater(
+        service.archiveHabit(ArchiveHabitRequest(habitId: paused.id)),
+        throwsA(isA<StorageFailure>()),
+      );
+
+      expect(await habitRepository.getById(paused.id), paused);
+      expect(await _pauseEndsOn(database, openPause.id), isNull);
+    },
+  );
+
+  test('restore changes only an archived habit back to active', () async {
+    final archived = _habit(
+      id: 'habit-restore',
+      startsOn: today,
+      status: HabitStatus.archived,
+    );
+    await habitRepository.create(
+      habit_repository.CreateHabitCommand(habit: archived),
+    );
+
+    await service.restoreHabit(RestoreHabitRequest(habitId: archived.id));
+
+    expect(
+      await habitRepository.getById(archived.id),
+      archived.copyWith(status: HabitStatus.active, updatedAtUtc: nowUtc),
+    );
+  });
+
+  test('restore rejects active and paused habits without writes', () async {
+    for (final status in [HabitStatus.active, HabitStatus.paused]) {
+      final habit = _habit(
+        id: 'habit-restore-${status.databaseCode}',
+        startsOn: today,
+        status: status,
+      );
+      await habitRepository.create(
+        habit_repository.CreateHabitCommand(habit: habit),
+      );
+
+      await expectLater(
+        service.restoreHabit(RestoreHabitRequest(habitId: habit.id)),
+        throwsA(isA<ConflictFailure>()),
+        reason: status.databaseCode,
+      );
+      expect(await habitRepository.getById(habit.id), habit);
+    }
+  });
+
+  test('reorder request owns an immutable snapshot of habit ids', () {
+    final sourceIds = ['active-a', 'active-b'];
+    final request = ReorderHabitsRequest(
+      status: HabitStatus.active,
+      orderedHabitIds: sourceIds,
+    );
+
+    sourceIds
+      ..clear()
+      ..add('changed');
+
+    expect(request.orderedHabitIds, ['active-a', 'active-b']);
+    expect(
+      () => request.orderedHabitIds.add('active-c'),
+      throwsUnsupportedError,
+    );
+  });
+
+  test('reorder updates only the complete requested status group', () async {
+    final activeA = _habit(id: 'active-a', startsOn: today, sortOrder: 0);
+    final activeB = _habit(id: 'active-b', startsOn: today, sortOrder: 1);
+    final paused = _habit(
+      id: 'paused-a',
+      startsOn: today,
+      sortOrder: 0,
+      status: HabitStatus.paused,
+    );
+    for (final habit in [activeA, activeB, paused]) {
+      await habitRepository.create(
+        habit_repository.CreateHabitCommand(habit: habit),
+      );
+    }
+
+    await service.reorderHabits(
+      ReorderHabitsRequest(
+        status: HabitStatus.active,
+        orderedHabitIds: ['active-b', 'active-a'],
+      ),
+    );
+
+    expect((await habitRepository.getById(activeB.id))?.sortOrder, 0);
+    expect((await habitRepository.getById(activeA.id))?.sortOrder, 1);
+    expect(await habitRepository.getById(paused.id), paused);
+  });
+
+  test('reorder rejects duplicate, omitted, and cross-status ids', () async {
+    final activeA = _habit(id: 'active-a', startsOn: today, sortOrder: 0);
+    final activeB = _habit(id: 'active-b', startsOn: today, sortOrder: 1);
+    final paused = _habit(
+      id: 'paused-a',
+      startsOn: today,
+      status: HabitStatus.paused,
+    );
+    for (final habit in [activeA, activeB, paused]) {
+      await habitRepository.create(
+        habit_repository.CreateHabitCommand(habit: habit),
+      );
+    }
+
+    await expectLater(
+      service.reorderHabits(
+        ReorderHabitsRequest(
+          status: HabitStatus.active,
+          orderedHabitIds: ['active-a', 'active-a'],
+        ),
+      ),
+      throwsA(isA<ValidationFailure>()),
+    );
+    for (final invalidIds in const [
+      ['active-a'],
+      ['active-a', 'paused-a'],
+    ]) {
+      await expectLater(
+        service.reorderHabits(
+          ReorderHabitsRequest(
+            status: HabitStatus.active,
+            orderedHabitIds: invalidIds,
+          ),
+        ),
+        throwsA(isA<ConflictFailure>()),
+      );
+    }
+
+    expect(await habitRepository.getById(activeA.id), activeA);
+    expect(await habitRepository.getById(activeB.id), activeB);
+    expect(await habitRepository.getById(paused.id), paused);
+  });
+
+  test(
+    'reorder rolls every earlier update back when a later write fails',
+    () async {
+      final activeA = _habit(id: 'active-a', startsOn: today, sortOrder: 0);
+      final activeB = _habit(id: 'active-b', startsOn: today, sortOrder: 1);
+      await habitRepository.create(
+        habit_repository.CreateHabitCommand(habit: activeA),
+      );
+      await habitRepository.create(
+        habit_repository.CreateHabitCommand(habit: activeB),
+      );
+      await database.customStatement('''
+      CREATE TRIGGER fail_second_reorder_write
+      BEFORE UPDATE ON habits
+      WHEN NEW.id = 'active-a' AND NEW.sort_order = 1
+      BEGIN
+        SELECT RAISE(ABORT, 'forced second reorder write failure');
+      END
+    ''');
+
+      await expectLater(
+        service.reorderHabits(
+          ReorderHabitsRequest(
+            status: HabitStatus.active,
+            orderedHabitIds: ['active-b', 'active-a'],
+          ),
+        ),
+        throwsA(isA<StorageFailure>()),
+      );
+
+      expect(await habitRepository.getById(activeA.id), activeA);
+      expect(await habitRepository.getById(activeB.id), activeB);
+    },
+  );
+
   test('delete cascades every habit-owned child row', () async {
-    final habit = _habit(id: 'habit-delete', startsOn: today);
+    final habit = _habit(
+      id: 'habit-delete',
+      startsOn: today,
+      status: HabitStatus.archived,
+    );
     await habitRepository.create(
       habit_repository.CreateHabitCommand(habit: habit),
     );
@@ -1864,8 +2257,32 @@ void main() {
     }
   });
 
+  test('delete rejects active and paused habits without writing', () async {
+    for (final status in [HabitStatus.active, HabitStatus.paused]) {
+      final habit = _habit(
+        id: 'habit-delete-${status.databaseCode}',
+        startsOn: today,
+        status: status,
+      );
+      await habitRepository.create(
+        habit_repository.CreateHabitCommand(habit: habit),
+      );
+
+      await expectLater(
+        service.deleteHabit(DeleteHabitRequest(habitId: habit.id)),
+        throwsA(isA<ConflictFailure>()),
+        reason: status.databaseCode,
+      );
+      expect(await habitRepository.getById(habit.id), habit);
+    }
+  });
+
   test('delete failure restores the habit and every child row', () async {
-    final habit = _habit(id: 'habit-delete-rollback', startsOn: today);
+    final habit = _habit(
+      id: 'habit-delete-rollback',
+      startsOn: today,
+      status: HabitStatus.archived,
+    );
     await habitRepository.create(
       habit_repository.CreateHabitCommand(habit: habit),
     );
@@ -1994,6 +2411,8 @@ void main() {
         const EditHabitDetailsRequest(
           habitId: 'missing',
           name: 'Missing',
+          unit: 'pages',
+          widgetStepMilli: 1000,
           colorToken: 'grey',
         ),
       ),
@@ -2210,6 +2629,7 @@ void main() {
 CreateHabitRequest _createRequest({
   required BusinessDate startsOn,
   int weekdaysMask = 0x1f,
+  int? weeklyTargetDays,
 }) {
   return CreateHabitRequest(
     name: 'Read',
@@ -2220,14 +2640,24 @@ CreateHabitRequest _createRequest({
     colorToken: 'blue',
     sortOrder: 0,
     startsOn: startsOn,
-    initialSchedule: WeekdaysScheduleDraft(
-      weekdaysMask: weekdaysMask,
-      dailyTargetValueMilli: 10000,
-    ),
+    initialSchedule: weeklyTargetDays == null
+        ? WeekdaysScheduleDraft(
+            weekdaysMask: weekdaysMask,
+            dailyTargetValueMilli: 10000,
+          )
+        : WeeklyQuotaScheduleDraft(
+            weeklyTargetDays: weeklyTargetDays,
+            dailyTargetValueMilli: 10000,
+          ),
   );
 }
 
-Habit _habit({required String id, required BusinessDate startsOn}) {
+Habit _habit({
+  required String id,
+  required BusinessDate startsOn,
+  int sortOrder = 0,
+  HabitStatus status = HabitStatus.active,
+}) {
   return Habit(
     id: id,
     name: 'Existing',
@@ -2236,8 +2666,8 @@ Habit _habit({required String id, required BusinessDate startsOn}) {
     targetValueMilli: 10000,
     widgetStepMilli: 1000,
     colorToken: 'grey',
-    sortOrder: 0,
-    status: HabitStatus.active,
+    sortOrder: sortOrder,
+    status: status,
     startsOn: startsOn,
     createdAtUtc: DateTime.utc(2026, 8, 2),
     updatedAtUtc: DateTime.utc(2026, 8, 2),

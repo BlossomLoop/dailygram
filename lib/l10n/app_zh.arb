@@ -87,5 +87,168 @@
   "settingsWriteFailedMessage": "暂时无法保存应用设置，请稍后重试",
   "@settingsWriteFailedMessage": {
     "description": "未知设置写入失败时显示的安全提示"
-  }
+  },
+  "startupLoadingLabel": "正在读取本地设置",
+  "@startupLoadingLabel": {
+    "description": "启动门禁读取本地设置时的无障碍进度说明"
+  },
+  "startupReadFailedMessage": "暂时无法读取启动设置，请重试",
+  "@startupReadFailedMessage": {
+    "description": "启动设置出现未知读取错误时的安全提示"
+  },
+  "onboardingTitle": "欢迎使用 DailyGram",
+  "@onboardingTitle": {
+    "description": "首次使用引导页标题"
+  },
+  "onboardingIntroduction": "从一个习惯开始，把值得坚持的日常留在身边。",
+  "@onboardingIntroduction": {
+    "description": "首次使用引导页简介"
+  },
+  "onboardingLocalDataTitle": "数据只保存在这台设备",
+  "@onboardingLocalDataTitle": {
+    "description": "首次引导的本地数据说明标题"
+  },
+  "onboardingLocalDataBody": "无需账号和云端服务，你的习惯与记录默认不会离开设备。",
+  "@onboardingLocalDataBody": {
+    "description": "首次引导的本地数据说明正文"
+  },
+  "onboardingReminderTitle": "让提醒帮你记住重要的事",
+  "@onboardingReminderTitle": {
+    "description": "首次引导的提醒价值说明标题"
+  },
+  "onboardingReminderBody": "提醒功能将在后续版本提供，当前版本尚不支持设置提醒。",
+  "@onboardingReminderBody": {
+    "description": "首次引导的提醒价值说明正文"
+  },
+  "onboardingBackupTitle": "定期备份，换机也更安心",
+  "@onboardingBackupTitle": {
+    "description": "首次引导的本地备份提示标题"
+  },
+  "onboardingBackupBody": "当前版本尚不支持导出备份。数据仅保存在本机，请勿卸载应用或清除应用数据。",
+  "@onboardingBackupBody": {
+    "description": "首次引导的本地备份提示正文"
+  },
+  "onboardingStartAction": "开始使用",
+  "@onboardingStartAction": {
+    "description": "完成首次引导并创建习惯的按钮标签"
+  },
+  "onboardingStartingAction": "正在准备…",
+  "@onboardingStartingAction": {
+    "description": "首次引导完成标记写入中的按钮标签"
+  },
+  "onboardingWriteFailedMessage": "暂时无法保存引导状态，请重试",
+  "@onboardingWriteFailedMessage": {
+    "description": "首次引导完成标记出现未知写入错误时的安全提示"
+  },
+  "createHabitTitle": "创建习惯",
+  "editHabitTitle": "编辑习惯",
+  "habitNameSection": "名称与颜色",
+  "habitNameLabel": "习惯名称",
+  "habitColorLabel": "颜色",
+  "habitRecordSection": "记录类型、单位与目标",
+  "habitRecordTypeLabel": "记录类型",
+  "habitRecordTypeLocked": "创建后不可修改",
+  "habitRecordBoolean": "完成型",
+  "habitRecordCount": "计次型",
+  "habitRecordNumber": "数值型",
+  "habitRecordDuration": "时长型",
+  "habitUnitLabel": "单位",
+  "habitDefaultUnitBoolean": "次",
+  "habitDefaultUnitCount": "次",
+  "habitDefaultUnitNumber": "单位",
+  "habitDefaultUnitDuration": "分钟",
+  "habitTargetLabel": "每日目标",
+  "habitScheduleSection": "周期",
+  "habitScheduleWeekdays": "固定星期",
+  "habitScheduleWeekdaysSummary": "固定星期：{weekdays}",
+  "@habitScheduleWeekdaysSummary": {
+    "placeholders": {
+      "weekdays": {
+        "type": "String"
+      }
+    }
+  },
+  "habitScheduleWeeklyQuota": "每周目标",
+  "habitScheduleWeeklyQuotaSummary": "每周完成 {days} 天",
+  "@habitScheduleWeeklyQuotaSummary": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "habitWeeklyTargetDays": "每周完成天数",
+  "habitWeekMonday": "周一",
+  "habitWeekTuesday": "周二",
+  "habitWeekWednesday": "周三",
+  "habitWeekThursday": "周四",
+  "habitWeekFriday": "周五",
+  "habitWeekSaturday": "周六",
+  "habitWeekSunday": "周日",
+  "habitWeekdaySeparator": "、",
+  "habitWidgetStepSection": "快捷步长",
+  "habitWidgetStepLabel": "小组件快捷步长",
+  "habitStartsOnSection": "首次生效日期",
+  "habitStartsOnLabel": "生效日期",
+  "habitEffectiveDateHint": "本次周期修改将于 {date} 生效",
+  "@habitEffectiveDateHint": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "habitEffectiveThisMonday": "本周一（{date}）生效",
+  "@habitEffectiveThisMonday": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "habitEffectiveNextMonday": "下周一（{date}）生效",
+  "@habitEffectiveNextMonday": {
+    "placeholders": {"date": {"type": "String"}}
+  },
+  "habitFormInvalidSummary": "请检查输入内容",
+  "habitFormWriteInvalidMessage": "表单内容有误，请检查后重试",
+  "habitManagementUnexpectedMessage": "操作未完成，请重试",
+  "habitNameRequired": "请输入习惯名称",
+  "habitNameTooLong": "名称最多 60 个字",
+  "habitUnitRequired": "请输入单位",
+  "habitTargetPositive": "目标必须大于 0",
+  "habitStepPositive": "快捷步长必须大于 0",
+  "habitWeekdayRequired": "请至少选择一天",
+  "habitWeeklyTargetRange": "每周完成天数须为 1 至 7 天",
+  "habitNumberInvalid": "请输入有效数值",
+  "habitDateLoading": "正在计算日期…",
+  "habitReadFailed": "暂时无法读取习惯，请稍后重试",
+  "habitNotFound": "没有找到这个习惯",
+  "backAction": "返回",
+  "habitSaveAction": "保存习惯",
+  "habitSavingAction": "正在保存…",
+  "habitSkipCreateAction": "稍后创建，返回今天",
+  "@habitSkipCreateAction": {
+    "description": "直达创建页暂不创建时返回今天的操作标签"
+  },
+  "habitColorBlue": "蓝色",
+  "habitColorGreen": "绿色",
+  "habitColorOrange": "橙色",
+  "habitColorPurple": "紫色",
+  "habitsTitle": "全部习惯",
+  "habitsEmpty": "还没有习惯，从创建第一个习惯开始吧",
+  "habitDetailTitle": "习惯详情",
+  "habitStatusActive": "进行中",
+  "habitStatusPaused": "已暂停",
+  "habitStatusArchived": "已归档",
+  "habitDetailType": "类型",
+  "habitDetailTarget": "目标",
+  "habitDetailUnit": "单位",
+  "habitDetailSchedule": "周期",
+  "habitDetailEffectiveDate": "生效日",
+  "habitDetailStatus": "状态",
+  "pauseHabitAction": "暂停习惯",
+  "resumeHabitAction": "恢复习惯",
+  "archiveHabitAction": "归档习惯",
+  "restoreHabitAction": "恢复习惯",
+  "habitOperationConfirmMessage": "确定执行这个操作吗？",
+  "deleteHabitPermanentlyAction": "永久删除",
+  "deleteHabitPermanentlyTitle": "永久删除习惯？",
+  "deleteHabitPermanentlyMessage": "该习惯的历史记录也会被删除，且无法恢复。",
+  "habitOperationFailed": "操作未完成，请重试",
+  "habitOperationBusy": "已有操作正在处理中，请稍后再试",
+  "retryAction": "重试",
+  "backToHabitsAction": "返回全部习惯"
 }

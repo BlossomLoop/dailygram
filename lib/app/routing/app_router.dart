@@ -1,5 +1,10 @@
 import 'package:dailygram/app/view/app_shell.dart';
 import 'package:dailygram/features/calendar/presentation/calendar_page.dart';
+import 'package:dailygram/features/habits/presentation/habit_form_page.dart';
+import 'package:dailygram/features/habits/presentation/habit_detail_page.dart';
+import 'package:dailygram/features/habits/presentation/habits_page.dart';
+import 'package:dailygram/features/onboarding/presentation/onboarding_page.dart';
+import 'package:dailygram/features/onboarding/presentation/startup_gate_page.dart';
 import 'package:dailygram/features/settings/presentation/appearance_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/rollover_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/settings_page.dart';
@@ -7,10 +12,33 @@ import 'package:dailygram/features/statistics/presentation/statistics_page.dart'
 import 'package:dailygram/features/today/presentation/today_page.dart';
 import 'package:go_router/go_router.dart';
 
-GoRouter createAppRouter() {
+GoRouter createAppRouter({String initialLocation = '/startup'}) {
   return GoRouter(
-    initialLocation: '/today',
+    initialLocation: initialLocation,
     routes: [
+      GoRoute(
+        path: '/startup',
+        builder: (context, state) => const StartupGatePage(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingPage(),
+      ),
+      GoRoute(path: '/habits', builder: (context, state) => const HabitsPage()),
+      GoRoute(
+        path: '/habits/new',
+        builder: (context, state) => const HabitFormPage(),
+      ),
+      GoRoute(
+        path: '/habits/:habitId/edit',
+        builder: (context, state) =>
+            HabitFormPage(habitId: state.pathParameters['habitId']!),
+      ),
+      GoRoute(
+        path: '/habits/:habitId',
+        builder: (context, state) =>
+            HabitDetailPage(habitId: state.pathParameters['habitId']!),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);

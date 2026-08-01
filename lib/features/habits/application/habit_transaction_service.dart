@@ -8,6 +8,7 @@ import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/errors/transaction_failure.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
+import 'package:dailygram/features/habits/application/habit_schedule_preview.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_pause.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart'
@@ -80,18 +81,35 @@ final class HabitTransactionService {
         habit_repository.CreateHabitCommand(habit: habit),
       );
 
-      final schedule = _validated(
-        () => HabitScheduleVersion(
-          id: _nextId(),
-          habitId: habitId,
-          kind: ScheduleKind.weekdays,
-          weekdaysMask: request.initialSchedule.weekdaysMask,
-          weeklyTargetDays: _setBitCount(request.initialSchedule.weekdaysMask),
-          dailyTargetValueMilli: request.initialSchedule.dailyTargetValueMilli,
-          effectiveFrom: request.startsOn,
-          createdAtUtc: createdAtUtc,
-        ),
-      );
+      final schedule = _validated(() {
+        return switch (request.initialSchedule) {
+          WeekdaysScheduleDraft(:final weekdaysMask) => HabitScheduleVersion(
+            id: _nextId(),
+            habitId: habitId,
+            kind: ScheduleKind.weekdays,
+            weekdaysMask: weekdaysMask,
+            weeklyTargetDays: _setBitCount(weekdaysMask),
+            dailyTargetValueMilli:
+                request.initialSchedule.dailyTargetValueMilli,
+            effectiveFrom: request.startsOn,
+            createdAtUtc: createdAtUtc,
+          ),
+          WeeklyQuotaScheduleDraft(:final weeklyTargetDays) =>
+            HabitScheduleVersion(
+              id: _nextId(),
+              habitId: habitId,
+              kind: ScheduleKind.weeklyQuota,
+              weekdaysMask: 0,
+              weeklyTargetDays: weeklyTargetDays,
+              dailyTargetValueMilli:
+                  request.initialSchedule.dailyTargetValueMilli,
+              effectiveFrom: request.startsOn.addDays(
+                1 - request.startsOn.weekday,
+              ),
+              createdAtUtc: createdAtUtc,
+            ),
+        };
+      });
       await _scheduleRepository.create(
         schedule_repository.CreateScheduleCommand(schedule: schedule),
       );
@@ -99,22 +117,26 @@ final class HabitTransactionService {
   }
 
   Future<void> editHabitDetails(EditHabitDetailsRequest request) {
+    return _runTransaction(() => _editHabitDetails(request));
+  }
+
+  Future<void> editHabit(EditHabitRequest request) {
     return _runTransaction(() async {
-      final current = await _habitRepository.getById(request.habitId);
-      if (current == null) {
-        throw TransactionFailure.notFound(cause: request.habitId);
+      final scheduleReplacement = request.scheduleReplacement;
+      if (scheduleReplacement != null &&
+          scheduleReplacement.habitId != request.details.habitId) {
+        throw TransactionFailure.validation(cause: scheduleReplacement);
       }
-      await _habitRepository.update(
-        habit_repository.UpdateHabitCommand(
-          habit: _validated(
-            () => current.copyWith(
-              name: request.name,
-              colorToken: request.colorToken,
-              updatedAtUtc: _nowUtc(),
-            ),
-          ),
+      await _editHabitDetails(request.details);
+      await switch (scheduleReplacement) {
+        null => Future<void>.value(),
+        ReplaceWeekdaysScheduleRequest() => _replaceWeekdaysSchedule(
+          scheduleReplacement,
         ),
-      );
+        ReplaceWeeklyQuotaScheduleRequest() => _replaceWeeklyQuotaSchedule(
+          scheduleReplacement,
+        ),
+      };
     });
   }
 
@@ -183,8 +205,20 @@ final class HabitTransactionService {
   }
 
   Future<void> archiveHabit(ArchiveHabitRequest request) {
-    return _runTransaction(() {
-      return _habitRepository.archive(
+    return _runTransaction(() async {
+      final current = await _habitRepository.getById(request.habitId);
+      if (current == null) {
+        throw TransactionFailure.notFound(cause: request.habitId);
+      }
+      if (current.status == HabitStatus.paused) {
+        await _pauseRepository.closeOpen(
+          CloseOpenPauseCommand(
+            habitId: current.id,
+            endsOn: await _currentBusinessDate(),
+          ),
+        );
+      }
+      await _habitRepository.archive(
         habit_repository.ArchiveHabitCommand(
           habitId: request.habitId,
           updatedAtUtc: _nowUtc(),
@@ -193,85 +227,191 @@ final class HabitTransactionService {
     });
   }
 
+  Future<void> restoreHabit(RestoreHabitRequest request) {
+    return _runTransaction(() async {
+      final current = await _habitRepository.getById(request.habitId);
+      if (current == null) {
+        throw TransactionFailure.notFound(cause: request.habitId);
+      }
+      if (current.status != HabitStatus.archived) {
+        throw TransactionFailure.conflict(cause: current.status);
+      }
+      await _habitRepository.update(
+        habit_repository.UpdateHabitCommand(
+          habit: _validated(
+            () => current.copyWith(
+              status: HabitStatus.active,
+              updatedAtUtc: _nowUtc(),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+
+  Future<void> reorderHabits(ReorderHabitsRequest request) {
+    return _runTransaction(() async {
+      final orderedIds = request.orderedHabitIds;
+      if (orderedIds.toSet().length != orderedIds.length) {
+        throw TransactionFailure.validation(cause: orderedIds);
+      }
+
+      final statusGroup = (await _habitRepository.list())
+          .where((habit) => habit.status == request.status)
+          .toList(growable: false);
+      final habitsById = {for (final habit in statusGroup) habit.id: habit};
+      if (habitsById.length != orderedIds.length ||
+          orderedIds.any((habitId) => !habitsById.containsKey(habitId))) {
+        throw TransactionFailure.conflict(cause: (request.status, orderedIds));
+      }
+
+      for (final (sortOrder, habitId) in orderedIds.indexed) {
+        await _habitRepository.update(
+          habit_repository.UpdateHabitCommand(
+            habit: _validated(
+              () => habitsById[habitId]!.copyWith(sortOrder: sortOrder),
+            ),
+          ),
+        );
+      }
+    });
+  }
+
   Future<void> deleteHabit(DeleteHabitRequest request) {
-    return _runTransaction(() {
-      return _habitRepository.delete(
+    return _runTransaction(() async {
+      final current = await _habitRepository.getById(request.habitId);
+      if (current == null) {
+        throw TransactionFailure.notFound(cause: request.habitId);
+      }
+      if (current.status != HabitStatus.archived) {
+        throw TransactionFailure.conflict(cause: current.status);
+      }
+      await _habitRepository.delete(
         habit_repository.DeleteHabitCommand(habitId: request.habitId),
       );
     });
   }
 
   Future<void> replaceWeekdaysSchedule(ReplaceWeekdaysScheduleRequest request) {
-    return _runTransaction(() async {
-      if (request.effectiveFrom <= await _currentBusinessDate()) {
-        throw TransactionFailure.validation(cause: request.effectiveFrom);
-      }
-      final current = await _resolveCurrentSchedule(
+    return _runTransaction(() => _replaceWeekdaysSchedule(request));
+  }
+
+  Future<void> _replaceWeekdaysSchedule(
+    ReplaceWeekdaysScheduleRequest request,
+  ) async {
+    final today = await _currentBusinessDate();
+    final habit = await _habitRepository.getById(request.habitId);
+    if (habit == null) {
+      throw TransactionFailure.notFound(cause: request.habitId);
+    }
+    final earliestEffectiveDate = previewWeekdaysEffectiveDate(
+      today: today,
+      habitStartsOn: habit.startsOn,
+    );
+    if (request.effectiveFrom < earliestEffectiveDate) {
+      throw TransactionFailure.validation(cause: request.effectiveFrom);
+    }
+    final current = await _resolveCurrentSchedule(
+      habitId: request.habitId,
+      effectiveFrom: request.effectiveFrom,
+    );
+    final replacement = _validated(
+      () => HabitScheduleVersion(
+        id: _nextId(),
         habitId: request.habitId,
+        kind: ScheduleKind.weekdays,
+        weekdaysMask: request.weekdaysMask,
+        weeklyTargetDays: _setBitCount(request.weekdaysMask),
+        dailyTargetValueMilli: request.dailyTargetValueMilli,
         effectiveFrom: request.effectiveFrom,
-      );
-      final replacement = _validated(
-        () => HabitScheduleVersion(
-          id: _nextId(),
-          habitId: request.habitId,
-          kind: ScheduleKind.weekdays,
-          weekdaysMask: request.weekdaysMask,
-          weeklyTargetDays: _setBitCount(request.weekdaysMask),
-          dailyTargetValueMilli: request.dailyTargetValueMilli,
-          effectiveFrom: request.effectiveFrom,
-          createdAtUtc: _nowUtc(),
-        ),
-      );
-      await _scheduleRepository.replace(
-        schedule_repository.ReplaceScheduleCommand(
-          currentScheduleId: current.id,
-          replacement: replacement,
-        ),
-      );
-    });
+        createdAtUtc: _nowUtc(),
+      ),
+    );
+    await _scheduleRepository.replace(
+      schedule_repository.ReplaceScheduleCommand(
+        currentScheduleId: current.id,
+        replacement: replacement,
+      ),
+    );
   }
 
   Future<void> replaceWeeklyQuotaSchedule(
     ReplaceWeeklyQuotaScheduleRequest request,
   ) {
-    return _runTransaction(() async {
-      final today = await _currentBusinessDate();
-      final thisMonday = today.addDays(1 - today.weekday);
-      var effectiveFrom = thisMonday.addDays(7);
-      if (today.weekday == DateTime.monday) {
-        final records = await _recordRepository.listInRange(
-          habitId: request.habitId,
-          fromInclusive: thisMonday,
-          toInclusive: thisMonday.addDays(6),
-        );
-        if (records.isEmpty) {
-          effectiveFrom = today;
-        }
-      }
+    return _runTransaction(() => _replaceWeeklyQuotaSchedule(request));
+  }
 
-      final current = await _resolveCurrentSchedule(
+  Future<void> _replaceWeeklyQuotaSchedule(
+    ReplaceWeeklyQuotaScheduleRequest request,
+  ) async {
+    final today = await _currentBusinessDate();
+    final habit = await _habitRepository.getById(request.habitId);
+    if (habit == null) {
+      throw TransactionFailure.notFound(cause: request.habitId);
+    }
+    final currentSchedule = await _scheduleRepository.resolveEffective(
+      habitId: request.habitId,
+      onDate: habit.startsOn > today ? habit.startsOn : today,
+    );
+    final thisMonday = today.addDays(1 - today.weekday);
+    var hasCurrentWeekRecord = false;
+    if (today.weekday == DateTime.monday) {
+      final records = await _recordRepository.listInRange(
         habitId: request.habitId,
+        fromInclusive: thisMonday,
+        toInclusive: thisMonday.addDays(6),
+      );
+      hasCurrentWeekRecord = records.isNotEmpty;
+    }
+    final effectiveFrom = previewWeeklyQuotaEffectiveDate(
+      today: today,
+      habitStartsOn: habit.startsOn,
+      currentSchedule: currentSchedule,
+      hasCurrentWeekRecord: hasCurrentWeekRecord,
+    );
+
+    final current = await _resolveCurrentSchedule(
+      habitId: request.habitId,
+      effectiveFrom: effectiveFrom,
+    );
+    final replacement = _validated(
+      () => HabitScheduleVersion(
+        id: _nextId(),
+        habitId: request.habitId,
+        kind: ScheduleKind.weeklyQuota,
+        weekdaysMask: 0,
+        weeklyTargetDays: request.weeklyTargetDays,
+        dailyTargetValueMilli: request.dailyTargetValueMilli,
         effectiveFrom: effectiveFrom,
-      );
-      final replacement = _validated(
-        () => HabitScheduleVersion(
-          id: _nextId(),
-          habitId: request.habitId,
-          kind: ScheduleKind.weeklyQuota,
-          weekdaysMask: 0,
-          weeklyTargetDays: request.weeklyTargetDays,
-          dailyTargetValueMilli: request.dailyTargetValueMilli,
-          effectiveFrom: effectiveFrom,
-          createdAtUtc: _nowUtc(),
+        createdAtUtc: _nowUtc(),
+      ),
+    );
+    await _scheduleRepository.replace(
+      schedule_repository.ReplaceScheduleCommand(
+        currentScheduleId: current.id,
+        replacement: replacement,
+      ),
+    );
+  }
+
+  Future<void> _editHabitDetails(EditHabitDetailsRequest request) async {
+    final current = await _habitRepository.getById(request.habitId);
+    if (current == null) {
+      throw TransactionFailure.notFound(cause: request.habitId);
+    }
+    await _habitRepository.update(
+      habit_repository.UpdateHabitCommand(
+        habit: _validated(
+          () => current.copyWith(
+            name: request.name,
+            unit: request.unit,
+            widgetStepMilli: request.widgetStepMilli,
+            colorToken: request.colorToken,
+            updatedAtUtc: _nowUtc(),
+          ),
         ),
-      );
-      await _scheduleRepository.replace(
-        schedule_repository.ReplaceScheduleCommand(
-          currentScheduleId: current.id,
-          replacement: replacement,
-        ),
-      );
-    });
+      ),
+    );
   }
 
   Future<RecordWriteResult> recordToday(TodayRecordRequest request) {

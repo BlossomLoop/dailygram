@@ -9,16 +9,21 @@ import 'package:dailygram/core/time/business_date_calculator.dart';
 import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/core/time/method_channel_device_time_context_source.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
+import 'package:dailygram/features/habits/application/habit_management_controller.dart';
+import 'package:dailygram/features/habits/application/habit_schedule_preview.dart';
 import 'package:dailygram/features/habits/application/history_projection_service.dart';
 import 'package:dailygram/features/habits/data/drift_habit_repository.dart';
 import 'package:dailygram/features/habits/data/drift_pause_repository.dart';
 import 'package:dailygram/features/habits/data/drift_record_repository.dart';
 import 'package:dailygram/features/habits/data/drift_schedule_repository.dart';
 import 'package:dailygram/features/habits/domain/habit_repository.dart';
+import 'package:dailygram/features/habits/domain/habit_schedule_version.dart'
+    as schedule_domain;
 import 'package:dailygram/features/habits/domain/pause_repository.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/habits/domain/schedule_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:uuid/uuid.dart';
 
 typedef AppDatabaseFactory = AppDatabase Function();
@@ -42,11 +47,66 @@ final appSettingsRepositoryProvider = Provider<AppSettingsRepository>(
 
 final appPreferencesProvider = StreamProvider<AppPreferences>(
   (ref) => ref.watch(appSettingsRepositoryProvider).watch(),
+  retry: (_, _) => null,
 );
 
 final habitRepositoryProvider = Provider<HabitRepository>(
   (ref) => DriftHabitRepository(ref.watch(appDatabaseProvider)),
 );
+
+final allHabitsProvider = FutureProvider(
+  (ref) => ref.watch(habitRepositoryProvider).list(),
+);
+
+final habitByIdProvider = FutureProvider.family(
+  (ref, String habitId) => ref.watch(habitRepositoryProvider).getById(habitId),
+);
+
+final habitScheduleForEditProvider = FutureProvider.autoDispose
+    .family<schedule_domain.HabitScheduleVersion?, String>((
+      ref,
+      String habitId,
+    ) async {
+      final habit = await ref.watch(habitByIdProvider(habitId).future);
+      if (habit == null) return null;
+      final today = await ref.watch(currentBusinessDateProvider.future);
+      final onDate = habit.startsOn > today ? habit.startsOn : today;
+      return ref
+          .watch(scheduleRepositoryProvider)
+          .resolveEffective(habitId: habitId, onDate: onDate);
+    });
+
+final habitScheduleEffectiveDateProvider = FutureProvider.autoDispose.family((
+  ref,
+  String habitId,
+) async {
+  final habit = await ref.watch(habitByIdProvider(habitId).future);
+  final currentSchedule = await ref.watch(
+    habitScheduleForEditProvider(habitId).future,
+  );
+  if (habit == null || currentSchedule == null) {
+    throw StateError('Habit schedule is unavailable.');
+  }
+  final today = await ref.watch(currentBusinessDateProvider.future);
+  final thisMonday = today.addDays(1 - today.weekday);
+  var hasCurrentWeekRecord = false;
+  if (today.weekday == DateTime.monday) {
+    final records = await ref
+        .watch(recordRepositoryProvider)
+        .listInRange(
+          habitId: habitId,
+          fromInclusive: thisMonday,
+          toInclusive: thisMonday.addDays(6),
+        );
+    hasCurrentWeekRecord = records.isNotEmpty;
+  }
+  return previewWeeklyQuotaEffectiveDate(
+    today: today,
+    habitStartsOn: habit.startsOn,
+    currentSchedule: currentSchedule,
+    hasCurrentWeekRecord: hasCurrentWeekRecord,
+  );
+}, retry: (_, _) => null);
 
 final scheduleRepositoryProvider = Provider<ScheduleRepository>(
   (ref) => DriftScheduleRepository(ref.watch(appDatabaseProvider)),
@@ -132,6 +192,30 @@ final habitTransactionServiceProvider = Provider<HabitTransactionService>((
     nextId: ref.watch(uuidV4Provider),
   );
 });
+
+final habitManagementCommandsProvider = Provider<HabitManagementCommands>(
+  (ref) => HabitTransactionCommands(ref.watch(habitTransactionServiceProvider)),
+);
+
+final habitManagementRefreshProvider = Provider<HabitManagementRefreshCallback>(
+  (ref) {
+    return (refresh) {
+      ref.invalidate(allHabitsProvider);
+      for (final habitId in refresh.habitIds) {
+        ref.invalidate(habitByIdProvider(habitId));
+      }
+      // M3C can consume affectsToday here after its today provider exists.
+    };
+  },
+);
+
+final habitManagementControllerProvider =
+    ChangeNotifierProvider<HabitManagementController>((ref) {
+      return HabitManagementController(
+        ref.watch(habitManagementCommandsProvider),
+        ref.watch(habitManagementRefreshProvider),
+      );
+    });
 
 final historyProjectionServiceProvider = Provider<HistoryProjectionService>((
   ref,

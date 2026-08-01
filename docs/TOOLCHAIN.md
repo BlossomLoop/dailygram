@@ -109,7 +109,7 @@ Android 主 Manifest 不声明 `INTERNET` 权限。Debug Manifest 包含 Flutter
 Manifest 同时设置 `android:allowBackup="false"`，并通过 API 31+ 与旧版两套
 XML 规则排除云端备份和设备迁移。
 
-## 5. M1～M3A 质量门禁
+## 5. M1～M3B 质量门禁
 
 仓库脚本：
 
@@ -155,10 +155,10 @@ cd android && ./gradlew --offline :app:processReleaseMainManifest
 
 结果：
 
-- `dart format` 检查 91 个文件，0 个文件变化；
+- `dart format` 检查 108 个文件，0 个文件变化；
 - `flutter analyze` 通过，0 问题；
 - 数据库契约测试通过，10/10；v1→v2 迁移测试通过，11/11；
-- `flutter test` 通过，400/400 测试成功；
+- `flutter test` 通过，531/531 测试成功；
 - `flutter build apk --debug` 通过；
 - `flutter gen-l10n` 通过，未出现 `synthetic-package` 废弃警告，重复生成
   后两个生成文件的 SHA-256 保持一致；
@@ -167,9 +167,11 @@ cd android && ./gradlew --offline :app:processReleaseMainManifest
   不作为 Release 离线门禁；
 - Release 合并 Manifest 无 `INTERNET`，且包含 `allowBackup=false`、
   `dataExtractionRules` 与 `fullBackupContent`。
-- `DailyGram_API_36`（Android 16/API 36、ARM64、1080×2400）覆盖安装成功；
-  生产沙箱创建 `dailygram.sqlite`、WAL 与 SHM；深色主题及 20:00 换日时间在
-  `am force-stop` 后冷启动保持；今天页仍显示后续里程碑占位。
+- `DailyGram_API_36`（Android 16/API 36、ARM64、1080×2400、420 dpi）覆盖安装并清除
+  `com.dailygram.app` 测试数据后，已验证首次引导、四种记录类型、固定星期与 weekly quota、
+  编辑、同组拖动排序、暂停/恢复、归档/恢复、取消/确认永久删除，以及删除后返回“今天”；
+  `am force-stop` 后冷启动保持引导完成状态、三个剩余习惯和排序。今天页已有创建和全部习惯入口，
+  打卡主体仍待 M3C。
 - 该 API 36 镜像执行 `monkey -p com.dailygram.app 1` 返回 251 且未注入事件；
   包管理器成功解析 `com.dailygram.app/.MainActivity`，改用 `am start -W` 完成
   等价冷启动验证。
@@ -178,7 +180,7 @@ cd android && ./gradlew --offline :app:processReleaseMainManifest
 
 ```text
 build/app/outputs/flutter-apk/app-debug.apk
-SHA-256: 32291ad238d23b9b672fc30b00a4f40082b74a96071f478028bd99a7258b8c5c
+SHA-256: f705cbc712c2a7533a536ad8964541186847561a35be735c6f9dc2d9337bba13
 大小: 189234619 bytes（约 180 MiB）
 ```
 

@@ -19,7 +19,7 @@ void main() {
     tester,
   ) async {
     final repository = _AppSettingsRepositoryFake();
-    final router = createAppRouter();
+    final router = createAppRouter(initialLocation: '/today');
     addTearDown(repository.close);
     addTearDown(router.dispose);
 
@@ -47,7 +47,7 @@ void main() {
     tester,
   ) async {
     final repository = _AppSettingsRepositoryFake();
-    final router = createAppRouter();
+    final router = createAppRouter(initialLocation: '/today');
     addTearDown(repository.close);
     addTearDown(router.dispose);
 
@@ -79,8 +79,8 @@ void main() {
     (tester) async {
       final database = AppDatabase(NativeDatabase.memory());
       final firstRepository = DriftAppSettingsRepository(database);
-      final firstRouter = createAppRouter();
-      final secondRouter = createAppRouter();
+      final firstRouter = createAppRouter(initialLocation: '/today');
+      final secondRouter = createAppRouter(initialLocation: '/today');
       addTearDown(database.close);
       addTearDown(firstRouter.dispose);
       addTearDown(secondRouter.dispose);
@@ -133,7 +133,7 @@ void main() {
           onboardingComplete: false,
         ),
       );
-      final router = createAppRouter();
+      final router = createAppRouter(initialLocation: '/today');
       addTearDown(repository.close);
       addTearDown(router.dispose);
 
@@ -164,7 +164,7 @@ void main() {
         onboardingComplete: false,
       ),
     );
-    final router = createAppRouter();
+    final router = createAppRouter(initialLocation: '/today');
     addTearDown(repository.close);
     addTearDown(router.dispose);
     repository.failNextWrite = AppFailure.storage(
@@ -204,7 +204,7 @@ void main() {
         onboardingComplete: false,
       ),
     );
-    final router = createAppRouter();
+    final router = createAppRouter(initialLocation: '/today');
     addTearDown(repository.close);
     addTearDown(router.dispose);
 
@@ -239,7 +239,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       final repository = _AppSettingsRepositoryFake();
-      final router = createAppRouter();
+      final router = createAppRouter(initialLocation: '/today');
       addTearDown(repository.close);
       addTearDown(router.dispose);
 

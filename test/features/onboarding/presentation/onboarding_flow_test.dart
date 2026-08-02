@@ -324,6 +324,7 @@ Widget _app({
 }) {
   return ProviderScope(
     overrides: [
+      todayItemsProvider.overrideWith((ref) async => const []),
       appSettingsRepositoryProvider.overrideWithValue(repository),
       currentBusinessDateProvider.overrideWith(
         (ref) async => BusinessDate.parse('2026-08-02'),

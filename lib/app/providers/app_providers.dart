@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dailygram/core/database/app_database.dart';
+import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/app_settings_repository.dart';
 import 'package:dailygram/core/settings/drift_app_settings_repository.dart';
@@ -22,6 +23,12 @@ import 'package:dailygram/features/habits/domain/habit_schedule_version.dart'
 import 'package:dailygram/features/habits/domain/pause_repository.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/habits/domain/schedule_repository.dart';
+import 'package:dailygram/features/records/application/historical_record_controller.dart';
+import 'package:dailygram/features/today/application/today_projection_service.dart';
+import 'package:dailygram/features/today/application/today_record_controller.dart';
+import 'package:dailygram/features/today/data/drift_today_read_repository.dart';
+import 'package:dailygram/features/today/domain/today_habit_item.dart';
+import 'package:dailygram/features/today/domain/today_read_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:uuid/uuid.dart';
@@ -120,6 +127,53 @@ final recordRepositoryProvider = Provider<RecordRepository>(
   (ref) => DriftRecordRepository(ref.watch(appDatabaseProvider)),
 );
 
+final historicalRecordProvider = FutureProvider.autoDispose.family((
+  ref,
+  HistoricalRecordKey key,
+) {
+  return ref
+      .watch(recordRepositoryProvider)
+      .getByDate(habitId: key.habitId, businessDate: key.businessDate);
+}, retry: (_, _) => null);
+
+final todayReadRepositoryProvider = Provider<TodayReadRepository>(
+  (ref) => DriftTodayReadRepository(ref.watch(appDatabaseProvider)),
+);
+
+final todayProjectionServiceProvider = Provider<TodayProjectionService>(
+  (ref) => const TodayProjectionService(),
+);
+
+final todayItemsProvider = FutureProvider.autoDispose<List<TodayHabitItem>>((
+  ref,
+) async {
+  try {
+    final businessDate = await ref.watch(currentBusinessDateProvider.future);
+    final weekStartsOn = businessDate.addDays(1 - businessDate.weekday);
+    final slice = await ref
+        .watch(todayReadRepositoryProvider)
+        .loadWeek(
+          weekStartsOn: weekStartsOn,
+          weekEndsOn: weekStartsOn.addDays(6),
+        );
+    return ref
+        .watch(todayProjectionServiceProvider)
+        .project(
+          businessDate: businessDate,
+          habits: slice.habits,
+          schedules: slice.schedules,
+          pauses: slice.pauses,
+          records: slice.records,
+        );
+  } on AppFailure {
+    rethrow;
+  } on ArgumentError catch (error) {
+    throw _todayReadFailure(error);
+  } on StateError catch (error) {
+    throw _todayReadFailure(error);
+  }
+}, retry: (_, _) => null);
+
 final deviceTimeContextSourceProvider = Provider<DeviceTimeContextSource>(
   (ref) => const MethodChannelDeviceTimeContextSource(),
 );
@@ -193,6 +247,53 @@ final habitTransactionServiceProvider = Provider<HabitTransactionService>((
   );
 });
 
+final todayRecordCommandsProvider = Provider<TodayRecordCommands>(
+  (ref) => HabitTransactionTodayRecordCommands(
+    ref.watch(habitTransactionServiceProvider),
+  ),
+);
+
+final todayRecordRefreshProvider = Provider<TodayRecordRefreshCallback>((ref) {
+  return (refresh) {
+    ref.invalidate(todayItemsProvider);
+    ref.invalidate(habitByIdProvider(refresh.habitId));
+  };
+});
+
+final todayRecordControllerProvider =
+    ChangeNotifierProvider<TodayRecordController>((ref) {
+      return TodayRecordController(
+        commands: ref.watch(todayRecordCommandsProvider),
+        deviceTimeContextSource: ref.watch(deviceTimeContextSourceProvider),
+        nextOperationId: ref.watch(uuidV4Provider),
+        refresh: ref.watch(todayRecordRefreshProvider),
+      );
+    });
+
+final historicalRecordCommandsProvider = Provider<HistoricalRecordCommands>(
+  (ref) => HabitTransactionHistoricalRecordCommands(
+    ref.watch(habitTransactionServiceProvider),
+  ),
+);
+
+final historicalRecordRefreshProvider =
+    Provider<HistoricalRecordRefreshCallback>((ref) {
+      return (refresh) {
+        ref.invalidate(historicalRecordProvider(refresh.key));
+        ref.invalidate(todayItemsProvider);
+        ref.invalidate(habitByIdProvider(refresh.key.habitId));
+      };
+    });
+
+final historicalRecordControllerProvider =
+    ChangeNotifierProvider<HistoricalRecordController>((ref) {
+      return HistoricalRecordController(
+        commands: ref.watch(historicalRecordCommandsProvider),
+        deviceTimeContextSource: ref.watch(deviceTimeContextSourceProvider),
+        refresh: ref.watch(historicalRecordRefreshProvider),
+      );
+    });
+
 final habitManagementCommandsProvider = Provider<HabitManagementCommands>(
   (ref) => HabitTransactionCommands(ref.watch(habitTransactionServiceProvider)),
 );
@@ -204,7 +305,9 @@ final habitManagementRefreshProvider = Provider<HabitManagementRefreshCallback>(
       for (final habitId in refresh.habitIds) {
         ref.invalidate(habitByIdProvider(habitId));
       }
-      // M3C can consume affectsToday here after its today provider exists.
+      if (refresh.affectsToday) {
+        ref.invalidate(todayItemsProvider);
+      }
     };
   },
 );
@@ -240,6 +343,14 @@ BusinessDate _calculateBusinessDate({
     utc: utc,
     timezoneId: timezoneId,
     rolloverMinute: rolloverMinute,
+  );
+}
+
+AppFailure _todayReadFailure(Object error) {
+  return AppFailure.storage(
+    code: 'today_read_failed',
+    userMessage: '无法读取今天的数据，请重试',
+    cause: error,
   );
 }
 

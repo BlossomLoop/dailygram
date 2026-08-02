@@ -20,6 +20,7 @@ void main() {
           appSettingsRepositoryProvider.overrideWithValue(
             const _AppSettingsRepositoryFake(),
           ),
+          todayItemsProvider.overrideWith((ref) async => const []),
         ],
         child: DailyGramApp(router: router),
       ),
@@ -30,7 +31,7 @@ void main() {
     expect(find.text('日历'), findsOneWidget);
     expect(find.text('统计'), findsOneWidget);
     expect(find.text('设置'), findsOneWidget);
-    expect(find.text('功能将在后续里程碑中实现'), findsOneWidget);
+    expect(find.text('功能将在后续里程碑中实现'), findsNothing);
   });
 
   testWidgets('switches primary destination without stacking routes', (
@@ -45,6 +46,7 @@ void main() {
           appSettingsRepositoryProvider.overrideWithValue(
             const _AppSettingsRepositoryFake(),
           ),
+          todayItemsProvider.overrideWith((ref) async => const []),
         ],
         child: DailyGramApp(router: router),
       ),

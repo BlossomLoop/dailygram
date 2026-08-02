@@ -547,7 +547,7 @@ void main() {
     },
   );
 
-  test('historical rejects archived habits and widget writes', () async {
+  test('historical allows archived habits and rejects widget writes', () async {
     final archived = _habit(
       id: 'history-archived',
       startsOn: today,
@@ -564,16 +564,10 @@ void main() {
         ),
       ),
     );
-    await expectLater(
-      service.recordHistorical(
-        _historicalSetRequest(
-          archived.id,
-          businessDate: today,
-          valueMilli: 1000,
-        ),
-      ),
-      throwsA(isA<ConflictFailure>()),
+    final archivedResult = await service.recordHistorical(
+      _historicalSetRequest(archived.id, businessDate: today, valueMilli: 1000),
     );
+    expect(archivedResult?.record?.valueMilli, 1000);
 
     await service.createHabit(_createRequest(startsOn: today));
     await expectLater(
@@ -589,7 +583,7 @@ void main() {
       ),
       throwsA(isA<ValidationFailure>()),
     );
-    expect(await _countRows(database, 'habit_records'), 0);
+    expect(await _countRows(database, 'habit_records'), 1);
   });
 
   test('today increment applies each operation id exactly once', () async {
@@ -1973,7 +1967,7 @@ void main() {
   });
 
   test(
-    'archive preserves history and rejects subsequent record writes',
+    'archive preserves history, rejects today, and allows historical edits',
     () async {
       await service.createHabit(_createRequest(startsOn: today));
       await service.recordToday(
@@ -2010,16 +2004,10 @@ void main() {
         service.recordToday(_todaySetRequest('habit-1')),
         throwsA(isA<ConflictFailure>()),
       );
-      await expectLater(
-        service.recordHistorical(
-          _historicalSetRequest(
-            'habit-1',
-            businessDate: today,
-            valueMilli: 2000,
-          ),
-        ),
-        throwsA(isA<ConflictFailure>()),
+      final historical = await service.recordHistorical(
+        _historicalSetRequest('habit-1', businessDate: today, valueMilli: 2000),
       );
+      expect(historical?.record?.valueMilli, 2000);
       expect(await _countRows(database, 'habit_records'), 1);
     },
   );

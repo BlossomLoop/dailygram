@@ -29,6 +29,19 @@ void main() {
     expect(find.text('单位'), findsOneWidget);
   });
 
+  testWidgets('history action opens a date picker bounded by the habit', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_detailApp(habit: _habit(HabitStatus.archived)));
+    await tester.pumpAndSettle();
+
+    await _scrollAndTap(tester, '编辑历史记录');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CalendarDatePicker), findsOneWidget);
+    expect(find.text('2026年8月'), findsOneWidget);
+  });
+
   testWidgets('missing habit exposes a safe return action', (tester) async {
     await tester.pumpWidget(_detailApp(habit: null));
     await tester.pumpAndSettle();
@@ -388,6 +401,7 @@ Widget _routerApp({
 }) {
   return ProviderScope(
     overrides: [
+      todayItemsProvider.overrideWith((ref) async => const []),
       ..._overrides(habit: habit, commands: commands, controller: controller),
       appPreferencesProvider.overrideWith(
         (ref) => Stream.value(AppPreferences.defaults()),
@@ -410,6 +424,9 @@ List<Override> _overrides({
   HabitManagementController? controller,
 }) {
   return [
+    currentBusinessDateProvider.overrideWith(
+      (ref) async => BusinessDate.parse('2026-08-01'),
+    ),
     habitByIdProvider('habit-1').overrideWith((ref) async => habit),
     habitScheduleForEditProvider('habit-1').overrideWith(
       (ref) async => habit == null ? null : schedule ?? _schedule(),

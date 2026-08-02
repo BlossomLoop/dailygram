@@ -1092,6 +1092,7 @@ Widget _scope({
   String? missingHabitId,
 }) {
   final overrides = [
+    todayItemsProvider.overrideWith((ref) async => const []),
     appSettingsRepositoryProvider.overrideWithValue(
       const _SettingsRepositoryFake(),
     ),

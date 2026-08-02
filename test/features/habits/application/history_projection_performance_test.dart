@@ -168,6 +168,12 @@ final class _RecordRepository implements RecordRepository {
   _Range? lastRange;
 
   @override
+  Future<HabitRecord?> getByDate({
+    required String habitId,
+    required BusinessDate businessDate,
+  }) => throw UnsupportedError('not used');
+
+  @override
   Future<List<HabitRecord>> listInRange({
     required String habitId,
     required BusinessDate fromInclusive,

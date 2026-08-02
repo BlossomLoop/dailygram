@@ -24,6 +24,48 @@
   "@foundationPlaceholder": {
     "description": "M1 应用骨架主内容区的占位提示"
   },
+  "todayLoadingLabel": "正在读取今天的习惯",
+  "todayEmptyTitle": "从第一个习惯开始",
+  "todayEmptyBody": "创建一个想坚持的习惯，今天就能开始记录。",
+  "todayCreateFirstHabit": "创建第一个习惯",
+  "todayCompletedSummary": "{completed}/{total} 已完成",
+  "@todayCompletedSummary": {
+    "placeholders": {
+      "completed": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "todayAllComplete": "今天全部完成",
+  "todayKeepGoing": "按自己的节奏继续",
+  "todayCompleteStatus": "已完成",
+  "todayIncompleteStatus": "待完成",
+  "todayWeeklyProgress": "本周 {completed}/{target} 天",
+  "@todayWeeklyProgress": {
+    "placeholders": {
+      "completed": {"type": "int"},
+      "target": {"type": "int"}
+    }
+  },
+  "todayValueProgress": "{current} / {target} {unit}",
+  "@todayValueProgress": {
+    "placeholders": {
+      "current": {"type": "String"},
+      "target": {"type": "String"},
+      "unit": {"type": "String"}
+    }
+  },
+  "todayBooleanCompleteAction": "完成",
+  "todayBooleanUndoAction": "撤销",
+  "todayCountAction": "+1",
+  "todayIncrementAction": "+{amount} {unit}",
+  "@todayIncrementAction": {
+    "placeholders": {
+      "amount": {"type": "String"},
+      "unit": {"type": "String"}
+    }
+  },
+  "todaySavingAction": "正在保存…",
+  "todayUnknownReadFailure": "暂时无法读取今天的数据，请重试",
   "appearanceSettingsTitle": "外观与语言",
   "@appearanceSettingsTitle": {
     "description": "设置首页和外观设置页的标题"
@@ -250,5 +292,26 @@
   "habitOperationFailed": "操作未完成，请重试",
   "habitOperationBusy": "已有操作正在处理中，请稍后再试",
   "retryAction": "重试",
-  "backToHabitsAction": "返回全部习惯"
+  "backToHabitsAction": "返回全部习惯",
+  "historicalRecordTitle": "编辑历史记录",
+  "historicalRecordLoading": "正在读取历史记录",
+  "historicalRecordDate": "日期",
+  "historicalRecordValueLabel": "记录值",
+  "historicalRecordOriginalValue": "原值：{value} {unit}",
+  "@historicalRecordOriginalValue": {
+    "placeholders": {
+      "value": {"type": "String"},
+      "unit": {"type": "String"}
+    }
+  },
+  "historicalRecordInvalidValue": "请输入大于或等于 0 的有效数值",
+  "historicalRecordSaving": "正在保存…",
+  "historicalRecordWriteFailed": "无法保存这一天的记录，请重试",
+  "historicalRecordDeleteAction": "删除记录",
+  "historicalRecordDeleteTitle": "删除这一天的记录？",
+  "historicalRecordDeleteMessage": "删除后，这一天将恢复为未记录状态。",
+  "historicalRecordDeleteConfirm": "删除",
+  "historicalRecordReadFailed": "暂时无法读取这一天的记录，请重试",
+  "historicalRecordInvalidDate": "日期无效",
+  "habitNotStartedYet": "这个习惯尚未生效，暂时没有可编辑的日期"
 }

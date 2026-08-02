@@ -205,7 +205,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('全部习惯'), findsOneWidget);
-    expect(find.text('功能将在后续里程碑中实现'), findsOneWidget);
+    expect(find.text('从第一个习惯开始'), findsOneWidget);
+    expect(find.text('功能将在后续里程碑中实现'), findsNothing);
     expect(find.byTooltip('创建习惯'), findsOneWidget);
     tester
         .widget<IconButton>(find.byKey(TodayPage.createHabitButtonKey))
@@ -215,10 +216,10 @@ void main() {
     expect(router.canPop(), isTrue);
     router.pop();
     await tester.pumpAndSettle();
-    expect(find.text('功能将在后续里程碑中实现'), findsOneWidget);
+    expect(find.text('从第一个习惯开始'), findsOneWidget);
 
     tester
-        .widget<FilledButton>(find.byKey(TodayPage.habitsButtonKey))
+        .widget<OutlinedButton>(find.byKey(TodayPage.habitsButtonKey))
         .onPressed!();
     await tester.pumpAndSettle();
     expect(find.text('阅读'), findsOneWidget);
@@ -258,6 +259,7 @@ void _reorderActive(WidgetTester tester, int oldIndex, int newIndex) {
 Widget _routerApp(GoRouter router, Habit habit) {
   return ProviderScope(
     overrides: [
+      todayItemsProvider.overrideWith((ref) async => const []),
       allHabitsProvider.overrideWith((ref) async => [habit]),
       habitByIdProvider(habit.id).overrideWith((ref) async => habit),
       habitScheduleForEditProvider(habit.id).overrideWith(

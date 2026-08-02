@@ -47,6 +47,8 @@ tap/check/increment
 
 ### Task 1：建立无 N+1 的今天 read model
 
+**状态：已完成。** 2026-08-02 按 TDD 交付四次上限批量读取、同一 SQLite 快照、纯投影和 Provider 接线；目标测试 12/12、相关回归 63/63、静态分析 0 问题，规格与代码质量复审通过。
+
 **Files:**
 - Create: `lib/features/today/domain/today_habit_item.dart`
 - Create: `lib/features/today/domain/today_read_repository.dart`
@@ -56,7 +58,7 @@ tap/check/increment
 - Create: `test/features/today/data/drift_today_read_repository_test.dart`
 - Create: `test/features/today/application/today_projection_service_test.dart`
 
-- [ ] **Step 1：写 read model 与投影失败测试**
+- [x] **Step 1：写 read model 与投影失败测试**
 
 覆盖：固定星期只显示执行日；weekly quota 每天显示但周进度正确；暂停/未开始/归档隐藏；无记录值为 0；超目标保留原值；完成项排在未完成项后；同组保持 `sortOrder/id`；10 年历史不影响今天查询范围；每次刷新最多四次业务查询。
 
@@ -74,7 +76,7 @@ test('projects today and weekly progress with stable ordering', () {
 });
 ```
 
-- [ ] **Step 2：运行目标测试并确认 RED**
+- [x] **Step 2：运行目标测试并确认 RED**
 
 Run:
 
@@ -84,7 +86,7 @@ Run:
 
 Expected: 因今天 read model 和 repository 不存在而失败。
 
-- [ ] **Step 3：定义封闭 read model**
+- [x] **Step 3：定义封闭 read model**
 
 ```dart
 final class TodayHabitItem {
@@ -125,15 +127,15 @@ abstract interface class TodayReadRepository {
 }
 ```
 
-- [ ] **Step 4：实现有界 Drift 读取**
+- [x] **Step 4：实现有界 Drift 读取**
 
 `DriftTodayReadRepository` 依次批量读取：非归档且 `starts_on <= weekEndsOn` 的 habits；与 habit IDs 交叠当周的 schedule versions；当周 pause；当周 records。空 habit 集合立即返回空 slice，不构造非法 `IN ()`。所有行经既有 mapper/领域构造校验，损坏行转换为 `AppFailure.storage(code: 'today_read_failed')`。
 
-- [ ] **Step 5：实现纯投影与排序**
+- [x] **Step 5：实现纯投影与排序**
 
 投影复用 `DailyRequirementProjector` 和 `WeeklyQuotaCalculator`，不得在 UI 复制达标规则。排序键固定为 `(isComplete ? 1 : 0, habit.sortOrder, habit.id)`；M4 接入提醒后只在最前增加 `isReminderDue` 键，不改变用户基础顺序。
 
-- [ ] **Step 6：运行 read model 测试并确认 GREEN**
+- [x] **Step 6：运行 read model 测试并确认 GREEN**
 
 Run:
 
@@ -145,16 +147,18 @@ Expected: 规则、边界、错误和查询次数测试全部通过。
 
 ### Task 2：实现单习惯串行的今天记录控制器
 
+**状态：已完成。** 2026-08-02 按 TDD 交付四种快捷动作、任意值设置、按习惯串行写入和 Provider 刷新；复审修复了“刷新异常误报写失败”和 nullable replay 不刷新问题。目标测试 16/16、相关回归 116/116、静态分析 0 问题，规格与代码质量复审通过。
+
 **Files:**
 - Create: `lib/features/today/application/today_record_controller.dart`
 - Modify: `lib/app/providers/app_providers.dart`
 - Create: `test/features/today/application/today_record_controller_test.dart`
 
-- [ ] **Step 1：写动作和重复点击失败测试**
+- [x] **Step 1：写动作和重复点击失败测试**
 
 覆盖 boolean toggle、count +1、number 自定义步长、duration 预设时长、任意值设置；同习惯第二次点击在首个写入完成前被忽略；不同习惯可独立写入；operation ID 每次接受的用户动作唯一；成功刷新 read providers；失败恢复按钮并保留旧值。
 
-- [ ] **Step 2：运行控制器测试并确认 RED**
+- [x] **Step 2：运行控制器测试并确认 RED**
 
 Run:
 
@@ -164,7 +168,7 @@ Run:
 
 Expected: 因 controller 不存在而失败。
 
-- [ ] **Step 3：实现动作映射**
+- [x] **Step 3：实现动作映射**
 
 ```dart
 TodayRecordAction actionFor(TodayHabitItem item) => switch (item.habit.recordType) {
@@ -178,7 +182,7 @@ TodayRecordAction actionFor(TodayHabitItem item) => switch (item.habit.recordTyp
 
 controller 从 `DeviceTimeContextSource.current()` 获取 IANA ID/offset，以 `WriteSource.app` 调用 `recordToday`。使用 `Set<String> _pendingHabitIds` 保证同习惯串行；`finally` 必须移除 pending。成功 invalidate `todayItemsProvider`、`habitByIdProvider(id)` 和相关 history provider。
 
-- [ ] **Step 4：运行控制器测试并确认 GREEN**
+- [x] **Step 4：运行控制器测试并确认 GREEN**
 
 Run:
 
@@ -190,6 +194,8 @@ Expected: 四种动作、并发、失败恢复和 provider 刷新全部通过。
 
 ### Task 3：替换今天占位页
 
+**状态：已完成。** 2026-08-02 按 TDD 交付加载、空、部分/全部完成、读写失败、四种主动作和无障碍响应式页面；系统化调试修复了旧路由测试误入生产数据库导致的超时，复审又补齐了不同习惯并发时的错误隔离。页面目标测试 11/11、全仓回归 565/565、静态分析 0 问题，规格与代码质量复审通过。
+
 **Files:**
 - Modify: `lib/features/today/presentation/today_page.dart`
 - Create: `lib/features/today/presentation/widgets/today_habit_card.dart`
@@ -198,11 +204,11 @@ Expected: 四种动作、并发、失败恢复和 provider 刷新全部通过。
 - Modify: `test/app/app_shell_test.dart`
 - Create: `test/features/today/presentation/today_page_test.dart`
 
-- [ ] **Step 1：写今天页状态失败测试**
+- [x] **Step 1：写今天页状态失败测试**
 
 覆盖 loading、空、数据、部分完成、全部完成、读取失败/重试；四种主动作；周目标文字；快速双击只写一次；“创建第一个习惯”和“全部习惯”入口；大字体 2.0、窄屏和深色主题；不出现“功能将在后续里程碑中实现”。
 
-- [ ] **Step 2：运行 widget test 并确认 RED**
+- [x] **Step 2：运行 widget test 并确认 RED**
 
 Run:
 
@@ -212,13 +218,13 @@ Run:
 
 Expected: 因今天页仍使用 M1 `FoundationPlaceholderPage` 而失败。
 
-- [ ] **Step 3：实现页面状态**
+- [x] **Step 3：实现页面状态**
 
 `TodayPage` 使用 `AsyncValue.when` 完整渲染：加载用带语义标签的进度；空状态提供 `/habits/new`；错误只显示 `AppFailure.userMessage` 和重试；数据使用 `CustomScrollView`，每张卡展示名称、当前值/目标、完成文本和周进度。状态不能只依赖颜色。
 
 四种主按钮标签固定为：完成型“完成/撤销”，计次型“+1”，数值型“+{格式化步长} {单位}”，时长型“+{格式化时长}”。按钮 pending 时禁用并保留当前显示值，不做乐观写入，避免失败回滚闪烁。
 
-- [ ] **Step 4：运行今天页测试并确认 GREEN**
+- [x] **Step 4：运行今天页测试并确认 GREEN**
 
 Run:
 
@@ -229,6 +235,8 @@ Run:
 Expected: 所有页面状态、动作和可访问性用例通过。
 
 ### Task 4：交付历史记录编辑
+
+**状态：已完成。** 2026-08-02 按 TDD 交付单日读取、历史值设置/归零/删除、严格日期路由和详情日期入口；归档习惯历史可编辑，未来日期仍由事务层拒绝，非执行日记录保持未完成。`gstack-review` 发现并修复了页面复用时跨日期残留输入的问题。历史记录目标测试 19/19、全仓回归 589/589、静态分析 0 问题，格式差异检查通过。
 
 **Files:**
 - Modify: `lib/features/habits/domain/record_repository.dart`
@@ -243,11 +251,11 @@ Expected: 所有页面状态、动作和可访问性用例通过。
 - Create: `test/features/records/application/historical_record_controller_test.dart`
 - Create: `test/features/records/presentation/historical_record_page_test.dart`
 
-- [ ] **Step 1：写 Repository、controller 和页面失败测试**
+- [x] **Step 1：写 Repository、controller 和页面失败测试**
 
 覆盖无记录、有记录、设置 0、任意非负值、删除、未来日期拒绝、归档习惯历史仍可编辑、非执行日可保存但不计完成、保存后今天/历史投影刷新、失败保留输入、删除二次确认。
 
-- [ ] **Step 2：运行目标测试并确认 RED**
+- [x] **Step 2：运行目标测试并确认 RED**
 
 Run:
 
@@ -257,7 +265,7 @@ Run:
 
 Expected: 因单日读取和历史页面不存在而失败。
 
-- [ ] **Step 3：增加单日读取契约**
+- [x] **Step 3：增加单日读取契约**
 
 ```dart
 abstract interface class RecordRepository {
@@ -271,11 +279,11 @@ abstract interface class RecordRepository {
 
 Drift 使用复合主键等值查询，0 行返回 null，多行由数据库主键保证不可能；损坏行转 storage failure。
 
-- [ ] **Step 4：实现 controller 和页面**
+- [x] **Step 4：实现 controller 和页面**
 
 路由 `/habits/:habitId/history/:businessDate`，严格解析 `YYYY-MM-DD`，非法 path 显示 not-found 页面。详情页通过日期选择器进入。页面展示日期、类型、单位、原值；保存构造 `HistoricalSetValue`，删除构造 `HistoricalDelete`。不显示“补录”标签。将 `recordHistorical` 的归档限制改为只禁止未来日期，不禁止编辑已有归档习惯历史；今天快捷动作仍只允许 active habit。先修改既有事务测试，再验证归档历史编辑和删除保持原子。
 
-- [ ] **Step 5：运行历史记录测试并确认 GREEN**
+- [x] **Step 5：运行历史记录测试并确认 GREEN**
 
 Run:
 
@@ -287,16 +295,18 @@ Expected: 单日读取、编辑、删除、边界和错误恢复全部通过。
 
 ### Task 5：建立真实数据库用户闭环回归
 
+**状态：已完成。** 2026-08-02 新增真实 SQLite 文件数据库闭环：四类习惯创建、今天写入、UUID 重放幂等、历史修改、设置保存、关闭重开、今天/历史投影和永久删除级联均通过；质量门禁显式执行 `test/integration/`。集成测试 1/1、全仓回归 590/590、静态分析 0 问题，M3 已交付目录占位扫描为 0。
+
 **Files:**
 - Create: `test/integration/m3_habit_recording_flow_test.dart`
 - Modify: `test/app/app_shell_test.dart`
 - Modify: `tool/quality_gate.sh`（仅增加已存在测试目录的显式覆盖，不引入第二套门禁）
 
-- [ ] **Step 1：写文件数据库集成测试**
+- [x] **Step 1：写文件数据库集成测试**
 
 测试使用临时文件数据库而非 fake：完成引导→创建四种习惯→今天写入→历史修改→关闭数据库→重新打开→断言 habit、schedule、record、设置和投影一致；重复 operation ID 不二次累计；删除习惯级联清除记录。
 
-- [ ] **Step 2：运行集成测试并确认通过**
+- [x] **Step 2：运行集成测试并确认通过**
 
 Run:
 
@@ -306,7 +316,7 @@ Run:
 
 Expected: 完整用户数据流通过，数据库关闭重开后值保持。
 
-- [ ] **Step 3：运行全仓测试并检查占位边界**
+- [x] **Step 3：运行全仓测试并检查占位边界**
 
 Run:
 
@@ -325,7 +335,7 @@ Expected: 全仓测试通过；rg 在 M3 已交付 feature 中无匹配。Calend
 - Modify: `docs/IMPLEMENTATION_PLAN.md`
 - Modify: `docs/TOOLCHAIN.md`
 
-- [ ] **Step 1：运行 M3 完整质量门禁**
+- [x] **Step 1：运行 M3 完整质量门禁**
 
 Run:
 
@@ -335,15 +345,23 @@ bash tool/quality_gate.sh
 
 Expected: format、analyze、全仓 test、Debug APK、Release Manifest、schema v1→v2、contract 和集成测试全部退出 0。
 
-- [ ] **Step 2：安装到 Android 模拟器执行验收脚本**
+- [x] **Step 2：安装到 Android 模拟器执行验收脚本**
 
 验收顺序：清数据→引导→创建四种习惯→今天主动作→快速双击→强停重开→历史改值→归零→删除记录→暂停/恢复→归档/恢复→永久删除→主题和换日设置→大字体检查。保存关键页面截图、APK SHA-256、AVD/API 和执行日期。
 
-- [ ] **Step 3：按证据刷新 61 FR/19 页面台账**
+- [x] **Step 3：按证据刷新 61 FR/19 页面台账**
 
 将 FR-HABIT-001～006、FR-RECORD-001～005、FR-TODAY-001～003/005 和习惯空状态更新为完成或设备验证状态；P-002～P-007、P-014、P-018 按证据更新。FR-TODAY-004、纪念日空状态入口继续标记 M6 未完成；M3 总体说明必须保留该跨阶段边界。
 
-- [ ] **Step 4：经用户明确确认后提交**
+**状态：已完成。** 2026-08-02 最终门禁通过：格式 128/128、静态分析 0 问题、
+契约 10/10、迁移 11/11、真实文件数据库集成 1/1、全仓测试 592/592、Debug APK
+和 Release Manifest。`DailyGram_API_36`（Android 16/API 36、ARM64、1080×2400、
+420 dpi）已覆盖 M3B 管理路径以及 M3C 四类主动作、详情入口、历史改值/归零/删除、
+覆盖安装、强停冷启动和虚拟机内部并发双击。设备走查发现并修复卡片无详情入口及快速写入后
+重复点击累计两个缺口；最终 APK SHA-256 为
+`99174b4e2e2ee171cad0ed145c52d25a32c58c51c24ea91b7edc934fb979a55a`。
+
+- [x] **Step 4：经用户明确确认后提交**
 
 ```bash
 git add README.md docs lib test tool

@@ -797,6 +797,12 @@ final class _MemoryRecordRepository implements RecordRepository {
   final Set<String> _operationIds = {};
 
   @override
+  Future<HabitRecord?> getByDate({
+    required String habitId,
+    required BusinessDate businessDate,
+  }) async => _records[(habitId, businessDate)];
+
+  @override
   Future<void> delete(DeleteRecordCommand command) async {
     _records.remove((command.habitId, command.businessDate));
   }

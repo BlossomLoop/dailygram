@@ -2,6 +2,11 @@ import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
 
 abstract interface class RecordRepository {
+  Future<HabitRecord?> getByDate({
+    required String habitId,
+    required BusinessDate businessDate,
+  });
+
   Future<RecordWriteResult> setValue(SetRecordValueCommand command);
 
   Future<RecordWriteResult> incrementValue(IncrementRecordValueCommand command);

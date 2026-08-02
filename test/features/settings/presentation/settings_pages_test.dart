@@ -278,7 +278,10 @@ Future<void> _pumpAppWithRepository(
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [appSettingsRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        todayItemsProvider.overrideWith((ref) async => const []),
+        appSettingsRepositoryProvider.overrideWithValue(repository),
+      ],
       child: DailyGramApp(router: router),
     ),
   );

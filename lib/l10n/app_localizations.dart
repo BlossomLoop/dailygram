@@ -130,6 +130,108 @@ abstract class AppLocalizations {
   /// **'功能将在后续里程碑中实现'**
   String get foundationPlaceholder;
 
+  /// No description provided for @todayLoadingLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取今天的习惯'**
+  String get todayLoadingLabel;
+
+  /// No description provided for @todayEmptyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'从第一个习惯开始'**
+  String get todayEmptyTitle;
+
+  /// No description provided for @todayEmptyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建一个想坚持的习惯，今天就能开始记录。'**
+  String get todayEmptyBody;
+
+  /// No description provided for @todayCreateFirstHabit.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建第一个习惯'**
+  String get todayCreateFirstHabit;
+
+  /// No description provided for @todayCompletedSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{completed}/{total} 已完成'**
+  String todayCompletedSummary(int completed, int total);
+
+  /// No description provided for @todayAllComplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天全部完成'**
+  String get todayAllComplete;
+
+  /// No description provided for @todayKeepGoing.
+  ///
+  /// In zh, this message translates to:
+  /// **'按自己的节奏继续'**
+  String get todayKeepGoing;
+
+  /// No description provided for @todayCompleteStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get todayCompleteStatus;
+
+  /// No description provided for @todayIncompleteStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'待完成'**
+  String get todayIncompleteStatus;
+
+  /// No description provided for @todayWeeklyProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'本周 {completed}/{target} 天'**
+  String todayWeeklyProgress(int completed, int target);
+
+  /// No description provided for @todayValueProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'{current} / {target} {unit}'**
+  String todayValueProgress(String current, String target, String unit);
+
+  /// No description provided for @todayBooleanCompleteAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成'**
+  String get todayBooleanCompleteAction;
+
+  /// No description provided for @todayBooleanUndoAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销'**
+  String get todayBooleanUndoAction;
+
+  /// No description provided for @todayCountAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'+1'**
+  String get todayCountAction;
+
+  /// No description provided for @todayIncrementAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'+{amount} {unit}'**
+  String todayIncrementAction(String amount, String unit);
+
+  /// No description provided for @todaySavingAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存…'**
+  String get todaySavingAction;
+
+  /// No description provided for @todayUnknownReadFailure.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取今天的数据，请重试'**
+  String get todayUnknownReadFailure;
+
   /// 设置首页和外观设置页的标题
   ///
   /// In zh, this message translates to:
@@ -813,6 +915,96 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'返回全部习惯'**
   String get backToHabitsAction;
+
+  /// No description provided for @historicalRecordTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑历史记录'**
+  String get historicalRecordTitle;
+
+  /// No description provided for @historicalRecordLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取历史记录'**
+  String get historicalRecordLoading;
+
+  /// No description provided for @historicalRecordDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'日期'**
+  String get historicalRecordDate;
+
+  /// No description provided for @historicalRecordValueLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'记录值'**
+  String get historicalRecordValueLabel;
+
+  /// No description provided for @historicalRecordOriginalValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'原值：{value} {unit}'**
+  String historicalRecordOriginalValue(String value, String unit);
+
+  /// No description provided for @historicalRecordInvalidValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入大于或等于 0 的有效数值'**
+  String get historicalRecordInvalidValue;
+
+  /// No description provided for @historicalRecordSaving.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在保存…'**
+  String get historicalRecordSaving;
+
+  /// No description provided for @historicalRecordWriteFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法保存这一天的记录，请重试'**
+  String get historicalRecordWriteFailed;
+
+  /// No description provided for @historicalRecordDeleteAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除记录'**
+  String get historicalRecordDeleteAction;
+
+  /// No description provided for @historicalRecordDeleteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除这一天的记录？'**
+  String get historicalRecordDeleteTitle;
+
+  /// No description provided for @historicalRecordDeleteMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后，这一天将恢复为未记录状态。'**
+  String get historicalRecordDeleteMessage;
+
+  /// No description provided for @historicalRecordDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get historicalRecordDeleteConfirm;
+
+  /// No description provided for @historicalRecordReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取这一天的记录，请重试'**
+  String get historicalRecordReadFailed;
+
+  /// No description provided for @historicalRecordInvalidDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'日期无效'**
+  String get historicalRecordInvalidDate;
+
+  /// No description provided for @habitNotStartedYet.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个习惯尚未生效，暂时没有可编辑的日期'**
+  String get habitNotStartedYet;
 }
 
 class _AppLocalizationsDelegate

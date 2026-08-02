@@ -58,6 +58,7 @@ check_offline_manifest "${MAIN_MANIFEST}"
 "${FLUTTER_BIN}" analyze --no-pub
 "${FLUTTER_BIN}" test --no-pub "test/contract/"
 "${FLUTTER_BIN}" test --no-pub "test/core/database/migration_test.dart"
+"${FLUTTER_BIN}" test --no-pub "test/integration/"
 "${FLUTTER_BIN}" test --no-pub
 "${FLUTTER_BIN}" build apk --debug --no-pub
 (

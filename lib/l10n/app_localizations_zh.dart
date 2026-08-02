@@ -27,6 +27,65 @@ class AppLocalizationsZh extends AppLocalizations {
   String get foundationPlaceholder => '功能将在后续里程碑中实现';
 
   @override
+  String get todayLoadingLabel => '正在读取今天的习惯';
+
+  @override
+  String get todayEmptyTitle => '从第一个习惯开始';
+
+  @override
+  String get todayEmptyBody => '创建一个想坚持的习惯，今天就能开始记录。';
+
+  @override
+  String get todayCreateFirstHabit => '创建第一个习惯';
+
+  @override
+  String todayCompletedSummary(int completed, int total) {
+    return '$completed/$total 已完成';
+  }
+
+  @override
+  String get todayAllComplete => '今天全部完成';
+
+  @override
+  String get todayKeepGoing => '按自己的节奏继续';
+
+  @override
+  String get todayCompleteStatus => '已完成';
+
+  @override
+  String get todayIncompleteStatus => '待完成';
+
+  @override
+  String todayWeeklyProgress(int completed, int target) {
+    return '本周 $completed/$target 天';
+  }
+
+  @override
+  String todayValueProgress(String current, String target, String unit) {
+    return '$current / $target $unit';
+  }
+
+  @override
+  String get todayBooleanCompleteAction => '完成';
+
+  @override
+  String get todayBooleanUndoAction => '撤销';
+
+  @override
+  String get todayCountAction => '+1';
+
+  @override
+  String todayIncrementAction(String amount, String unit) {
+    return '+$amount $unit';
+  }
+
+  @override
+  String get todaySavingAction => '正在保存…';
+
+  @override
+  String get todayUnknownReadFailure => '暂时无法读取今天的数据，请重试';
+
+  @override
   String get appearanceSettingsTitle => '外观与语言';
 
   @override
@@ -377,4 +436,51 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get backToHabitsAction => '返回全部习惯';
+
+  @override
+  String get historicalRecordTitle => '编辑历史记录';
+
+  @override
+  String get historicalRecordLoading => '正在读取历史记录';
+
+  @override
+  String get historicalRecordDate => '日期';
+
+  @override
+  String get historicalRecordValueLabel => '记录值';
+
+  @override
+  String historicalRecordOriginalValue(String value, String unit) {
+    return '原值：$value $unit';
+  }
+
+  @override
+  String get historicalRecordInvalidValue => '请输入大于或等于 0 的有效数值';
+
+  @override
+  String get historicalRecordSaving => '正在保存…';
+
+  @override
+  String get historicalRecordWriteFailed => '无法保存这一天的记录，请重试';
+
+  @override
+  String get historicalRecordDeleteAction => '删除记录';
+
+  @override
+  String get historicalRecordDeleteTitle => '删除这一天的记录？';
+
+  @override
+  String get historicalRecordDeleteMessage => '删除后，这一天将恢复为未记录状态。';
+
+  @override
+  String get historicalRecordDeleteConfirm => '删除';
+
+  @override
+  String get historicalRecordReadFailed => '暂时无法读取这一天的记录，请重试';
+
+  @override
+  String get historicalRecordInvalidDate => '日期无效';
+
+  @override
+  String get habitNotStartedYet => '这个习惯尚未生效，暂时没有可编辑的日期';
 }

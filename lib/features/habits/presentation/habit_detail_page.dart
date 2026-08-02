@@ -1,4 +1,5 @@
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
@@ -92,6 +93,12 @@ class _HabitDetailPageState extends ConsumerState<HabitDetailPage> {
             value: _status(l10n, habit.status),
           ),
           const SizedBox(height: 20),
+          FilledButton.tonalIcon(
+            onPressed: _writing ? null : () => _chooseHistoricalDate(habit),
+            icon: const Icon(Icons.calendar_month_outlined),
+            label: Text(l10n.historicalRecordTitle),
+          ),
+          const SizedBox(height: 12),
           FilledButton.tonalIcon(
             onPressed: _writing
                 ? null
@@ -202,6 +209,46 @@ class _HabitDetailPageState extends ConsumerState<HabitDetailPage> {
     );
     if (confirmed != true || !mounted) return;
     await _run(operation);
+  }
+
+  Future<void> _chooseHistoricalDate(Habit habit) async {
+    if (_writing) return;
+    setState(() => _writing = true);
+    try {
+      final today = await ref.read(currentBusinessDateProvider.future);
+      if (!mounted) return;
+      if (habit.startsOn > today) {
+        _showMessage(AppLocalizations.of(context).habitNotStartedYet);
+        return;
+      }
+      setState(() => _writing = false);
+      final selected = await showDatePicker(
+        context: context,
+        initialDate: DateTime(today.year, today.month, today.day),
+        firstDate: DateTime(
+          habit.startsOn.year,
+          habit.startsOn.month,
+          habit.startsOn.day,
+        ),
+        lastDate: DateTime(today.year, today.month, today.day),
+      );
+      if (selected != null && mounted) {
+        final date = BusinessDate(selected.year, selected.month, selected.day);
+        await context.push('/habits/${habit.id}/history/$date');
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage(AppLocalizations.of(context).habitOperationFailed);
+      }
+    } finally {
+      if (mounted && _writing) setState(() => _writing = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _deletePermanently(String habitId) async {

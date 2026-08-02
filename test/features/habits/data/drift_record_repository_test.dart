@@ -88,6 +88,37 @@ void main() {
     );
   });
 
+  test('getByDate returns null or the exact primary-key record', () async {
+    final date = BusinessDate.parse('2026-07-31');
+
+    expect(
+      await repository.getByDate(habitId: 'habit-1', businessDate: date),
+      isNull,
+    );
+
+    final written = await repository.setValue(
+      SetRecordValueCommand(
+        context: _context(writtenAtUtc: DateTime.utc(2026, 7, 31, 1)),
+        valueMilli: 4321,
+      ),
+    );
+
+    expect(
+      await repository.getByDate(habitId: 'habit-1', businessDate: date),
+      written.record,
+    );
+  });
+
+  test('getByDate rejects a blank habit id', () async {
+    await expectLater(
+      repository.getByDate(
+        habitId: '   ',
+        businessDate: BusinessDate.parse('2026-07-31'),
+      ),
+      throwsA(isA<TransactionValidationFailure>()),
+    );
+  });
+
   test('non-required dates persist values but never complete', () async {
     final values = [12000, 3000, 0];
     for (var index = 0; index < values.length; index++) {

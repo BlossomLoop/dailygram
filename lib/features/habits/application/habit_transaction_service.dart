@@ -485,10 +485,6 @@ final class HabitTransactionService {
       if (habit == null) {
         throw TransactionFailure.notFound(cause: request.habitId);
       }
-      if (habit.status == HabitStatus.archived) {
-        throw TransactionFailure.conflict(cause: habit.status);
-      }
-
       if (request.action case HistoricalDelete()) {
         await _recordRepository.delete(
           DeleteRecordCommand(

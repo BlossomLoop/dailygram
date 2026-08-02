@@ -20,6 +20,19 @@ final class DriftRecordRepository implements RecordRepository {
   final FutureOr<void> Function()? _afterSetValueUpsert;
 
   @override
+  Future<domain.HabitRecord?> getByDate({
+    required String habitId,
+    required BusinessDate businessDate,
+  }) {
+    return _guard(() {
+      if (habitId.trim().isEmpty) {
+        throw TransactionFailure.validation(cause: habitId);
+      }
+      return _getByKey(habitId, businessDate);
+    });
+  }
+
+  @override
   Future<RecordWriteResult> setValue(SetRecordValueCommand command) {
     return _guard(() async {
       _validateContext(command.context);

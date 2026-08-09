@@ -1,0 +1,1856 @@
+{
+  "_meta": {
+    "description": "This file contains a serialized version of schema entities for drift.",
+    "version": "1.3.0"
+  },
+  "options": {
+    "store_date_time_values_as_text": false
+  },
+  "entities": [
+    {
+      "id": 0,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "habits",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "name",
+            "getter_name": "name",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "record_type",
+            "getter_name": "recordType",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "unit",
+            "getter_name": "unit",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "target_value_milli",
+            "getter_name": "targetValueMilli",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "widget_step_milli",
+            "getter_name": "widgetStepMilli",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "color_token",
+            "getter_name": "colorToken",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "sort_order",
+            "getter_name": "sortOrder",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "status",
+            "getter_name": "status",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "starts_on",
+            "getter_name": "startsOn",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at_utc",
+            "getter_name": "createdAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "updated_at_utc",
+            "getter_name": "updatedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(trim(id)) > 0)",
+          "CHECK (length(trim(name)) BETWEEN 1 AND 60)",
+          "CHECK (record_type IN ('boolean', 'count', 'number', 'duration'))",
+          "CHECK (length(trim(unit)) > 0)",
+          "CHECK ((record_type = 'boolean' AND target_value_milli = 1000) OR (record_type <> 'boolean' AND target_value_milli > 0))",
+          "CHECK (widget_step_milli > 0)",
+          "CHECK (length(trim(color_token)) > 0)",
+          "CHECK (sort_order >= 0)",
+          "CHECK (status IN ('active', 'paused', 'archived'))",
+          "CHECK (length(starts_on) = 10 AND starts_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(starts_on, '+0 days') IS NOT NULL AND date(starts_on, '+0 days') = starts_on AND CAST(substr(starts_on, 1, 4) AS INTEGER) BETWEEN 1 AND 9999)",
+          "CHECK (created_at_utc >= 0)",
+          "CHECK (updated_at_utc >= created_at_utc)"
+        ],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 1,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "habit_schedule_versions",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "habit_id",
+            "getter_name": "habitId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES habits (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES habits (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "habits",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "kind",
+            "getter_name": "kind",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "weekdays_mask",
+            "getter_name": "weekdaysMask",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "weekly_target_days",
+            "getter_name": "weeklyTargetDays",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "daily_target_value_milli",
+            "getter_name": "dailyTargetValueMilli",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "effective_from",
+            "getter_name": "effectiveFrom",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "effective_until",
+            "getter_name": "effectiveUntil",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at_utc",
+            "getter_name": "createdAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(trim(id)) > 0)",
+          "CHECK (kind IN ('weekdays', 'weekly_quota'))",
+          "CHECK ((kind = 'weekdays' AND weekdays_mask BETWEEN 1 AND 127 AND weekly_target_days = ((weekdays_mask >> 0) & 1) + ((weekdays_mask >> 1) & 1) + ((weekdays_mask >> 2) & 1) + ((weekdays_mask >> 3) & 1) + ((weekdays_mask >> 4) & 1) + ((weekdays_mask >> 5) & 1) + ((weekdays_mask >> 6) & 1)) OR (kind = 'weekly_quota' AND weekdays_mask = 0 AND weekly_target_days BETWEEN 1 AND 7))",
+          "CHECK (daily_target_value_milli > 0)",
+          "CHECK (length(effective_from) = 10 AND effective_from GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(effective_from, '+0 days') IS NOT NULL AND date(effective_from, '+0 days') = effective_from AND CAST(substr(effective_from, 1, 4) AS INTEGER) BETWEEN 1 AND 9999)",
+          "CHECK (effective_until IS NULL OR (length(effective_until) = 10 AND effective_until GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(effective_until, '+0 days') IS NOT NULL AND date(effective_until, '+0 days') = effective_until AND CAST(substr(effective_until, 1, 4) AS INTEGER) BETWEEN 1 AND 9999 AND effective_until > effective_from))",
+          "CHECK (kind <> 'weekly_quota' OR (strftime('%w', effective_from) IS NOT NULL AND strftime('%w', effective_from) = '1'))",
+          "CHECK (created_at_utc >= 0)"
+        ],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "habit_records",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "habit_id",
+            "getter_name": "habitId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES habits (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES habits (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "habits",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "business_date",
+            "getter_name": "businessDate",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "value_milli",
+            "getter_name": "valueMilli",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "is_complete",
+            "getter_name": "isComplete",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"is_complete\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"is_complete\" IN (0, 1))"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "timezone_id",
+            "getter_name": "timezoneId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "utc_offset_minutes",
+            "getter_name": "utcOffsetMinutes",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at_utc",
+            "getter_name": "createdAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "updated_at_utc",
+            "getter_name": "updatedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "write_source",
+            "getter_name": "writeSource",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(business_date) = 10 AND business_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(business_date, '+0 days') IS NOT NULL AND date(business_date, '+0 days') = business_date AND CAST(substr(business_date, 1, 4) AS INTEGER) BETWEEN 1 AND 9999)",
+          "CHECK (value_milli >= 0)",
+          "CHECK (is_complete IN (0, 1))",
+          "CHECK (length(trim(timezone_id)) > 0)",
+          "CHECK (utc_offset_minutes BETWEEN -840 AND 840)",
+          "CHECK (created_at_utc >= 0)",
+          "CHECK (updated_at_utc >= created_at_utc)",
+          "CHECK (write_source IN ('app', 'widget', 'import'))"
+        ],
+        "explicit_pk": [
+          "habit_id",
+          "business_date"
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "habit_record_operations",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "operation_id",
+            "getter_name": "operationId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "habit_id",
+            "getter_name": "habitId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES habits (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES habits (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "habits",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "business_date",
+            "getter_name": "businessDate",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "operation_type",
+            "getter_name": "operationType",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "operand_milli",
+            "getter_name": "operandMilli",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "applied_at_utc",
+            "getter_name": "appliedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "write_source",
+            "getter_name": "writeSource",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(trim(operation_id)) > 0)",
+          "CHECK (length(business_date) = 10 AND business_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(business_date, '+0 days') IS NOT NULL AND date(business_date, '+0 days') = business_date AND CAST(substr(business_date, 1, 4) AS INTEGER) BETWEEN 1 AND 9999)",
+          "CHECK (operation_type IN ('toggle', 'increment'))",
+          "CHECK ((operation_type = 'toggle' AND operand_milli = 1000) OR (operation_type = 'increment' AND operand_milli > 0))",
+          "CHECK (applied_at_utc >= 0)",
+          "CHECK (write_source IN ('app', 'widget'))"
+        ],
+        "explicit_pk": [
+          "operation_id"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "habit_pauses",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "habit_id",
+            "getter_name": "habitId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES habits (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES habits (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "habits",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "starts_on",
+            "getter_name": "startsOn",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "ends_on",
+            "getter_name": "endsOn",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at_utc",
+            "getter_name": "createdAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(trim(id)) > 0)",
+          "CHECK (length(starts_on) = 10 AND starts_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(starts_on, '+0 days') IS NOT NULL AND date(starts_on, '+0 days') = starts_on AND CAST(substr(starts_on, 1, 4) AS INTEGER) BETWEEN 1 AND 9999)",
+          "CHECK (ends_on IS NULL OR (length(ends_on) = 10 AND ends_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(ends_on, '+0 days') IS NOT NULL AND date(ends_on, '+0 days') = ends_on AND CAST(substr(ends_on, 1, 4) AS INTEGER) BETWEEN 1 AND 9999 AND ends_on >= starts_on))",
+          "CHECK (created_at_utc >= 0)"
+        ],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "app_settings",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "key",
+            "getter_name": "key",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "value_json",
+            "getter_name": "valueJson",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "updated_at_utc",
+            "getter_name": "updatedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (\"key\" IN ('theme_mode', 'language', 'rollover_minute', 'notification_privacy', 'follow_up_default', 'reminder_precision_mode', 'onboarding_complete'))",
+          "CHECK (COALESCE(CASE WHEN json_valid(value_json) = 0 THEN 0 WHEN \"key\" = 'theme_mode' THEN (json_type(value_json) = 'text' AND json_extract(value_json, '$') IN ('system', 'light', 'dark')) WHEN \"key\" = 'language' THEN (json_type(value_json) = 'text' AND json_extract(value_json, '$') = 'zh') WHEN \"key\" = 'rollover_minute' THEN (json_type(value_json) = 'integer' AND json_extract(value_json, '$') BETWEEN 0 AND 1439) WHEN \"key\" = 'notification_privacy' THEN (json_type(value_json) IN ('true', 'false')) WHEN \"key\" = 'onboarding_complete' THEN (json_type(value_json) IN ('true', 'false')) WHEN \"key\" = 'follow_up_default' THEN (json_type(value_json) = 'object' AND json_type(value_json, '$.enabled') IN ('true', 'false') AND json_type(value_json, '$.interval_minutes') = 'integer' AND json_extract(value_json, '$.interval_minutes') IN (10, 30, 60, 120) AND json_type(value_json, '$.count') = 'integer' AND json_extract(value_json, '$.count') BETWEEN 0 AND 3 AND json_remove(value_json, '$.enabled', '$.interval_minutes', '$.count') = '{}') WHEN \"key\" = 'reminder_precision_mode' THEN (json_type(value_json) = 'text' AND json_extract(value_json, '$') IN ('ordinary', 'exact_preferred')) ELSE 0 END, 0) = 1)",
+          "CHECK (updated_at_utc >= 0)"
+        ],
+        "explicit_pk": [
+          "key"
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "widget_bindings",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "platform_widget_id",
+            "getter_name": "platformWidgetId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "kind",
+            "getter_name": "kind",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "habit_id",
+            "getter_name": "habitId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES habits (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES habits (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "habits",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "size_class",
+            "getter_name": "sizeClass",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "updated_at_utc",
+            "getter_name": "updatedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": true,
+        "constraints": [
+          "CHECK (platform_widget_id BETWEEN 1 AND 2147483647)",
+          "CHECK (kind IN ('today_list', 'single_habit'))",
+          "CHECK ((kind = 'today_list' AND habit_id IS NULL) OR (kind = 'single_habit' AND habit_id IS NOT NULL))",
+          "CHECK (length(trim(size_class)) > 0)",
+          "CHECK (updated_at_utc >= 0)"
+        ],
+        "explicit_pk": [
+          "platform_widget_id"
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "schema_metadata",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "singleton_id",
+            "getter_name": "singletonId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "schema_version",
+            "getter_name": "schemaVersion",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "minimum_reader_version",
+            "getter_name": "minimumReaderVersion",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "migrated_at_utc",
+            "getter_name": "migratedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (singleton_id = 1)",
+          "CHECK (schema_version = 3)",
+          "CHECK (minimum_reader_version = 3)",
+          "CHECK (migrated_at_utc >= 0)"
+        ],
+        "explicit_pk": [
+          "singleton_id"
+        ]
+      }
+    },
+    {
+      "id": 8,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "habit_reminder_configs",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "habit_id",
+            "getter_name": "habitId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES habits (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES habits (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "habits",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "enabled",
+            "getter_name": "enabled",
+            "moor_type": "bool",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "CHECK (\"enabled\" IN (0, 1))",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "CHECK (\"enabled\" IN (0, 1))"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "follow_up_count",
+            "getter_name": "followUpCount",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('2')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "follow_up_interval_minutes",
+            "getter_name": "followUpIntervalMinutes",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": "const CustomExpression('30')",
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at_utc",
+            "getter_name": "createdAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "updated_at_utc",
+            "getter_name": "updatedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (enabled IN (0, 1))",
+          "CHECK (follow_up_count BETWEEN 0 AND 3)",
+          "CHECK (follow_up_interval_minutes IN (10, 30, 60, 120))",
+          "CHECK (created_at_utc >= 0)",
+          "CHECK (updated_at_utc >= created_at_utc)"
+        ],
+        "explicit_pk": [
+          "habit_id"
+        ]
+      }
+    },
+    {
+      "id": 9,
+      "references": [
+        0
+      ],
+      "type": "table",
+      "data": {
+        "name": "habit_reminder_times",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "habit_id",
+            "getter_name": "habitId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "defaultConstraints": "REFERENCES habits (id) ON DELETE CASCADE",
+            "dialectAwareDefaultConstraints": {
+              "sqlite": "REFERENCES habits (id) ON DELETE CASCADE"
+            },
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": [
+              {
+                "foreign_key": {
+                  "to": {
+                    "table": "habits",
+                    "column": "id"
+                  },
+                  "initially_deferred": false,
+                  "on_update": null,
+                  "on_delete": "cascade"
+                }
+              }
+            ]
+          },
+          {
+            "name": "minute_of_day",
+            "getter_name": "minuteOfDay",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at_utc",
+            "getter_name": "createdAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "updated_at_utc",
+            "getter_name": "updatedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(trim(id)) > 0)",
+          "CHECK (minute_of_day BETWEEN 0 AND 1439)",
+          "CHECK (created_at_utc >= 0)",
+          "CHECK (updated_at_utc >= created_at_utc)"
+        ],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "scheduled_notifications",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "id",
+            "getter_name": "id",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "owner_type",
+            "getter_name": "ownerType",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "owner_id",
+            "getter_name": "ownerId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "source_time_id",
+            "getter_name": "sourceTimeId",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "business_date",
+            "getter_name": "businessDate",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "fire_at_utc",
+            "getter_name": "fireAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "expires_at_utc",
+            "getter_name": "expiresAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "kind",
+            "getter_name": "kind",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "sequence",
+            "getter_name": "sequence",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "status",
+            "getter_name": "status",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "schedule_revision",
+            "getter_name": "scheduleRevision",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "terminal_reason",
+            "getter_name": "terminalReason",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "scheduled_mode",
+            "getter_name": "scheduledMode",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "payload_version",
+            "getter_name": "payloadVersion",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "payload",
+            "getter_name": "payload",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "updated_at_utc",
+            "getter_name": "updatedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(trim(id)) > 0)",
+          "CHECK (owner_type IN ('habit', 'anniversary'))",
+          "CHECK (length(trim(owner_id)) > 0)",
+          "CHECK (source_time_id IS NULL OR length(trim(source_time_id)) > 0)",
+          "CHECK (length(business_date) = 10 AND business_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(business_date, '+0 days') IS NOT NULL AND date(business_date, '+0 days') = business_date AND CAST(substr(business_date, 1, 4) AS INTEGER) BETWEEN 1 AND 9999)",
+          "CHECK (fire_at_utc >= 0)",
+          "CHECK (expires_at_utc > fire_at_utc)",
+          "CHECK (kind IN ('primary', 'follow_up', 'anniversary'))",
+          "CHECK ((kind IN ('primary', 'anniversary') AND sequence = 0) OR (kind = 'follow_up' AND sequence BETWEEN 1 AND 3))",
+          "CHECK (status IN ('planned', 'scheduled', 'cancel_pending', 'cancelled', 'fired', 'suppressed'))",
+          "CHECK (schedule_revision > 0)",
+          "CHECK (terminal_reason IS NULL OR terminal_reason IN ('permission_blocked', 'channel_blocked', 'stale', 'superseded', 'past_due', 'payload_invalid'))",
+          "CHECK ((status = 'suppressed' AND terminal_reason IS NOT NULL) OR (status <> 'suppressed' AND terminal_reason IS NULL))",
+          "CHECK (scheduled_mode IS NULL OR scheduled_mode IN ('ordinary', 'exact'))",
+          "CHECK ((status = 'scheduled' AND scheduled_mode IS NOT NULL) OR status <> 'scheduled')",
+          "CHECK (payload_version > 0)",
+          "CHECK (json_valid(payload) = 1 AND json_type(payload) = 'object')",
+          "CHECK (updated_at_utc >= 0)"
+        ],
+        "explicit_pk": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": 11,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "notification_cancellation_debts",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "stable_id",
+            "getter_name": "stableId",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "schedule_revision",
+            "getter_name": "scheduleRevision",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "created_at_utc",
+            "getter_name": "createdAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "updated_at_utc",
+            "getter_name": "updatedAtUtc",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (length(trim(stable_id)) > 0)",
+          "CHECK (schedule_revision > 0)",
+          "CHECK (created_at_utc >= 0)",
+          "CHECK (updated_at_utc >= created_at_utc)"
+        ],
+        "explicit_pk": [
+          "stable_id",
+          "schedule_revision"
+        ]
+      }
+    },
+    {
+      "id": 12,
+      "references": [],
+      "type": "table",
+      "data": {
+        "name": "reminder_runtime_state",
+        "was_declared_in_moor": false,
+        "columns": [
+          {
+            "name": "singleton_id",
+            "getter_name": "singletonId",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "last_reconciled_at_utc",
+            "getter_name": "lastReconciledAtUtc",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "last_result",
+            "getter_name": "lastResult",
+            "moor_type": "string",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "last_error_code",
+            "getter_name": "lastErrorCode",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "last_recovery_event",
+            "getter_name": "lastRecoveryEvent",
+            "moor_type": "string",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "last_recovery_at_utc",
+            "getter_name": "lastRecoveryAtUtc",
+            "moor_type": "int",
+            "nullable": true,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "scheduled_count",
+            "getter_name": "scheduledCount",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "retry_count",
+            "getter_name": "retryCount",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "capacity_waiting_count",
+            "getter_name": "capacityWaitingCount",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "payload_version",
+            "getter_name": "payloadVersion",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "requested_generation",
+            "getter_name": "requestedGeneration",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          },
+          {
+            "name": "completed_generation",
+            "getter_name": "completedGeneration",
+            "moor_type": "int",
+            "nullable": false,
+            "customConstraints": null,
+            "default_dart": null,
+            "default_client_dart": null,
+            "dsl_features": []
+          }
+        ],
+        "is_virtual": false,
+        "without_rowid": false,
+        "constraints": [
+          "CHECK (singleton_id = 1)",
+          "CHECK (last_reconciled_at_utc IS NULL OR last_reconciled_at_utc >= 0)",
+          "CHECK (last_result IN ('idle', 'success', 'partial', 'failure'))",
+          "CHECK (last_error_code IS NULL OR last_error_code IN ('reconcile_retry', 'permission_blocked', 'channel_blocked', 'payload_invalid', 'capacity_waiting'))",
+          "CHECK (last_recovery_event IS NULL OR last_recovery_event IN ('boot', 'time_changed', 'timezone_changed', 'exact_alarm_permission_changed'))",
+          "CHECK ((last_recovery_event IS NULL) = (last_recovery_at_utc IS NULL))",
+          "CHECK (last_recovery_at_utc IS NULL OR last_recovery_at_utc >= 0)",
+          "CHECK (scheduled_count >= 0)",
+          "CHECK (retry_count >= 0)",
+          "CHECK (capacity_waiting_count >= 0)",
+          "CHECK (payload_version > 0)",
+          "CHECK (requested_generation >= 0)",
+          "CHECK (completed_generation BETWEEN 0 AND requested_generation)"
+        ],
+        "explicit_pk": [
+          "singleton_id"
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "references": [
+        1
+      ],
+      "type": "index",
+      "data": {
+        "on": 1,
+        "name": "idx_habit_schedule_versions_habit_effective_from",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "habit_id",
+            "order_by": null
+          },
+          {
+            "column": "effective_from",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 14,
+      "references": [
+        2
+      ],
+      "type": "index",
+      "data": {
+        "on": 2,
+        "name": "idx_habit_records_business_date",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "business_date",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 15,
+      "references": [
+        3
+      ],
+      "type": "index",
+      "data": {
+        "on": 3,
+        "name": "idx_habit_record_operations_habit_date",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "habit_id",
+            "order_by": null
+          },
+          {
+            "column": "business_date",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 16,
+      "references": [
+        4
+      ],
+      "type": "index",
+      "data": {
+        "on": 4,
+        "name": "idx_habit_pauses_habit_starts_on",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "habit_id",
+            "order_by": null
+          },
+          {
+            "column": "starts_on",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 17,
+      "references": [
+        9
+      ],
+      "type": "index",
+      "data": {
+        "on": 9,
+        "name": "idx_habit_reminder_times_habit_minute",
+        "sql": null,
+        "unique": true,
+        "columns": [
+          {
+            "column": "habit_id",
+            "order_by": null
+          },
+          {
+            "column": "minute_of_day",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 18,
+      "references": [
+        10
+      ],
+      "type": "index",
+      "data": {
+        "on": 10,
+        "name": "idx_scheduled_notifications_owner",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "owner_type",
+            "order_by": null
+          },
+          {
+            "column": "owner_id",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 19,
+      "references": [
+        10
+      ],
+      "type": "index",
+      "data": {
+        "on": 10,
+        "name": "idx_scheduled_notifications_status_fire",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "status",
+            "order_by": null
+          },
+          {
+            "column": "fire_at_utc",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "references": [
+        10
+      ],
+      "type": "index",
+      "data": {
+        "on": 10,
+        "name": "idx_scheduled_notifications_source_fire",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "source_time_id",
+            "order_by": null
+          },
+          {
+            "column": "fire_at_utc",
+            "order_by": null
+          }
+        ]
+      }
+    },
+    {
+      "id": 21,
+      "references": [
+        10
+      ],
+      "type": "index",
+      "data": {
+        "on": 10,
+        "name": "idx_scheduled_notifications_due_projection",
+        "sql": null,
+        "unique": false,
+        "columns": [
+          {
+            "column": "owner_id",
+            "order_by": null
+          },
+          {
+            "column": "business_date",
+            "order_by": null
+          },
+          {
+            "column": "status",
+            "order_by": null
+          },
+          {
+            "column": "fire_at_utc",
+            "order_by": null
+          }
+        ]
+      }
+    }
+  ],
+  "fixed_sql": [
+    {
+      "name": "habits",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"habits\" (\"id\" TEXT NOT NULL, \"name\" TEXT NOT NULL, \"record_type\" TEXT NOT NULL, \"unit\" TEXT NOT NULL, \"target_value_milli\" INTEGER NOT NULL, \"widget_step_milli\" INTEGER NOT NULL, \"color_token\" TEXT NOT NULL, \"sort_order\" INTEGER NOT NULL, \"status\" TEXT NOT NULL, \"starts_on\" TEXT NOT NULL, \"created_at_utc\" INTEGER NOT NULL, \"updated_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(trim(id)) > 0), CHECK (length(trim(name)) BETWEEN 1 AND 60), CHECK (record_type IN ('boolean', 'count', 'number', 'duration')), CHECK (length(trim(unit)) > 0), CHECK ((record_type = 'boolean' AND target_value_milli = 1000) OR (record_type <> 'boolean' AND target_value_milli > 0)), CHECK (widget_step_milli > 0), CHECK (length(trim(color_token)) > 0), CHECK (sort_order >= 0), CHECK (status IN ('active', 'paused', 'archived')), CHECK (length(starts_on) = 10 AND starts_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(starts_on, '+0 days') IS NOT NULL AND date(starts_on, '+0 days') = starts_on AND CAST(substr(starts_on, 1, 4) AS INTEGER) BETWEEN 1 AND 9999), CHECK (created_at_utc >= 0), CHECK (updated_at_utc >= created_at_utc));"
+        }
+      ]
+    },
+    {
+      "name": "habit_schedule_versions",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"habit_schedule_versions\" (\"id\" TEXT NOT NULL, \"habit_id\" TEXT NOT NULL REFERENCES habits (id) ON DELETE CASCADE, \"kind\" TEXT NOT NULL, \"weekdays_mask\" INTEGER NOT NULL, \"weekly_target_days\" INTEGER NOT NULL, \"daily_target_value_milli\" INTEGER NOT NULL, \"effective_from\" TEXT NOT NULL, \"effective_until\" TEXT NULL, \"created_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(trim(id)) > 0), CHECK (kind IN ('weekdays', 'weekly_quota')), CHECK ((kind = 'weekdays' AND weekdays_mask BETWEEN 1 AND 127 AND weekly_target_days = ((weekdays_mask >> 0) & 1) + ((weekdays_mask >> 1) & 1) + ((weekdays_mask >> 2) & 1) + ((weekdays_mask >> 3) & 1) + ((weekdays_mask >> 4) & 1) + ((weekdays_mask >> 5) & 1) + ((weekdays_mask >> 6) & 1)) OR (kind = 'weekly_quota' AND weekdays_mask = 0 AND weekly_target_days BETWEEN 1 AND 7)), CHECK (daily_target_value_milli > 0), CHECK (length(effective_from) = 10 AND effective_from GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(effective_from, '+0 days') IS NOT NULL AND date(effective_from, '+0 days') = effective_from AND CAST(substr(effective_from, 1, 4) AS INTEGER) BETWEEN 1 AND 9999), CHECK (effective_until IS NULL OR (length(effective_until) = 10 AND effective_until GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(effective_until, '+0 days') IS NOT NULL AND date(effective_until, '+0 days') = effective_until AND CAST(substr(effective_until, 1, 4) AS INTEGER) BETWEEN 1 AND 9999 AND effective_until > effective_from)), CHECK (kind <> 'weekly_quota' OR (strftime('%w', effective_from) IS NOT NULL AND strftime('%w', effective_from) = '1')), CHECK (created_at_utc >= 0));"
+        }
+      ]
+    },
+    {
+      "name": "habit_records",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"habit_records\" (\"habit_id\" TEXT NOT NULL REFERENCES habits (id) ON DELETE CASCADE, \"business_date\" TEXT NOT NULL, \"value_milli\" INTEGER NOT NULL, \"is_complete\" INTEGER NOT NULL CHECK (\"is_complete\" IN (0, 1)), \"timezone_id\" TEXT NOT NULL, \"utc_offset_minutes\" INTEGER NOT NULL, \"created_at_utc\" INTEGER NOT NULL, \"updated_at_utc\" INTEGER NOT NULL, \"write_source\" TEXT NOT NULL, PRIMARY KEY (\"habit_id\", \"business_date\"), CHECK (length(business_date) = 10 AND business_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(business_date, '+0 days') IS NOT NULL AND date(business_date, '+0 days') = business_date AND CAST(substr(business_date, 1, 4) AS INTEGER) BETWEEN 1 AND 9999), CHECK (value_milli >= 0), CHECK (is_complete IN (0, 1)), CHECK (length(trim(timezone_id)) > 0), CHECK (utc_offset_minutes BETWEEN -840 AND 840), CHECK (created_at_utc >= 0), CHECK (updated_at_utc >= created_at_utc), CHECK (write_source IN ('app', 'widget', 'import')));"
+        }
+      ]
+    },
+    {
+      "name": "habit_record_operations",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"habit_record_operations\" (\"operation_id\" TEXT NOT NULL, \"habit_id\" TEXT NOT NULL REFERENCES habits (id) ON DELETE CASCADE, \"business_date\" TEXT NOT NULL, \"operation_type\" TEXT NOT NULL, \"operand_milli\" INTEGER NOT NULL, \"applied_at_utc\" INTEGER NOT NULL, \"write_source\" TEXT NOT NULL, PRIMARY KEY (\"operation_id\"), CHECK (length(trim(operation_id)) > 0), CHECK (length(business_date) = 10 AND business_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(business_date, '+0 days') IS NOT NULL AND date(business_date, '+0 days') = business_date AND CAST(substr(business_date, 1, 4) AS INTEGER) BETWEEN 1 AND 9999), CHECK (operation_type IN ('toggle', 'increment')), CHECK ((operation_type = 'toggle' AND operand_milli = 1000) OR (operation_type = 'increment' AND operand_milli > 0)), CHECK (applied_at_utc >= 0), CHECK (write_source IN ('app', 'widget')));"
+        }
+      ]
+    },
+    {
+      "name": "habit_pauses",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"habit_pauses\" (\"id\" TEXT NOT NULL, \"habit_id\" TEXT NOT NULL REFERENCES habits (id) ON DELETE CASCADE, \"starts_on\" TEXT NOT NULL, \"ends_on\" TEXT NULL, \"created_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(trim(id)) > 0), CHECK (length(starts_on) = 10 AND starts_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(starts_on, '+0 days') IS NOT NULL AND date(starts_on, '+0 days') = starts_on AND CAST(substr(starts_on, 1, 4) AS INTEGER) BETWEEN 1 AND 9999), CHECK (ends_on IS NULL OR (length(ends_on) = 10 AND ends_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(ends_on, '+0 days') IS NOT NULL AND date(ends_on, '+0 days') = ends_on AND CAST(substr(ends_on, 1, 4) AS INTEGER) BETWEEN 1 AND 9999 AND ends_on >= starts_on)), CHECK (created_at_utc >= 0));"
+        }
+      ]
+    },
+    {
+      "name": "app_settings",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"app_settings\" (\"key\" TEXT NOT NULL, \"value_json\" TEXT NOT NULL, \"updated_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"key\"), CHECK (\"key\" IN ('theme_mode', 'language', 'rollover_minute', 'notification_privacy', 'follow_up_default', 'reminder_precision_mode', 'onboarding_complete')), CHECK (COALESCE(CASE WHEN json_valid(value_json) = 0 THEN 0 WHEN \"key\" = 'theme_mode' THEN (json_type(value_json) = 'text' AND json_extract(value_json, '$') IN ('system', 'light', 'dark')) WHEN \"key\" = 'language' THEN (json_type(value_json) = 'text' AND json_extract(value_json, '$') = 'zh') WHEN \"key\" = 'rollover_minute' THEN (json_type(value_json) = 'integer' AND json_extract(value_json, '$') BETWEEN 0 AND 1439) WHEN \"key\" = 'notification_privacy' THEN (json_type(value_json) IN ('true', 'false')) WHEN \"key\" = 'onboarding_complete' THEN (json_type(value_json) IN ('true', 'false')) WHEN \"key\" = 'follow_up_default' THEN (json_type(value_json) = 'object' AND json_type(value_json, '$.enabled') IN ('true', 'false') AND json_type(value_json, '$.interval_minutes') = 'integer' AND json_extract(value_json, '$.interval_minutes') IN (10, 30, 60, 120) AND json_type(value_json, '$.count') = 'integer' AND json_extract(value_json, '$.count') BETWEEN 0 AND 3 AND json_remove(value_json, '$.enabled', '$.interval_minutes', '$.count') = '{}') WHEN \"key\" = 'reminder_precision_mode' THEN (json_type(value_json) = 'text' AND json_extract(value_json, '$') IN ('ordinary', 'exact_preferred')) ELSE 0 END, 0) = 1), CHECK (updated_at_utc >= 0));"
+        }
+      ]
+    },
+    {
+      "name": "widget_bindings",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"widget_bindings\" (\"platform_widget_id\" INTEGER NOT NULL, \"kind\" TEXT NOT NULL, \"habit_id\" TEXT NULL REFERENCES habits (id) ON DELETE CASCADE, \"size_class\" TEXT NOT NULL, \"updated_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"platform_widget_id\"), CHECK (platform_widget_id BETWEEN 1 AND 2147483647), CHECK (kind IN ('today_list', 'single_habit')), CHECK ((kind = 'today_list' AND habit_id IS NULL) OR (kind = 'single_habit' AND habit_id IS NOT NULL)), CHECK (length(trim(size_class)) > 0), CHECK (updated_at_utc >= 0)) WITHOUT ROWID;"
+        }
+      ]
+    },
+    {
+      "name": "schema_metadata",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"schema_metadata\" (\"singleton_id\" INTEGER NOT NULL, \"schema_version\" INTEGER NOT NULL, \"minimum_reader_version\" INTEGER NOT NULL, \"migrated_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"singleton_id\"), CHECK (singleton_id = 1), CHECK (schema_version = 3), CHECK (minimum_reader_version = 3), CHECK (migrated_at_utc >= 0));"
+        }
+      ]
+    },
+    {
+      "name": "habit_reminder_configs",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"habit_reminder_configs\" (\"habit_id\" TEXT NOT NULL REFERENCES habits (id) ON DELETE CASCADE, \"enabled\" INTEGER NOT NULL CHECK (\"enabled\" IN (0, 1)), \"follow_up_count\" INTEGER NOT NULL DEFAULT 2, \"follow_up_interval_minutes\" INTEGER NOT NULL DEFAULT 30, \"created_at_utc\" INTEGER NOT NULL, \"updated_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"habit_id\"), CHECK (enabled IN (0, 1)), CHECK (follow_up_count BETWEEN 0 AND 3), CHECK (follow_up_interval_minutes IN (10, 30, 60, 120)), CHECK (created_at_utc >= 0), CHECK (updated_at_utc >= created_at_utc));"
+        }
+      ]
+    },
+    {
+      "name": "habit_reminder_times",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"habit_reminder_times\" (\"id\" TEXT NOT NULL, \"habit_id\" TEXT NOT NULL REFERENCES habits (id) ON DELETE CASCADE, \"minute_of_day\" INTEGER NOT NULL, \"created_at_utc\" INTEGER NOT NULL, \"updated_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(trim(id)) > 0), CHECK (minute_of_day BETWEEN 0 AND 1439), CHECK (created_at_utc >= 0), CHECK (updated_at_utc >= created_at_utc));"
+        }
+      ]
+    },
+    {
+      "name": "scheduled_notifications",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"scheduled_notifications\" (\"id\" TEXT NOT NULL, \"owner_type\" TEXT NOT NULL, \"owner_id\" TEXT NOT NULL, \"source_time_id\" TEXT NULL, \"business_date\" TEXT NOT NULL, \"fire_at_utc\" INTEGER NOT NULL, \"expires_at_utc\" INTEGER NOT NULL, \"kind\" TEXT NOT NULL, \"sequence\" INTEGER NOT NULL, \"status\" TEXT NOT NULL, \"schedule_revision\" INTEGER NOT NULL, \"terminal_reason\" TEXT NULL, \"scheduled_mode\" TEXT NULL, \"payload_version\" INTEGER NOT NULL, \"payload\" TEXT NOT NULL, \"updated_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"id\"), CHECK (length(trim(id)) > 0), CHECK (owner_type IN ('habit', 'anniversary')), CHECK (length(trim(owner_id)) > 0), CHECK (source_time_id IS NULL OR length(trim(source_time_id)) > 0), CHECK (length(business_date) = 10 AND business_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(business_date, '+0 days') IS NOT NULL AND date(business_date, '+0 days') = business_date AND CAST(substr(business_date, 1, 4) AS INTEGER) BETWEEN 1 AND 9999), CHECK (fire_at_utc >= 0), CHECK (expires_at_utc > fire_at_utc), CHECK (kind IN ('primary', 'follow_up', 'anniversary')), CHECK ((kind IN ('primary', 'anniversary') AND sequence = 0) OR (kind = 'follow_up' AND sequence BETWEEN 1 AND 3)), CHECK (status IN ('planned', 'scheduled', 'cancel_pending', 'cancelled', 'fired', 'suppressed')), CHECK (schedule_revision > 0), CHECK (terminal_reason IS NULL OR terminal_reason IN ('permission_blocked', 'channel_blocked', 'stale', 'superseded', 'past_due', 'payload_invalid')), CHECK ((status = 'suppressed' AND terminal_reason IS NOT NULL) OR (status <> 'suppressed' AND terminal_reason IS NULL)), CHECK (scheduled_mode IS NULL OR scheduled_mode IN ('ordinary', 'exact')), CHECK ((status = 'scheduled' AND scheduled_mode IS NOT NULL) OR status <> 'scheduled'), CHECK (payload_version > 0), CHECK (json_valid(payload) = 1 AND json_type(payload) = 'object'), CHECK (updated_at_utc >= 0));"
+        }
+      ]
+    },
+    {
+      "name": "notification_cancellation_debts",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"notification_cancellation_debts\" (\"stable_id\" TEXT NOT NULL, \"schedule_revision\" INTEGER NOT NULL, \"created_at_utc\" INTEGER NOT NULL, \"updated_at_utc\" INTEGER NOT NULL, PRIMARY KEY (\"stable_id\", \"schedule_revision\"), CHECK (length(trim(stable_id)) > 0), CHECK (schedule_revision > 0), CHECK (created_at_utc >= 0), CHECK (updated_at_utc >= created_at_utc));"
+        }
+      ]
+    },
+    {
+      "name": "reminder_runtime_state",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE TABLE IF NOT EXISTS \"reminder_runtime_state\" (\"singleton_id\" INTEGER NOT NULL, \"last_reconciled_at_utc\" INTEGER NULL, \"last_result\" TEXT NOT NULL, \"last_error_code\" TEXT NULL, \"last_recovery_event\" TEXT NULL, \"last_recovery_at_utc\" INTEGER NULL, \"scheduled_count\" INTEGER NOT NULL, \"retry_count\" INTEGER NOT NULL, \"capacity_waiting_count\" INTEGER NOT NULL, \"payload_version\" INTEGER NOT NULL, \"requested_generation\" INTEGER NOT NULL, \"completed_generation\" INTEGER NOT NULL, PRIMARY KEY (\"singleton_id\"), CHECK (singleton_id = 1), CHECK (last_reconciled_at_utc IS NULL OR last_reconciled_at_utc >= 0), CHECK (last_result IN ('idle', 'success', 'partial', 'failure')), CHECK (last_error_code IS NULL OR last_error_code IN ('reconcile_retry', 'permission_blocked', 'channel_blocked', 'payload_invalid', 'capacity_waiting')), CHECK (last_recovery_event IS NULL OR last_recovery_event IN ('boot', 'time_changed', 'timezone_changed', 'exact_alarm_permission_changed')), CHECK ((last_recovery_event IS NULL) = (last_recovery_at_utc IS NULL)), CHECK (last_recovery_at_utc IS NULL OR last_recovery_at_utc >= 0), CHECK (scheduled_count >= 0), CHECK (retry_count >= 0), CHECK (capacity_waiting_count >= 0), CHECK (payload_version > 0), CHECK (requested_generation >= 0), CHECK (completed_generation BETWEEN 0 AND requested_generation));"
+        }
+      ]
+    },
+    {
+      "name": "idx_habit_schedule_versions_habit_effective_from",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idx_habit_schedule_versions_habit_effective_from ON habit_schedule_versions (habit_id, effective_from)"
+        }
+      ]
+    },
+    {
+      "name": "idx_habit_records_business_date",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idx_habit_records_business_date ON habit_records (business_date)"
+        }
+      ]
+    },
+    {
+      "name": "idx_habit_record_operations_habit_date",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idx_habit_record_operations_habit_date ON habit_record_operations (habit_id, business_date)"
+        }
+      ]
+    },
+    {
+      "name": "idx_habit_pauses_habit_starts_on",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idx_habit_pauses_habit_starts_on ON habit_pauses (habit_id, starts_on)"
+        }
+      ]
+    },
+    {
+      "name": "idx_habit_reminder_times_habit_minute",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE UNIQUE INDEX idx_habit_reminder_times_habit_minute ON habit_reminder_times (habit_id, minute_of_day)"
+        }
+      ]
+    },
+    {
+      "name": "idx_scheduled_notifications_owner",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idx_scheduled_notifications_owner ON scheduled_notifications (owner_type, owner_id)"
+        }
+      ]
+    },
+    {
+      "name": "idx_scheduled_notifications_status_fire",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idx_scheduled_notifications_status_fire ON scheduled_notifications (status, fire_at_utc)"
+        }
+      ]
+    },
+    {
+      "name": "idx_scheduled_notifications_source_fire",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idx_scheduled_notifications_source_fire ON scheduled_notifications (source_time_id, fire_at_utc)"
+        }
+      ]
+    },
+    {
+      "name": "idx_scheduled_notifications_due_projection",
+      "sql": [
+        {
+          "dialect": "sqlite",
+          "sql": "CREATE INDEX idx_scheduled_notifications_due_projection ON scheduled_notifications (owner_id, business_date, status, fire_at_utc)"
+        }
+      ]
+    }
+  ]
+}

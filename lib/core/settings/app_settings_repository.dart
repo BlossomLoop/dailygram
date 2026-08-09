@@ -10,4 +10,10 @@ abstract interface class AppSettingsRepository {
   Future<void> setRolloverMinute(int minuteOfDay);
 
   Future<void> setOnboardingComplete(bool value);
+
+  Future<void> setNotificationPrivacy(bool value);
+
+  Future<void> setFollowUpDefault(FollowUpDefault value);
+
+  Future<void> setReminderPrecisionMode(ReminderPrecisionMode value);
 }

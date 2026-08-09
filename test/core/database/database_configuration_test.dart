@@ -87,7 +87,8 @@ void main() {
       NativeDatabase(databaseFile, setup: configureNativeDatabase),
     );
     expect(await _rowCount(first, 'schema_metadata'), 1);
-    expect(await _rowCount(first, 'app_settings'), 3);
+    expect(await _rowCount(first, 'app_settings'), 6);
+    expect(await _rowCount(first, 'reminder_runtime_state'), 1);
     await first.customStatement('''
       UPDATE app_settings
       SET value_json = '"dark"', updated_at_utc = 1
@@ -100,7 +101,8 @@ void main() {
     );
     addTearDown(second.close);
     expect(await _rowCount(second, 'schema_metadata'), 1);
-    expect(await _rowCount(second, 'app_settings'), 3);
+    expect(await _rowCount(second, 'app_settings'), 6);
+    expect(await _rowCount(second, 'reminder_runtime_state'), 1);
     expect(
       await second
           .customSelect(
@@ -135,7 +137,7 @@ void main() {
         databaseFile,
         setup: (sqlite) {
           configureNativeDatabase(sqlite);
-          sqlite.execute('PRAGMA user_version = 3');
+          sqlite.execute('PRAGMA user_version = 4');
         },
       ),
     );
@@ -153,7 +155,7 @@ void main() {
     );
   });
 
-  test('rejects an existing v2 database with missing metadata', () async {
+  test('rejects an existing v3 database with missing metadata', () async {
     final current = AppDatabase(
       NativeDatabase(databaseFile, setup: configureNativeDatabase),
     );
@@ -188,7 +190,7 @@ void main() {
     );
     await current.customStatement('PRAGMA ignore_check_constraints = ON');
     await current.customStatement(
-      'UPDATE schema_metadata SET schema_version = 3 '
+      'UPDATE schema_metadata SET schema_version = 4 '
       'WHERE singleton_id = 1',
     );
     await current.customStatement('PRAGMA ignore_check_constraints = OFF');
@@ -220,7 +222,7 @@ void main() {
             'SELECT schema_version FROM schema_metadata WHERE singleton_id = 1',
           )
           .single['schema_version'],
-      3,
+      4,
     );
   });
 
@@ -239,7 +241,7 @@ void main() {
             configureNativeDatabase(sqlite);
             sqlite.execute('PRAGMA ignore_check_constraints = ON');
             sqlite.execute(
-              'UPDATE schema_metadata SET $metadataColumn = 3 '
+              'UPDATE schema_metadata SET $metadataColumn = 4 '
               'WHERE singleton_id = 1',
             );
             sqlite.execute('PRAGMA ignore_check_constraints = OFF');
@@ -254,7 +256,7 @@ void main() {
           isA<UnsupportedDatabaseVersionException>().having(
             (error) => error.message,
             'message',
-            contains('supports version 2'),
+            contains('supports version 3'),
           ),
         ),
       );
@@ -279,7 +281,7 @@ void main() {
 
   test('maps unsupported versions with upgrade guidance from the caller', () {
     final cause = UnsupportedDatabaseVersionException(
-      'Database schema version 3 is not supported.',
+      'Database schema version 4 is not supported.',
     );
 
     final failure = mapDatabaseOpenFailure(
@@ -291,7 +293,7 @@ void main() {
     expect(failure, isA<StorageFailure>());
     expect(failure.code, 'database_version_unsupported');
     expect(failure.userMessage, '请升级应用或使用兼容版本。');
-    expect(failure.userMessage, isNot(contains('schema version 3')));
+    expect(failure.userMessage, isNot(contains('schema version 4')));
     expect(failure.cause, same(cause));
   });
 }

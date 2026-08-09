@@ -379,8 +379,20 @@ final class _AppSettingsRepositoryFake implements AppSettingsRepository {
       themeMode: preferences.themeMode,
       rolloverMinute: preferences.rolloverMinute,
       onboardingComplete: value,
+      notificationPrivacy: preferences.notificationPrivacy,
+      followUpDefault: preferences.followUpDefault,
+      reminderPrecisionMode: preferences.reminderPrecisionMode,
     );
   }
+
+  @override
+  Future<void> setNotificationPrivacy(bool value) async {}
+
+  @override
+  Future<void> setFollowUpDefault(FollowUpDefault value) async {}
+
+  @override
+  Future<void> setReminderPrecisionMode(ReminderPrecisionMode value) async {}
 
   @override
   Future<void> setRolloverMinute(int minuteOfDay) async {}

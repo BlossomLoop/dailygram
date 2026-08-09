@@ -1,0 +1,443 @@
+package com.dailygram.reminder.storage
+
+import java.lang.StringBuilder
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+
+enum class ContractViolationCode(val wireCode: String) {
+    DUPLICATE_KEY("duplicate_key"),
+    UNKNOWN_FIELD("unknown_field"),
+    UNKNOWN_OPERATION("unknown_operation"),
+    CONTRACT_MISMATCH("contract_mismatch"),
+    INVALID_JSON("invalid_json"),
+    PAYLOAD_TOO_LARGE("payload_too_large"),
+    NAME_TOO_LONG("name_too_long"),
+    REVISION_MISMATCH("revision_mismatch"),
+    UNKNOWN_KIND("unknown_kind"),
+    FIELD_TYPE("field_type"),
+    FIELD_TYPE_STRING("field_type_string"),
+    FIELD_TYPE_INTEGER("field_type_integer"),
+    IDENTITY_MISMATCH("identity_mismatch"),
+    VERSION_MISMATCH("version_mismatch"),
+    INVALID_VALUE("invalid_value"),
+}
+
+class ReminderContractException(
+    val code: ContractViolationCode,
+) : IllegalArgumentException(code.wireCode)
+
+enum class ReminderSuppressionReason(val databaseValue: String) {
+    PERMISSION_BLOCKED("permission_blocked"),
+    CHANNEL_BLOCKED("channel_blocked"),
+}
+
+object DatabaseContract {
+    const val DATABASE_FILE_NAME = "dailygram.sqlite"
+    const val SCHEMA_VERSION = 3
+    const val MINIMUM_READER_VERSION = 3
+    const val METADATA_SINGLETON_ID = 1
+    const val BUSY_TIMEOUT_MILLIS = 3000
+
+    internal const val SCHEMA_METADATA_TABLE = "schema_metadata"
+    internal const val SCHEDULED_NOTIFICATIONS_TABLE = "scheduled_notifications"
+
+    private val tableNames = setOf(
+        "habits",
+        "habit_schedule_versions",
+        "habit_records",
+        "habit_record_operations",
+        "habit_pauses",
+        "app_settings",
+        "widget_bindings",
+        SCHEMA_METADATA_TABLE,
+        "habit_reminder_configs",
+        "habit_reminder_times",
+        SCHEDULED_NOTIFICATIONS_TABLE,
+        "notification_cancellation_debts",
+        "reminder_runtime_state",
+    )
+
+    private val operationIds = setOf(
+        "read_today_habits",
+        "read_today_schedule_versions",
+        "read_today_pauses",
+        "read_today_records",
+        "read_current_habit_record",
+        "read_rollover_setting",
+        "read_widget_binding",
+        "read_schema_metadata",
+        "register_record_operation",
+        "upsert_habit_record",
+        "read_due_scheduled_notifications",
+        "read_future_scheduled_notifications",
+        "mark_scheduled_notification_fired",
+        "suppress_scheduled_notification",
+        "read_reminder_runtime_state",
+        "update_reminder_runtime_state",
+    )
+
+    private val rootFields = setOf(
+        "contractVersion",
+        "schemaVersion",
+        "minimumReaderVersion",
+        "metadataSingletonId",
+        "databaseName",
+        "databaseFileName",
+        "busyTimeoutMillis",
+        "tables",
+        "kotlinGateway",
+    )
+    private val gatewayFields = setOf(
+        "allowedOperations",
+        "deniedCapabilities",
+        "schemaMismatchBehavior",
+        "transactions",
+    )
+    private val tableFields = setOf("name", "columns")
+    private val columnFields = setOf("name", "type", "nullable", "primaryKeyPosition")
+    private val operationFields = setOf(
+        "id",
+        "action",
+        "transaction",
+        "table",
+        "columns",
+        "predicates",
+        "resultCardinality",
+        "updateColumns",
+        "parameters",
+        "assignments",
+    )
+    private const val AUTHORITY_SHA256 =
+        "5dd67af65e9048f91dd6e8809da7642e39be682b18011bd2942d91c1379ce19b"
+    private val fixedTableShapes = mapOf(
+        SCHEMA_METADATA_TABLE to listOf(
+            ColumnShape("singleton_id", "INTEGER", nullable = false, primaryKeyPosition = 1),
+            ColumnShape("schema_version", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("minimum_reader_version", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("migrated_at_utc", "INTEGER", nullable = false, primaryKeyPosition = 0),
+        ),
+        SCHEDULED_NOTIFICATIONS_TABLE to listOf(
+            ColumnShape("id", "TEXT", nullable = false, primaryKeyPosition = 1),
+            ColumnShape("owner_type", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("owner_id", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("source_time_id", "TEXT", nullable = true, primaryKeyPosition = 0),
+            ColumnShape("business_date", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("fire_at_utc", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("expires_at_utc", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("kind", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("sequence", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("status", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("schedule_revision", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("terminal_reason", "TEXT", nullable = true, primaryKeyPosition = 0),
+            ColumnShape("scheduled_mode", "TEXT", nullable = true, primaryKeyPosition = 0),
+            ColumnShape("payload_version", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("payload", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("updated_at_utc", "INTEGER", nullable = false, primaryKeyPosition = 0),
+        ),
+    )
+
+    fun verifyAuthority(json: String) {
+        val root = StrictJson.parseObject(json)
+        root.requireExactFields(rootFields)
+        requireContract(root.requiredLong("contractVersion") == 3L)
+        requireContract(root.requiredLong("schemaVersion") == SCHEMA_VERSION.toLong())
+        requireContract(
+            root.requiredLong("minimumReaderVersion") == MINIMUM_READER_VERSION.toLong(),
+        )
+        requireContract(root.requiredLong("metadataSingletonId") == METADATA_SINGLETON_ID.toLong())
+        requireContract(root.requiredString("databaseName") == "dailygram")
+        requireContract(root.requiredString("databaseFileName") == DATABASE_FILE_NAME)
+        requireContract(root.requiredLong("busyTimeoutMillis") == BUSY_TIMEOUT_MILLIS.toLong())
+
+        val seenTables = linkedSetOf<String>()
+        root.requiredArray("tables").forEach { rawTable ->
+            val table = rawTable.requiredObject()
+            table.requireExactFields(tableFields)
+            val tableName = table.requiredString("name")
+            if (!seenTables.add(tableName)) {
+                throw ReminderContractException(ContractViolationCode.DUPLICATE_KEY)
+            }
+            val seenColumns = linkedSetOf<String>()
+            val columns = table.requiredArray("columns").map { rawColumn ->
+                val column = rawColumn.requiredObject()
+                column.requireExactFields(columnFields)
+                val columnName = column.requiredString("name")
+                if (!seenColumns.add(columnName)) {
+                    throw ReminderContractException(ContractViolationCode.DUPLICATE_KEY)
+                }
+                ColumnShape(
+                    name = columnName,
+                    type = column.requiredString("type"),
+                    nullable = column.requiredBoolean("nullable"),
+                    primaryKeyPosition = column.requiredLong("primaryKeyPosition").toInt(),
+                )
+            }
+            fixedTableShapes[tableName]?.let { expected ->
+                requireContract(columns == expected)
+            }
+        }
+        requireContract(seenTables == tableNames)
+
+        val gateway = root.requiredObject("kotlinGateway")
+        gateway.requireExactFields(gatewayFields)
+        requireContract(gateway.requiredString("schemaMismatchBehavior") == "reject")
+        val seenOperations = linkedSetOf<String>()
+        var suppressOperation: Map<String, Any?>? = null
+        gateway.requiredArray("allowedOperations").forEach { rawOperation ->
+            val operation = rawOperation.requiredObject()
+            operation.requireAllowedFields(operationFields)
+            val id = operation.requiredString("id")
+            if (!seenOperations.add(id)) {
+                throw ReminderContractException(ContractViolationCode.DUPLICATE_KEY)
+            }
+            if (id !in operationIds) {
+                throw ReminderContractException(ContractViolationCode.UNKNOWN_OPERATION)
+            }
+            if (id == "suppress_scheduled_notification") {
+                suppressOperation = operation
+            }
+        }
+        requireContract(seenOperations == operationIds)
+        verifySuppressionAllowlist(checkNotNull(suppressOperation))
+        requireContract(sha256(json) == AUTHORITY_SHA256)
+    }
+
+    fun parseSuppressionReason(value: String): ReminderSuppressionReason =
+        ReminderSuppressionReason.entries.singleOrNull { it.databaseValue == value }
+            ?: throw ReminderContractException(ContractViolationCode.INVALID_VALUE)
+
+    private fun verifySuppressionAllowlist(operation: Map<String, Any?>) {
+        val terminalReason = operation.requiredArray("assignments")
+            .map { it.requiredObject() }
+            .singleOrNull { it.requiredString("column") == "terminal_reason" }
+            ?: throw ReminderContractException(ContractViolationCode.CONTRACT_MISMATCH)
+        val values = terminalReason.requiredObject("value")
+            .requiredArray("allowedValues")
+            .map { it as? String ?: throw ReminderContractException(ContractViolationCode.FIELD_TYPE) }
+            .toSet()
+        requireContract(values == ReminderSuppressionReason.entries.map { it.databaseValue }.toSet())
+    }
+
+    private fun requireContract(condition: Boolean) {
+        if (!condition) {
+            throw ReminderContractException(ContractViolationCode.CONTRACT_MISMATCH)
+        }
+    }
+
+    private fun sha256(value: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(StandardCharsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+
+    private data class ColumnShape(
+        val name: String,
+        val type: String,
+        val nullable: Boolean,
+        val primaryKeyPosition: Int,
+    )
+}
+
+internal object StrictJson {
+    fun parseObject(json: String): Map<String, Any?> {
+        val parser = Parser(json)
+        val value = parser.parseValue()
+        parser.requireEnd()
+        return value.requiredObject()
+    }
+
+    private class Parser(private val source: String) {
+        private var index = 0
+
+        fun parseValue(): Any? {
+            skipWhitespace()
+            if (index >= source.length) invalid()
+            return when (source[index]) {
+                '{' -> parseObject()
+                '[' -> parseArray()
+                '"' -> parseString()
+                't' -> parseLiteral("true", true)
+                'f' -> parseLiteral("false", false)
+                'n' -> parseLiteral("null", null)
+                '-', in '0'..'9' -> parseInteger()
+                else -> invalid()
+            }
+        }
+
+        fun requireEnd() {
+            skipWhitespace()
+            if (index != source.length) invalid()
+        }
+
+        private fun parseObject(): Map<String, Any?> {
+            expect('{')
+            skipWhitespace()
+            val result = linkedMapOf<String, Any?>()
+            if (consume('}')) return result
+            while (true) {
+                skipWhitespace()
+                if (index >= source.length || source[index] != '"') invalid()
+                val key = parseString()
+                if (result.containsKey(key)) {
+                    throw ReminderContractException(ContractViolationCode.DUPLICATE_KEY)
+                }
+                skipWhitespace()
+                expect(':')
+                result[key] = parseValue()
+                skipWhitespace()
+                if (consume('}')) return result
+                expect(',')
+            }
+        }
+
+        private fun parseArray(): List<Any?> {
+            expect('[')
+            skipWhitespace()
+            val result = mutableListOf<Any?>()
+            if (consume(']')) return result
+            while (true) {
+                result += parseValue()
+                skipWhitespace()
+                if (consume(']')) return result
+                expect(',')
+            }
+        }
+
+        private fun parseString(): String {
+            expect('"')
+            val result = StringBuilder()
+            while (index < source.length) {
+                val character = source[index++]
+                when {
+                    character == '"' -> return result.toString()
+                    character == '\\' -> result.append(parseEscape())
+                    character.code < 0x20 -> invalid()
+                    character.isHighSurrogate() -> {
+                        if (index >= source.length || !source[index].isLowSurrogate()) invalid()
+                        result.append(character)
+                        result.append(source[index++])
+                    }
+                    character.isLowSurrogate() -> invalid()
+                    else -> result.append(character)
+                }
+            }
+            invalid()
+        }
+
+        private fun parseEscape(): String {
+            if (index >= source.length) invalid()
+            return when (val escape = source[index++]) {
+                '"', '\\', '/' -> escape.toString()
+                'b' -> "\b"
+                'f' -> "\u000C"
+                'n' -> "\n"
+                'r' -> "\r"
+                't' -> "\t"
+                'u' -> parseUnicodeEscape()
+                else -> invalid()
+            }
+        }
+
+        private fun parseUnicodeEscape(): String {
+            val first = parseHexCodeUnit()
+            if (first.isLowSurrogate()) invalid()
+            if (!first.isHighSurrogate()) return first.toString()
+            if (index + 2 > source.length || source[index] != '\\' || source[index + 1] != 'u') {
+                invalid()
+            }
+            index += 2
+            val second = parseHexCodeUnit()
+            if (!second.isLowSurrogate()) invalid()
+            return "$first$second"
+        }
+
+        private fun parseHexCodeUnit(): Char {
+            if (index + 4 > source.length) invalid()
+            val code = source.substring(index, index + 4).toIntOrNull(16) ?: invalid()
+            index += 4
+            return code.toChar()
+        }
+
+        private fun parseInteger(): Long {
+            val start = index
+            if (source[index] == '-') index++
+            if (index >= source.length) invalid()
+            if (source[index] == '0') {
+                index++
+                if (index < source.length && source[index] in '0'..'9') invalid()
+            } else {
+                if (source[index] !in '1'..'9') invalid()
+                while (index < source.length && source[index] in '0'..'9') index++
+            }
+            if (index < source.length && source[index] in charArrayOf('.', 'e', 'E')) invalid()
+            return source.substring(start, index).toLongOrNull() ?: invalid()
+        }
+
+        private fun <T> parseLiteral(literal: String, value: T): T {
+            if (!source.startsWith(literal, index)) invalid()
+            index += literal.length
+            return value
+        }
+
+        private fun skipWhitespace() {
+            while (index < source.length && source[index] in charArrayOf(' ', '\n', '\r', '\t')) {
+                index++
+            }
+        }
+
+        private fun expect(expected: Char) {
+            if (!consume(expected)) invalid()
+        }
+
+        private fun consume(expected: Char): Boolean {
+            if (index < source.length && source[index] == expected) {
+                index++
+                return true
+            }
+            return false
+        }
+
+        private fun invalid(): Nothing =
+            throw ReminderContractException(ContractViolationCode.INVALID_JSON)
+    }
+}
+
+internal fun Any?.requiredObject(): Map<String, Any?> =
+    (this as? Map<*, *>)?.entries?.associate { entry ->
+        val key = entry.key as? String
+            ?: throw ReminderContractException(ContractViolationCode.FIELD_TYPE)
+        key to entry.value
+    } ?: throw ReminderContractException(ContractViolationCode.FIELD_TYPE)
+
+internal fun Map<String, Any?>.requiredObject(field: String): Map<String, Any?> =
+    get(field).requiredObject()
+
+internal fun Map<String, Any?>.requiredArray(field: String): List<Any?> =
+    get(field) as? List<Any?>
+        ?: throw ReminderContractException(ContractViolationCode.FIELD_TYPE)
+
+internal fun Map<String, Any?>.requiredString(field: String): String =
+    get(field) as? String
+        ?: throw ReminderContractException(ContractViolationCode.FIELD_TYPE)
+
+internal fun Map<String, Any?>.requiredLong(field: String): Long =
+    get(field) as? Long
+        ?: throw ReminderContractException(ContractViolationCode.FIELD_TYPE)
+
+internal fun Map<String, Any?>.requiredBoolean(field: String): Boolean =
+    get(field) as? Boolean
+        ?: throw ReminderContractException(ContractViolationCode.FIELD_TYPE)
+
+internal fun Map<String, Any?>.requireExactFields(expected: Set<String>) {
+    if (keys.any { it !in expected }) {
+        throw ReminderContractException(ContractViolationCode.UNKNOWN_FIELD)
+    }
+    if (keys != expected) {
+        throw ReminderContractException(ContractViolationCode.CONTRACT_MISMATCH)
+    }
+}
+
+internal fun Map<String, Any?>.requireAllowedFields(allowed: Set<String>) {
+    if (keys.any { it !in allowed }) {
+        throw ReminderContractException(ContractViolationCode.UNKNOWN_FIELD)
+    }
+}

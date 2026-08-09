@@ -360,6 +360,53 @@ final class _AppSettingsRepositoryFake implements AppSettingsRepository {
       themeMode: value.themeMode,
       rolloverMinute: value.rolloverMinute,
       onboardingComplete: onboardingComplete,
+      notificationPrivacy: value.notificationPrivacy,
+      followUpDefault: value.followUpDefault,
+      reminderPrecisionMode: value.reminderPrecisionMode,
+    );
+    _changes.add(value);
+  }
+
+  @override
+  Future<void> setNotificationPrivacy(bool notificationPrivacy) async {
+    _throwPendingFailure();
+    value = AppPreferences(
+      themeMode: value.themeMode,
+      rolloverMinute: value.rolloverMinute,
+      onboardingComplete: value.onboardingComplete,
+      notificationPrivacy: notificationPrivacy,
+      followUpDefault: value.followUpDefault,
+      reminderPrecisionMode: value.reminderPrecisionMode,
+    );
+    _changes.add(value);
+  }
+
+  @override
+  Future<void> setFollowUpDefault(FollowUpDefault followUpDefault) async {
+    _throwPendingFailure();
+    value = AppPreferences(
+      themeMode: value.themeMode,
+      rolloverMinute: value.rolloverMinute,
+      onboardingComplete: value.onboardingComplete,
+      notificationPrivacy: value.notificationPrivacy,
+      followUpDefault: followUpDefault,
+      reminderPrecisionMode: value.reminderPrecisionMode,
+    );
+    _changes.add(value);
+  }
+
+  @override
+  Future<void> setReminderPrecisionMode(
+    ReminderPrecisionMode reminderPrecisionMode,
+  ) async {
+    _throwPendingFailure();
+    value = AppPreferences(
+      themeMode: value.themeMode,
+      rolloverMinute: value.rolloverMinute,
+      onboardingComplete: value.onboardingComplete,
+      notificationPrivacy: value.notificationPrivacy,
+      followUpDefault: value.followUpDefault,
+      reminderPrecisionMode: reminderPrecisionMode,
     );
     _changes.add(value);
   }
@@ -375,6 +422,9 @@ final class _AppSettingsRepositoryFake implements AppSettingsRepository {
       themeMode: value.themeMode,
       rolloverMinute: minuteOfDay,
       onboardingComplete: value.onboardingComplete,
+      notificationPrivacy: value.notificationPrivacy,
+      followUpDefault: value.followUpDefault,
+      reminderPrecisionMode: value.reminderPrecisionMode,
     );
     _changes.add(value);
   }
@@ -387,6 +437,9 @@ final class _AppSettingsRepositoryFake implements AppSettingsRepository {
       themeMode: themeMode,
       rolloverMinute: value.rolloverMinute,
       onboardingComplete: value.onboardingComplete,
+      notificationPrivacy: value.notificationPrivacy,
+      followUpDefault: value.followUpDefault,
+      reminderPrecisionMode: value.reminderPrecisionMode,
     );
     _changes.add(value);
   }

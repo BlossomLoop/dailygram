@@ -1,0 +1,19 @@
+name: dailygram_reminder_android
+description: Android platform bridge for DailyGram local reminders.
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.12.2
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.dailygram.reminder
+        pluginClass: DailygramReminderPlugin

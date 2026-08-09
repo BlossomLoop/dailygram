@@ -1,19 +1,23 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dailygram/core/database/reminder_database_triggers.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 const _v1SnapshotPath = 'test/drift/drift_schema_v1.json';
 const _v2SnapshotPath = 'test/drift/drift_schema_v2.json';
+const _v3SnapshotPath = 'test/drift/drift_schema_v3.json';
 const _fixtureDirectory = 'test/fixtures/database';
 const _fixtureTimestamp = 1767225600000;
 const _fixtureNames = <String>[
   'schema_v1.sqlite',
   'schema_v2.sqlite',
+  'schema_v3.sqlite',
   'future_schema.sqlite',
 ];
 
 typedef FixtureFileReplacer = void Function(File temporary, File output);
+typedef FixtureBackupFileMover = void Function(File output, File backup);
 
 void main(List<String> arguments) {
   generateDatabaseFixtures(arguments);
@@ -22,6 +26,7 @@ void main(List<String> arguments) {
 void generateDatabaseFixtures(
   List<String> arguments, {
   FixtureFileReplacer replaceFixtureFile = _replaceFixtureFile,
+  FixtureBackupFileMover backupFixtureFile = _backupFixtureFile,
 }) {
   if (arguments.length > 1 ||
       (arguments.isNotEmpty && arguments.single != '--check')) {
@@ -34,12 +39,15 @@ void generateDatabaseFixtures(
 
   final v1CreateStatements = _readCreateStatements(_v1SnapshotPath);
   final v2CreateStatements = _readCreateStatements(_v2SnapshotPath);
+  final v3CreateStatements = _readCreateStatements(_v3SnapshotPath);
 
   if (arguments.isNotEmpty) {
     _checkFixtures(
       v1CreateStatements,
       v2CreateStatements,
+      v3CreateStatements,
       replaceFixtureFile: replaceFixtureFile,
+      backupFixtureFile: backupFixtureFile,
     );
     return;
   }
@@ -51,7 +59,9 @@ void generateDatabaseFixtures(
     outputDirectory: outputDirectory,
     v1CreateStatements: v1CreateStatements,
     v2CreateStatements: v2CreateStatements,
+    v3CreateStatements: v3CreateStatements,
     replaceFixtureFile: replaceFixtureFile,
+    backupFixtureFile: backupFixtureFile,
   );
 }
 
@@ -74,35 +84,143 @@ void _generateFixtures({
   required Directory outputDirectory,
   required List<String> v1CreateStatements,
   required List<String> v2CreateStatements,
+  required List<String> v3CreateStatements,
   required FixtureFileReplacer replaceFixtureFile,
+  required FixtureBackupFileMover backupFixtureFile,
 }) {
-  _generateFixture(
-    output: File('${outputDirectory.path}/${_fixtureNames[0]}'),
-    createStatements: v1CreateStatements,
-    schemaVersion: 1,
-    futureSchema: false,
-    replaceFixtureFile: replaceFixtureFile,
-  );
-  _generateFixture(
-    output: File('${outputDirectory.path}/${_fixtureNames[1]}'),
-    createStatements: v2CreateStatements,
-    schemaVersion: 2,
-    futureSchema: false,
-    replaceFixtureFile: replaceFixtureFile,
-  );
-  _generateFixture(
-    output: File('${outputDirectory.path}/${_fixtureNames[2]}'),
-    createStatements: v2CreateStatements,
-    schemaVersion: 2,
-    futureSchema: true,
-    replaceFixtureFile: replaceFixtureFile,
-  );
+  final stagingDirectory = outputDirectory.createTempSync('.fixture-staging-');
+  try {
+    final specifications = [
+      (
+        name: _fixtureNames[0],
+        createStatements: v1CreateStatements,
+        schemaVersion: 1,
+        futureSchema: false,
+      ),
+      (
+        name: _fixtureNames[1],
+        createStatements: v2CreateStatements,
+        schemaVersion: 2,
+        futureSchema: false,
+      ),
+      (
+        name: _fixtureNames[2],
+        createStatements: v3CreateStatements,
+        schemaVersion: 3,
+        futureSchema: false,
+      ),
+      (
+        name: _fixtureNames[3],
+        createStatements: v3CreateStatements,
+        schemaVersion: 3,
+        futureSchema: true,
+      ),
+    ];
+    for (final specification in specifications) {
+      final staged = File('${stagingDirectory.path}/${specification.name}');
+      _generateFixture(
+        output: staged,
+        createStatements: specification.createStatements,
+        schemaVersion: specification.schemaVersion,
+        futureSchema: specification.futureSchema,
+        replaceFixtureFile: _replaceFixtureFile,
+      );
+      _validateFixture(staged);
+    }
+    _replaceFixtureSet(
+      stagingDirectory: stagingDirectory,
+      outputDirectory: outputDirectory,
+      replaceFixtureFile: replaceFixtureFile,
+      backupFixtureFile: backupFixtureFile,
+    );
+  } finally {
+    if (stagingDirectory.existsSync()) {
+      stagingDirectory.deleteSync(recursive: true);
+    }
+  }
+}
+
+void _validateFixture(File fixture) {
+  final database = sqlite.sqlite3.open(fixture.path);
+  try {
+    final integrityResults = database
+        .select('PRAGMA integrity_check')
+        .map((row) => row.values.single)
+        .toList(growable: false);
+    if (integrityResults.length != 1 || integrityResults.single != 'ok') {
+      throw StateError(
+        'Generated fixture ${fixture.path} failed integrity_check: '
+        '$integrityResults',
+      );
+    }
+  } finally {
+    database.close();
+  }
+}
+
+void _replaceFixtureSet({
+  required Directory stagingDirectory,
+  required Directory outputDirectory,
+  required FixtureFileReplacer replaceFixtureFile,
+  required FixtureBackupFileMover backupFixtureFile,
+}) {
+  final outputs = [
+    for (final name in _fixtureNames) File('${outputDirectory.path}/$name'),
+  ];
+  final backups = [for (final output in outputs) File('${output.path}.backup')];
+  final existed = [for (final output in outputs) output.existsSync()];
+  final backupCreated = List<bool>.filled(outputs.length, false);
+  final replacementInstalled = List<bool>.filled(outputs.length, false);
+  var succeeded = false;
+  try {
+    for (var index = 0; index < outputs.length; index++) {
+      _deleteDatabaseFiles(backups[index]);
+      if (existed[index]) {
+        try {
+          backupFixtureFile(outputs[index], backups[index]);
+          backupCreated[index] = true;
+        } on Object {
+          backupCreated[index] = backups[index].existsSync();
+          rethrow;
+        }
+      }
+    }
+    for (var index = 0; index < outputs.length; index++) {
+      try {
+        replaceFixtureFile(
+          File('${stagingDirectory.path}/${_fixtureNames[index]}'),
+          outputs[index],
+        );
+        replacementInstalled[index] = true;
+      } on Object {
+        replacementInstalled[index] = outputs[index].existsSync();
+        rethrow;
+      }
+    }
+    succeeded = true;
+  } finally {
+    if (!succeeded) {
+      for (var index = 0; index < outputs.length; index++) {
+        if (replacementInstalled[index]) {
+          _deleteDatabaseFiles(outputs[index]);
+        }
+        if (backupCreated[index] && backups[index].existsSync()) {
+          backups[index].renameSync(outputs[index].path);
+        }
+      }
+    }
+    for (final backup in backups) {
+      _deleteDatabaseFiles(backup);
+    }
+  }
 }
 
 void _checkFixtures(
   List<String> v1CreateStatements,
-  List<String> v2CreateStatements, {
+  List<String> v2CreateStatements,
+  List<String> v3CreateStatements, {
   required FixtureFileReplacer replaceFixtureFile,
+  required FixtureBackupFileMover backupFixtureFile,
 }) {
   final temporaryDirectory = Directory.systemTemp.createTempSync(
     'dailygram-database-fixtures-check-',
@@ -112,7 +230,9 @@ void _checkFixtures(
       outputDirectory: temporaryDirectory,
       v1CreateStatements: v1CreateStatements,
       v2CreateStatements: v2CreateStatements,
+      v3CreateStatements: v3CreateStatements,
       replaceFixtureFile: replaceFixtureFile,
+      backupFixtureFile: backupFixtureFile,
     );
 
     final mismatches = <String>[];
@@ -131,7 +251,7 @@ void _checkFixtures(
     if (mismatches.isNotEmpty) {
       stderr.writeln(
         'Database fixtures do not match $_v1SnapshotPath and '
-        '$_v2SnapshotPath: '
+        '$_v2SnapshotPath and $_v3SnapshotPath: '
         '${mismatches.join(', ')}',
       );
       stderr.writeln(
@@ -143,7 +263,8 @@ void _checkFixtures(
     }
 
     stdout.writeln(
-      'Database fixtures match $_v1SnapshotPath and $_v2SnapshotPath.',
+      'Database fixtures match $_v1SnapshotPath, $_v2SnapshotPath, '
+      'and $_v3SnapshotPath.',
     );
   } finally {
     temporaryDirectory.deleteSync(recursive: true);
@@ -183,15 +304,14 @@ void _generateFixture({
           database.execute(statement);
         }
         _insertCanaryData(database, schemaVersion: schemaVersion);
+        if (schemaVersion >= 3) {
+          for (final statement in reminderDatabaseTriggerStatements) {
+            database.execute(statement);
+          }
+        }
         database.execute('PRAGMA user_version = $schemaVersion');
         if (futureSchema) {
-          database.execute('PRAGMA ignore_check_constraints = ON');
-          database.execute('''
-          UPDATE schema_metadata
-          SET schema_version = 3, minimum_reader_version = 3
-          WHERE singleton_id = 1
-        ''');
-          database.execute('PRAGMA ignore_check_constraints = OFF');
+          _rebuildSchemaMetadataAsFutureV4(database);
           database.execute('''
           CREATE TABLE future_schema_canary (
             id INTEGER NOT NULL PRIMARY KEY,
@@ -200,9 +320,9 @@ void _generateFixture({
         ''');
           database.execute(
             "INSERT INTO future_schema_canary (id, marker) "
-            "VALUES (1, 'future-v3')",
+            "VALUES (1, 'future-v4')",
           );
-          database.execute('PRAGMA user_version = 3');
+          database.execute('PRAGMA user_version = 4');
         }
         database.execute('COMMIT');
       } on Object {
@@ -221,6 +341,31 @@ void _generateFixture({
   } finally {
     _deleteDatabaseFiles(temporary);
   }
+}
+
+void _rebuildSchemaMetadataAsFutureV4(sqlite.Database database) {
+  database.execute(
+    'ALTER TABLE schema_metadata RENAME TO schema_metadata_v3_backup',
+  );
+  database.execute('''
+    CREATE TABLE schema_metadata (
+      singleton_id INTEGER NOT NULL PRIMARY KEY,
+      schema_version INTEGER NOT NULL,
+      minimum_reader_version INTEGER NOT NULL,
+      migrated_at_utc INTEGER NOT NULL,
+      CHECK (singleton_id = 1),
+      CHECK (schema_version = 4),
+      CHECK (minimum_reader_version = 4),
+      CHECK (migrated_at_utc >= 0)
+    )
+  ''');
+  database.execute('''
+    INSERT INTO schema_metadata
+      (singleton_id, schema_version, minimum_reader_version, migrated_at_utc)
+    SELECT singleton_id, 4, 4, migrated_at_utc
+    FROM schema_metadata_v3_backup
+  ''');
+  database.execute('DROP TABLE schema_metadata_v3_backup');
 }
 
 void _replaceFixtureWithBackup({
@@ -250,6 +395,10 @@ void _replaceFixtureWithBackup({
 
 void _replaceFixtureFile(File temporary, File output) {
   temporary.renameSync(output.path);
+}
+
+void _backupFixtureFile(File output, File backup) {
+  output.renameSync(backup.path);
 }
 
 void _insertCanaryData(sqlite.Database database, {required int schemaVersion}) {
@@ -309,6 +458,56 @@ void _insertCanaryData(sqlite.Database database, {required int schemaVersion}) {
       VALUES ('onboarding_complete', 'false', $_fixtureTimestamp)
     ''');
   }
+  if (schemaVersion >= 3) {
+    database.execute('''
+      INSERT INTO app_settings ("key", value_json, updated_at_utc)
+      VALUES ('notification_privacy', 'false', $_fixtureTimestamp)
+    ''');
+    database.execute('''
+      INSERT INTO app_settings ("key", value_json, updated_at_utc)
+      VALUES ('follow_up_default',
+              '{"enabled":true,"interval_minutes":30,"count":2}',
+              $_fixtureTimestamp)
+    ''');
+    database.execute('''
+      INSERT INTO app_settings ("key", value_json, updated_at_utc)
+      VALUES ('reminder_precision_mode', '"ordinary"', $_fixtureTimestamp)
+    ''');
+    database.execute('''
+      INSERT INTO habit_reminder_configs
+        (habit_id, enabled, follow_up_count, follow_up_interval_minutes,
+         created_at_utc, updated_at_utc)
+      VALUES ('fixture-habit', 1, 2, 30, $_fixtureTimestamp,
+              $_fixtureTimestamp)
+    ''');
+    database.execute('''
+      INSERT INTO habit_reminder_times
+        (id, habit_id, minute_of_day, created_at_utc, updated_at_utc)
+      VALUES ('fixture-reminder-time', 'fixture-habit', 480,
+              $_fixtureTimestamp, $_fixtureTimestamp)
+    ''');
+    database.execute('''
+      INSERT INTO scheduled_notifications
+        (id, owner_type, owner_id, source_time_id, business_date,
+         fire_at_utc, expires_at_utc, kind, sequence, status,
+         schedule_revision, terminal_reason, scheduled_mode, payload_version,
+         payload, updated_at_utc)
+      VALUES ('fixture-notification', 'habit', 'fixture-habit',
+              'fixture-reminder-time', '2026-01-05', $_fixtureTimestamp,
+              ${_fixtureTimestamp + 7200000}, 'primary', 0, 'planned', 1,
+              NULL, NULL, 1,
+              '{"id":"fixture-notification","payload_version":1,"schedule_revision":1}',
+              $_fixtureTimestamp)
+    ''');
+    database.execute('''
+      INSERT INTO reminder_runtime_state
+        (singleton_id, last_reconciled_at_utc, last_result, last_error_code,
+         last_recovery_event, last_recovery_at_utc, scheduled_count,
+         retry_count, capacity_waiting_count, payload_version,
+         requested_generation, completed_generation)
+      VALUES (1, NULL, 'idle', NULL, NULL, NULL, 0, 0, 0, 1, 0, 0)
+    ''');
+  }
   database.execute('''
     INSERT INTO widget_bindings
       (platform_widget_id, kind, habit_id, size_class, updated_at_utc)
@@ -319,7 +518,8 @@ void _insertCanaryData(sqlite.Database database, {required int schemaVersion}) {
   database.execute('''
     INSERT INTO schema_metadata
       (singleton_id, schema_version, minimum_reader_version, migrated_at_utc)
-    VALUES (1, $schemaVersion, 1, $_fixtureTimestamp)
+    VALUES (1, $schemaVersion, ${schemaVersion >= 3 ? 3 : 1},
+            $_fixtureTimestamp)
   ''');
 }
 

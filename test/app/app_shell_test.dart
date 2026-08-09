@@ -85,6 +85,15 @@ final class _AppSettingsRepositoryFake implements AppSettingsRepository {
   Future<void> setOnboardingComplete(bool value) async {}
 
   @override
+  Future<void> setNotificationPrivacy(bool value) async {}
+
+  @override
+  Future<void> setFollowUpDefault(FollowUpDefault value) async {}
+
+  @override
+  Future<void> setReminderPrecisionMode(ReminderPrecisionMode value) async {}
+
+  @override
   Future<void> setRolloverMinute(int minuteOfDay) async {}
 
   @override

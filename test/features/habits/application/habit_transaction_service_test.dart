@@ -5,6 +5,8 @@ import 'package:dailygram/core/database/app_database.dart' show AppDatabase;
 import 'package:dailygram/core/database/database_connection.dart';
 import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/errors/transaction_failure.dart';
+import 'package:dailygram/core/settings/app_preferences.dart';
+import 'package:dailygram/core/settings/drift_app_settings_repository.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
@@ -22,6 +24,8 @@ import 'package:dailygram/features/habits/domain/pause_repository.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/habits/domain/schedule_repository.dart'
     as schedule_repository;
+import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:drift/drift.dart' show Variable, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -33,6 +37,8 @@ void main() {
   late DriftHabitRepository habitRepository;
   late DriftPauseRepository pauseRepository;
   late DriftScheduleRepository scheduleRepository;
+  late DriftAppSettingsRepository settingsRepository;
+  late DriftReminderConfigRepository reminderConfigRepository;
   late HabitTransactionService service;
 
   final nowUtc = DateTime.utc(2026, 8, 3, 1);
@@ -43,8 +49,12 @@ void main() {
     habitRepository = DriftHabitRepository(database);
     pauseRepository = DriftPauseRepository(database);
     scheduleRepository = DriftScheduleRepository(database);
+    settingsRepository = DriftAppSettingsRepository(database);
+    reminderConfigRepository = DriftReminderConfigRepository(database);
     service = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,
@@ -89,6 +99,189 @@ void main() {
     expect(schedule.id, 'schedule-1');
     expect(schedule.weekdaysMask, 0x1f);
     expect(schedule.createdAtUtc, nowUtc);
+  });
+
+  test(
+    'create persists the current follow-up default in the same flow',
+    () async {
+      await settingsRepository.setFollowUpDefault(
+        const FollowUpDefault(enabled: true, intervalMinutes: 120, count: 3),
+      );
+
+      await service.createHabit(_createRequest(startsOn: today));
+
+      final config = await reminderConfigRepository.load('habit-1');
+      expect(config.enabled, isFalse);
+      expect(config.minuteOfDays, isEmpty);
+      expect(config.followUpCount, 3);
+      expect(config.followUpIntervalMinutes, 120);
+    },
+  );
+
+  test(
+    'recordToday returns only after reminder invalidation is committed',
+    () async {
+      await service.createHabit(_createRequest(startsOn: today));
+      await database.customStatement(
+        '''
+          INSERT INTO scheduled_notifications
+            (id, owner_type, owner_id, source_time_id, business_date,
+             fire_at_utc, expires_at_utc, kind, sequence, status,
+             schedule_revision, terminal_reason, scheduled_mode,
+             payload_version, payload, updated_at_utc)
+          VALUES ('service-trigger-plan', 'habit', 'habit-1', 'time-1', ?,
+                  ?, ?, 'primary', 0, 'scheduled', 1, NULL, 'ordinary',
+                  1, '{}', 1)
+        ''',
+        [
+          today.toString(),
+          DateTime.utc(2035, 1, 1).millisecondsSinceEpoch,
+          DateTime.utc(2035, 1, 1, 1).millisecondsSinceEpoch,
+        ],
+      );
+      final generationBefore = await database
+          .customSelect(
+            'SELECT requested_generation FROM reminder_runtime_state '
+            'WHERE singleton_id = 1',
+          )
+          .map((row) => row.read<int>('requested_generation'))
+          .getSingle();
+
+      final result = await service.recordToday(
+        _todaySetRequest('habit-1', valueMilli: 10000),
+      );
+
+      expect(result.record?.isComplete, isTrue);
+      expect(
+        await database
+            .customSelect(
+              "SELECT status FROM scheduled_notifications WHERE id = 'service-trigger-plan'",
+            )
+            .map((row) => row.read<String>('status'))
+            .getSingle(),
+        'cancel_pending',
+      );
+      expect(
+        await database
+            .customSelect(
+              'SELECT requested_generation FROM reminder_runtime_state '
+              'WHERE singleton_id = 1',
+            )
+            .map((row) => row.read<int>('requested_generation'))
+            .getSingle(),
+        generationBefore + 1,
+      );
+    },
+  );
+
+  test(
+    'create maps a background settings read failure before starting writes',
+    () async {
+      final temporaryDirectory = await Directory.systemTemp.createTemp(
+        'dailygram-create-settings-read-',
+      );
+      final databaseFile = File('${temporaryDirectory.path}/dailygram.sqlite');
+      final previousWarningSetting =
+          driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      final bootstrap = AppDatabase(
+        NativeDatabase(databaseFile, setup: configureNativeDatabase),
+      );
+      await bootstrap.customSelect('SELECT 1').getSingle();
+      await bootstrap.customStatement('DROP TABLE app_settings');
+      await bootstrap.close();
+
+      final backgroundDatabase = AppDatabase(
+        NativeDatabase.createInBackground(
+          databaseFile,
+          setup: configureNativeDatabase,
+        ),
+      );
+      final backgroundService = HabitTransactionService(
+        database: backgroundDatabase,
+        settingsRepository: DriftAppSettingsRepository(backgroundDatabase),
+        reminderConfigRepository: DriftReminderConfigRepository(
+          backgroundDatabase,
+        ),
+        habitRepository: DriftHabitRepository(backgroundDatabase),
+        pauseRepository: DriftPauseRepository(backgroundDatabase),
+        scheduleRepository: DriftScheduleRepository(backgroundDatabase),
+        recordRepository: DriftRecordRepository(backgroundDatabase),
+        nowUtc: () => nowUtc,
+        currentBusinessDate: () => today,
+        nextId: _IdQueue(['habit-1', 'schedule-1']).next,
+      );
+      try {
+        await expectLater(
+          backgroundService.createHabit(_createRequest(startsOn: today)),
+          throwsA(
+            isA<StorageFailure>().having(
+              (failure) => failure.code,
+              'code',
+              'settings_read_failed',
+            ),
+          ),
+        );
+        expect(await _countRows(backgroundDatabase, 'habits'), 0);
+      } finally {
+        await backgroundDatabase.close();
+        if (temporaryDirectory.existsSync()) {
+          await temporaryDirectory.delete(recursive: true);
+        }
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases =
+            previousWarningSetting;
+      }
+    },
+  );
+
+  test('reminder seed failure rolls the habit and schedule back', () async {
+    await database.customStatement('''
+      CREATE TRIGGER fail_new_habit_reminder_seed
+      BEFORE INSERT ON habit_reminder_configs
+      BEGIN
+        SELECT RAISE(ABORT, 'forced reminder seed failure');
+      END
+    ''');
+
+    await expectLater(
+      service.createHabit(_createRequest(startsOn: today)),
+      throwsA(isA<StorageFailure>()),
+    );
+
+    expect(await _countRows(database, 'habits'), 0);
+    expect(await _countRows(database, 'habit_schedule_versions'), 0);
+    expect(await _countRows(database, 'habit_reminder_configs'), 0);
+  });
+
+  test('editing a habit never reapplies the global reminder seed', () async {
+    await settingsRepository.setFollowUpDefault(
+      const FollowUpDefault(enabled: true, intervalMinutes: 120, count: 3),
+    );
+    await service.createHabit(_createRequest(startsOn: today));
+    final editedResult = ReminderConfig.create(
+      habitId: 'habit-1',
+      enabled: true,
+      minuteOfDays: const [480],
+      followUpCount: 1,
+      followUpIntervalMinutes: 10,
+    );
+    final edited = (editedResult as ReminderConfigSuccess).value;
+    await reminderConfigRepository.save(edited);
+    await settingsRepository.setFollowUpDefault(
+      const FollowUpDefault(enabled: true, intervalMinutes: 60, count: 2),
+    );
+
+    await service.editHabitDetails(
+      const EditHabitDetailsRequest(
+        habitId: 'habit-1',
+        name: 'Read more',
+        unit: 'pages',
+        widgetStepMilli: 1000,
+        colorToken: 'green',
+      ),
+    );
+
+    expect(await reminderConfigRepository.load('habit-1'), edited);
   });
 
   test(
@@ -778,6 +971,8 @@ void main() {
       var mapperCalls = 0;
       service = HabitTransactionService(
         database: database,
+        settingsRepository: settingsRepository,
+        reminderConfigRepository: reminderConfigRepository,
         habitRepository: habitRepository,
         pauseRepository: pauseRepository,
         scheduleRepository: scheduleRepository,
@@ -939,6 +1134,8 @@ void main() {
       final habitId = 'habit-invalid-mask-$index';
       service = HabitTransactionService(
         database: database,
+        settingsRepository: settingsRepository,
+        reminderConfigRepository: reminderConfigRepository,
         habitRepository: habitRepository,
         pauseRepository: pauseRepository,
         scheduleRepository: scheduleRepository,
@@ -982,6 +1179,8 @@ void main() {
       final editedAt = DateTime.utc(2026, 8, 3, 2);
       service = HabitTransactionService(
         database: database,
+        settingsRepository: settingsRepository,
+        reminderConfigRepository: reminderConfigRepository,
         habitRepository: habitRepository,
         pauseRepository: pauseRepository,
         scheduleRepository: scheduleRepository,
@@ -1163,6 +1362,8 @@ void main() {
     () async {
       service = HabitTransactionService(
         database: database,
+        settingsRepository: settingsRepository,
+        reminderConfigRepository: reminderConfigRepository,
         habitRepository: habitRepository,
         pauseRepository: pauseRepository,
         scheduleRepository: scheduleRepository,
@@ -1280,6 +1481,8 @@ void main() {
       for (final (index, mask) in [-1, 0, 128].indexed) {
         service = HabitTransactionService(
           database: database,
+          settingsRepository: settingsRepository,
+          reminderConfigRepository: reminderConfigRepository,
           habitRepository: habitRepository,
           pauseRepository: pauseRepository,
           scheduleRepository: scheduleRepository,
@@ -1463,6 +1666,8 @@ void main() {
       final wednesday = BusinessDate.parse('2026-08-05');
       service = HabitTransactionService(
         database: database,
+        settingsRepository: settingsRepository,
+        reminderConfigRepository: reminderConfigRepository,
         habitRepository: habitRepository,
         pauseRepository: pauseRepository,
         scheduleRepository: scheduleRepository,
@@ -1503,6 +1708,8 @@ void main() {
     );
     service = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,
@@ -1539,6 +1746,8 @@ void main() {
     final dateCompleter = Completer<BusinessDate>();
     final asyncDateService = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,
@@ -1592,6 +1801,8 @@ void main() {
     await pauseRepository.create(CreatePauseCommand(pause: existingPause));
     service = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,
@@ -1747,6 +1958,8 @@ void main() {
     var mapperCalls = 0;
     service = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,
@@ -1792,6 +2005,8 @@ void main() {
     ''');
     service = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,
@@ -1821,6 +2036,8 @@ void main() {
     await _installFailHabitUpdateTrigger(database);
     service = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,
@@ -2286,6 +2503,8 @@ void main() {
     var mapperCalls = 0;
     service = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,
@@ -2337,6 +2556,8 @@ void main() {
       var mapperCalls = 0;
       service = HabitTransactionService(
         database: database,
+        settingsRepository: settingsRepository,
+        reminderConfigRepository: reminderConfigRepository,
         habitRepository: habitRepository,
         pauseRepository: pauseRepository,
         scheduleRepository: scheduleRepository,
@@ -2379,6 +2600,8 @@ void main() {
     var mapperCalls = 0;
     service = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,
@@ -2428,6 +2651,8 @@ void main() {
       var mapperCalls = 0;
       service = HabitTransactionService(
         database: database,
+        settingsRepository: settingsRepository,
+        reminderConfigRepository: reminderConfigRepository,
         habitRepository: habitRepository,
         pauseRepository: pauseRepository,
         scheduleRepository: scheduleRepository,
@@ -2465,6 +2690,8 @@ void main() {
       var mapperCalls = 0;
       service = HabitTransactionService(
         database: database,
+        settingsRepository: settingsRepository,
+        reminderConfigRepository: reminderConfigRepository,
         habitRepository: habitRepository,
         pauseRepository: pauseRepository,
         scheduleRepository: scheduleRepository,
@@ -2513,6 +2740,8 @@ void main() {
       var mapperCalls = 0;
       final fileService = HabitTransactionService(
         database: fileDatabase,
+        settingsRepository: DriftAppSettingsRepository(fileDatabase),
+        reminderConfigRepository: DriftReminderConfigRepository(fileDatabase),
         habitRepository: fileHabitRepository,
         pauseRepository: DriftPauseRepository(fileDatabase),
         scheduleRepository: fileScheduleRepository,
@@ -2586,6 +2815,8 @@ void main() {
 
     service = HabitTransactionService(
       database: database,
+      settingsRepository: settingsRepository,
+      reminderConfigRepository: reminderConfigRepository,
       habitRepository: habitRepository,
       pauseRepository: pauseRepository,
       scheduleRepository: scheduleRepository,

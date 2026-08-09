@@ -3775,6 +3775,2911 @@ class SchemaMetadataCompanion extends UpdateCompanion<SchemaMetadataData> {
   }
 }
 
+class $HabitReminderConfigsTable extends HabitReminderConfigs
+    with TableInfo<$HabitReminderConfigsTable, HabitReminderConfig> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HabitReminderConfigsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _habitIdMeta = const VerificationMeta(
+    'habitId',
+  );
+  @override
+  late final GeneratedColumn<String> habitId = GeneratedColumn<String>(
+    'habit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES habits (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _followUpCountMeta = const VerificationMeta(
+    'followUpCount',
+  );
+  @override
+  late final GeneratedColumn<int> followUpCount = GeneratedColumn<int>(
+    'follow_up_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2),
+  );
+  static const VerificationMeta _followUpIntervalMinutesMeta =
+      const VerificationMeta('followUpIntervalMinutes');
+  @override
+  late final GeneratedColumn<int> followUpIntervalMinutes =
+      GeneratedColumn<int>(
+        'follow_up_interval_minutes',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(30),
+      );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtUtc = GeneratedColumn<int>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtUtcMeta = const VerificationMeta(
+    'updatedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtUtc = GeneratedColumn<int>(
+    'updated_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    habitId,
+    enabled,
+    followUpCount,
+    followUpIntervalMinutes,
+    createdAtUtc,
+    updatedAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'habit_reminder_configs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HabitReminderConfig> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('habit_id')) {
+      context.handle(
+        _habitIdMeta,
+        habitId.isAcceptableOrUnknown(data['habit_id']!, _habitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_habitIdMeta);
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enabledMeta);
+    }
+    if (data.containsKey('follow_up_count')) {
+      context.handle(
+        _followUpCountMeta,
+        followUpCount.isAcceptableOrUnknown(
+          data['follow_up_count']!,
+          _followUpCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('follow_up_interval_minutes')) {
+      context.handle(
+        _followUpIntervalMinutesMeta,
+        followUpIntervalMinutes.isAcceptableOrUnknown(
+          data['follow_up_interval_minutes']!,
+          _followUpIntervalMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    if (data.containsKey('updated_at_utc')) {
+      context.handle(
+        _updatedAtUtcMeta,
+        updatedAtUtc.isAcceptableOrUnknown(
+          data['updated_at_utc']!,
+          _updatedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {habitId};
+  @override
+  HabitReminderConfig map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HabitReminderConfig(
+      habitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}habit_id'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      followUpCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}follow_up_count'],
+      )!,
+      followUpIntervalMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}follow_up_interval_minutes'],
+      )!,
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+      updatedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $HabitReminderConfigsTable createAlias(String alias) {
+    return $HabitReminderConfigsTable(attachedDatabase, alias);
+  }
+}
+
+class HabitReminderConfig extends DataClass
+    implements Insertable<HabitReminderConfig> {
+  final String habitId;
+  final bool enabled;
+  final int followUpCount;
+  final int followUpIntervalMinutes;
+  final int createdAtUtc;
+  final int updatedAtUtc;
+  const HabitReminderConfig({
+    required this.habitId,
+    required this.enabled,
+    required this.followUpCount,
+    required this.followUpIntervalMinutes,
+    required this.createdAtUtc,
+    required this.updatedAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['habit_id'] = Variable<String>(habitId);
+    map['enabled'] = Variable<bool>(enabled);
+    map['follow_up_count'] = Variable<int>(followUpCount);
+    map['follow_up_interval_minutes'] = Variable<int>(followUpIntervalMinutes);
+    map['created_at_utc'] = Variable<int>(createdAtUtc);
+    map['updated_at_utc'] = Variable<int>(updatedAtUtc);
+    return map;
+  }
+
+  HabitReminderConfigsCompanion toCompanion(bool nullToAbsent) {
+    return HabitReminderConfigsCompanion(
+      habitId: Value(habitId),
+      enabled: Value(enabled),
+      followUpCount: Value(followUpCount),
+      followUpIntervalMinutes: Value(followUpIntervalMinutes),
+      createdAtUtc: Value(createdAtUtc),
+      updatedAtUtc: Value(updatedAtUtc),
+    );
+  }
+
+  factory HabitReminderConfig.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HabitReminderConfig(
+      habitId: serializer.fromJson<String>(json['habitId']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      followUpCount: serializer.fromJson<int>(json['followUpCount']),
+      followUpIntervalMinutes: serializer.fromJson<int>(
+        json['followUpIntervalMinutes'],
+      ),
+      createdAtUtc: serializer.fromJson<int>(json['createdAtUtc']),
+      updatedAtUtc: serializer.fromJson<int>(json['updatedAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'habitId': serializer.toJson<String>(habitId),
+      'enabled': serializer.toJson<bool>(enabled),
+      'followUpCount': serializer.toJson<int>(followUpCount),
+      'followUpIntervalMinutes': serializer.toJson<int>(
+        followUpIntervalMinutes,
+      ),
+      'createdAtUtc': serializer.toJson<int>(createdAtUtc),
+      'updatedAtUtc': serializer.toJson<int>(updatedAtUtc),
+    };
+  }
+
+  HabitReminderConfig copyWith({
+    String? habitId,
+    bool? enabled,
+    int? followUpCount,
+    int? followUpIntervalMinutes,
+    int? createdAtUtc,
+    int? updatedAtUtc,
+  }) => HabitReminderConfig(
+    habitId: habitId ?? this.habitId,
+    enabled: enabled ?? this.enabled,
+    followUpCount: followUpCount ?? this.followUpCount,
+    followUpIntervalMinutes:
+        followUpIntervalMinutes ?? this.followUpIntervalMinutes,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+    updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+  );
+  HabitReminderConfig copyWithCompanion(HabitReminderConfigsCompanion data) {
+    return HabitReminderConfig(
+      habitId: data.habitId.present ? data.habitId.value : this.habitId,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      followUpCount: data.followUpCount.present
+          ? data.followUpCount.value
+          : this.followUpCount,
+      followUpIntervalMinutes: data.followUpIntervalMinutes.present
+          ? data.followUpIntervalMinutes.value
+          : this.followUpIntervalMinutes,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+      updatedAtUtc: data.updatedAtUtc.present
+          ? data.updatedAtUtc.value
+          : this.updatedAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitReminderConfig(')
+          ..write('habitId: $habitId, ')
+          ..write('enabled: $enabled, ')
+          ..write('followUpCount: $followUpCount, ')
+          ..write('followUpIntervalMinutes: $followUpIntervalMinutes, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    habitId,
+    enabled,
+    followUpCount,
+    followUpIntervalMinutes,
+    createdAtUtc,
+    updatedAtUtc,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HabitReminderConfig &&
+          other.habitId == this.habitId &&
+          other.enabled == this.enabled &&
+          other.followUpCount == this.followUpCount &&
+          other.followUpIntervalMinutes == this.followUpIntervalMinutes &&
+          other.createdAtUtc == this.createdAtUtc &&
+          other.updatedAtUtc == this.updatedAtUtc);
+}
+
+class HabitReminderConfigsCompanion
+    extends UpdateCompanion<HabitReminderConfig> {
+  final Value<String> habitId;
+  final Value<bool> enabled;
+  final Value<int> followUpCount;
+  final Value<int> followUpIntervalMinutes;
+  final Value<int> createdAtUtc;
+  final Value<int> updatedAtUtc;
+  final Value<int> rowid;
+  const HabitReminderConfigsCompanion({
+    this.habitId = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.followUpCount = const Value.absent(),
+    this.followUpIntervalMinutes = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.updatedAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HabitReminderConfigsCompanion.insert({
+    required String habitId,
+    required bool enabled,
+    this.followUpCount = const Value.absent(),
+    this.followUpIntervalMinutes = const Value.absent(),
+    required int createdAtUtc,
+    required int updatedAtUtc,
+    this.rowid = const Value.absent(),
+  }) : habitId = Value(habitId),
+       enabled = Value(enabled),
+       createdAtUtc = Value(createdAtUtc),
+       updatedAtUtc = Value(updatedAtUtc);
+  static Insertable<HabitReminderConfig> custom({
+    Expression<String>? habitId,
+    Expression<bool>? enabled,
+    Expression<int>? followUpCount,
+    Expression<int>? followUpIntervalMinutes,
+    Expression<int>? createdAtUtc,
+    Expression<int>? updatedAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (habitId != null) 'habit_id': habitId,
+      if (enabled != null) 'enabled': enabled,
+      if (followUpCount != null) 'follow_up_count': followUpCount,
+      if (followUpIntervalMinutes != null)
+        'follow_up_interval_minutes': followUpIntervalMinutes,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HabitReminderConfigsCompanion copyWith({
+    Value<String>? habitId,
+    Value<bool>? enabled,
+    Value<int>? followUpCount,
+    Value<int>? followUpIntervalMinutes,
+    Value<int>? createdAtUtc,
+    Value<int>? updatedAtUtc,
+    Value<int>? rowid,
+  }) {
+    return HabitReminderConfigsCompanion(
+      habitId: habitId ?? this.habitId,
+      enabled: enabled ?? this.enabled,
+      followUpCount: followUpCount ?? this.followUpCount,
+      followUpIntervalMinutes:
+          followUpIntervalMinutes ?? this.followUpIntervalMinutes,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (habitId.present) {
+      map['habit_id'] = Variable<String>(habitId.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (followUpCount.present) {
+      map['follow_up_count'] = Variable<int>(followUpCount.value);
+    }
+    if (followUpIntervalMinutes.present) {
+      map['follow_up_interval_minutes'] = Variable<int>(
+        followUpIntervalMinutes.value,
+      );
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<int>(createdAtUtc.value);
+    }
+    if (updatedAtUtc.present) {
+      map['updated_at_utc'] = Variable<int>(updatedAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitReminderConfigsCompanion(')
+          ..write('habitId: $habitId, ')
+          ..write('enabled: $enabled, ')
+          ..write('followUpCount: $followUpCount, ')
+          ..write('followUpIntervalMinutes: $followUpIntervalMinutes, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HabitReminderTimesTable extends HabitReminderTimes
+    with TableInfo<$HabitReminderTimesTable, HabitReminderTime> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HabitReminderTimesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _habitIdMeta = const VerificationMeta(
+    'habitId',
+  );
+  @override
+  late final GeneratedColumn<String> habitId = GeneratedColumn<String>(
+    'habit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES habits (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _minuteOfDayMeta = const VerificationMeta(
+    'minuteOfDay',
+  );
+  @override
+  late final GeneratedColumn<int> minuteOfDay = GeneratedColumn<int>(
+    'minute_of_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtUtc = GeneratedColumn<int>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtUtcMeta = const VerificationMeta(
+    'updatedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtUtc = GeneratedColumn<int>(
+    'updated_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    habitId,
+    minuteOfDay,
+    createdAtUtc,
+    updatedAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'habit_reminder_times';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HabitReminderTime> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('habit_id')) {
+      context.handle(
+        _habitIdMeta,
+        habitId.isAcceptableOrUnknown(data['habit_id']!, _habitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_habitIdMeta);
+    }
+    if (data.containsKey('minute_of_day')) {
+      context.handle(
+        _minuteOfDayMeta,
+        minuteOfDay.isAcceptableOrUnknown(
+          data['minute_of_day']!,
+          _minuteOfDayMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_minuteOfDayMeta);
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    if (data.containsKey('updated_at_utc')) {
+      context.handle(
+        _updatedAtUtcMeta,
+        updatedAtUtc.isAcceptableOrUnknown(
+          data['updated_at_utc']!,
+          _updatedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HabitReminderTime map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HabitReminderTime(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      habitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}habit_id'],
+      )!,
+      minuteOfDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minute_of_day'],
+      )!,
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+      updatedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $HabitReminderTimesTable createAlias(String alias) {
+    return $HabitReminderTimesTable(attachedDatabase, alias);
+  }
+}
+
+class HabitReminderTime extends DataClass
+    implements Insertable<HabitReminderTime> {
+  final String id;
+  final String habitId;
+  final int minuteOfDay;
+  final int createdAtUtc;
+  final int updatedAtUtc;
+  const HabitReminderTime({
+    required this.id,
+    required this.habitId,
+    required this.minuteOfDay,
+    required this.createdAtUtc,
+    required this.updatedAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['habit_id'] = Variable<String>(habitId);
+    map['minute_of_day'] = Variable<int>(minuteOfDay);
+    map['created_at_utc'] = Variable<int>(createdAtUtc);
+    map['updated_at_utc'] = Variable<int>(updatedAtUtc);
+    return map;
+  }
+
+  HabitReminderTimesCompanion toCompanion(bool nullToAbsent) {
+    return HabitReminderTimesCompanion(
+      id: Value(id),
+      habitId: Value(habitId),
+      minuteOfDay: Value(minuteOfDay),
+      createdAtUtc: Value(createdAtUtc),
+      updatedAtUtc: Value(updatedAtUtc),
+    );
+  }
+
+  factory HabitReminderTime.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HabitReminderTime(
+      id: serializer.fromJson<String>(json['id']),
+      habitId: serializer.fromJson<String>(json['habitId']),
+      minuteOfDay: serializer.fromJson<int>(json['minuteOfDay']),
+      createdAtUtc: serializer.fromJson<int>(json['createdAtUtc']),
+      updatedAtUtc: serializer.fromJson<int>(json['updatedAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'habitId': serializer.toJson<String>(habitId),
+      'minuteOfDay': serializer.toJson<int>(minuteOfDay),
+      'createdAtUtc': serializer.toJson<int>(createdAtUtc),
+      'updatedAtUtc': serializer.toJson<int>(updatedAtUtc),
+    };
+  }
+
+  HabitReminderTime copyWith({
+    String? id,
+    String? habitId,
+    int? minuteOfDay,
+    int? createdAtUtc,
+    int? updatedAtUtc,
+  }) => HabitReminderTime(
+    id: id ?? this.id,
+    habitId: habitId ?? this.habitId,
+    minuteOfDay: minuteOfDay ?? this.minuteOfDay,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+    updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+  );
+  HabitReminderTime copyWithCompanion(HabitReminderTimesCompanion data) {
+    return HabitReminderTime(
+      id: data.id.present ? data.id.value : this.id,
+      habitId: data.habitId.present ? data.habitId.value : this.habitId,
+      minuteOfDay: data.minuteOfDay.present
+          ? data.minuteOfDay.value
+          : this.minuteOfDay,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+      updatedAtUtc: data.updatedAtUtc.present
+          ? data.updatedAtUtc.value
+          : this.updatedAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitReminderTime(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('minuteOfDay: $minuteOfDay, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, habitId, minuteOfDay, createdAtUtc, updatedAtUtc);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HabitReminderTime &&
+          other.id == this.id &&
+          other.habitId == this.habitId &&
+          other.minuteOfDay == this.minuteOfDay &&
+          other.createdAtUtc == this.createdAtUtc &&
+          other.updatedAtUtc == this.updatedAtUtc);
+}
+
+class HabitReminderTimesCompanion extends UpdateCompanion<HabitReminderTime> {
+  final Value<String> id;
+  final Value<String> habitId;
+  final Value<int> minuteOfDay;
+  final Value<int> createdAtUtc;
+  final Value<int> updatedAtUtc;
+  final Value<int> rowid;
+  const HabitReminderTimesCompanion({
+    this.id = const Value.absent(),
+    this.habitId = const Value.absent(),
+    this.minuteOfDay = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.updatedAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HabitReminderTimesCompanion.insert({
+    required String id,
+    required String habitId,
+    required int minuteOfDay,
+    required int createdAtUtc,
+    required int updatedAtUtc,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       habitId = Value(habitId),
+       minuteOfDay = Value(minuteOfDay),
+       createdAtUtc = Value(createdAtUtc),
+       updatedAtUtc = Value(updatedAtUtc);
+  static Insertable<HabitReminderTime> custom({
+    Expression<String>? id,
+    Expression<String>? habitId,
+    Expression<int>? minuteOfDay,
+    Expression<int>? createdAtUtc,
+    Expression<int>? updatedAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (habitId != null) 'habit_id': habitId,
+      if (minuteOfDay != null) 'minute_of_day': minuteOfDay,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HabitReminderTimesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? habitId,
+    Value<int>? minuteOfDay,
+    Value<int>? createdAtUtc,
+    Value<int>? updatedAtUtc,
+    Value<int>? rowid,
+  }) {
+    return HabitReminderTimesCompanion(
+      id: id ?? this.id,
+      habitId: habitId ?? this.habitId,
+      minuteOfDay: minuteOfDay ?? this.minuteOfDay,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (habitId.present) {
+      map['habit_id'] = Variable<String>(habitId.value);
+    }
+    if (minuteOfDay.present) {
+      map['minute_of_day'] = Variable<int>(minuteOfDay.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<int>(createdAtUtc.value);
+    }
+    if (updatedAtUtc.present) {
+      map['updated_at_utc'] = Variable<int>(updatedAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitReminderTimesCompanion(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('minuteOfDay: $minuteOfDay, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ScheduledNotificationsTable extends ScheduledNotifications
+    with TableInfo<$ScheduledNotificationsTable, ScheduledNotification> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ScheduledNotificationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerTypeMeta = const VerificationMeta(
+    'ownerType',
+  );
+  @override
+  late final GeneratedColumn<String> ownerType = GeneratedColumn<String>(
+    'owner_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerIdMeta = const VerificationMeta(
+    'ownerId',
+  );
+  @override
+  late final GeneratedColumn<String> ownerId = GeneratedColumn<String>(
+    'owner_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceTimeIdMeta = const VerificationMeta(
+    'sourceTimeId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceTimeId = GeneratedColumn<String>(
+    'source_time_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _businessDateMeta = const VerificationMeta(
+    'businessDate',
+  );
+  @override
+  late final GeneratedColumn<String> businessDate = GeneratedColumn<String>(
+    'business_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fireAtUtcMeta = const VerificationMeta(
+    'fireAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> fireAtUtc = GeneratedColumn<int>(
+    'fire_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expiresAtUtcMeta = const VerificationMeta(
+    'expiresAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> expiresAtUtc = GeneratedColumn<int>(
+    'expires_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sequenceMeta = const VerificationMeta(
+    'sequence',
+  );
+  @override
+  late final GeneratedColumn<int> sequence = GeneratedColumn<int>(
+    'sequence',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scheduleRevisionMeta = const VerificationMeta(
+    'scheduleRevision',
+  );
+  @override
+  late final GeneratedColumn<int> scheduleRevision = GeneratedColumn<int>(
+    'schedule_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _terminalReasonMeta = const VerificationMeta(
+    'terminalReason',
+  );
+  @override
+  late final GeneratedColumn<String> terminalReason = GeneratedColumn<String>(
+    'terminal_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scheduledModeMeta = const VerificationMeta(
+    'scheduledMode',
+  );
+  @override
+  late final GeneratedColumn<String> scheduledMode = GeneratedColumn<String>(
+    'scheduled_mode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payloadVersionMeta = const VerificationMeta(
+    'payloadVersion',
+  );
+  @override
+  late final GeneratedColumn<int> payloadVersion = GeneratedColumn<int>(
+    'payload_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtUtcMeta = const VerificationMeta(
+    'updatedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtUtc = GeneratedColumn<int>(
+    'updated_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    ownerType,
+    ownerId,
+    sourceTimeId,
+    businessDate,
+    fireAtUtc,
+    expiresAtUtc,
+    kind,
+    sequence,
+    status,
+    scheduleRevision,
+    terminalReason,
+    scheduledMode,
+    payloadVersion,
+    payload,
+    updatedAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'scheduled_notifications';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ScheduledNotification> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner_type')) {
+      context.handle(
+        _ownerTypeMeta,
+        ownerType.isAcceptableOrUnknown(data['owner_type']!, _ownerTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerTypeMeta);
+    }
+    if (data.containsKey('owner_id')) {
+      context.handle(
+        _ownerIdMeta,
+        ownerId.isAcceptableOrUnknown(data['owner_id']!, _ownerIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerIdMeta);
+    }
+    if (data.containsKey('source_time_id')) {
+      context.handle(
+        _sourceTimeIdMeta,
+        sourceTimeId.isAcceptableOrUnknown(
+          data['source_time_id']!,
+          _sourceTimeIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('business_date')) {
+      context.handle(
+        _businessDateMeta,
+        businessDate.isAcceptableOrUnknown(
+          data['business_date']!,
+          _businessDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_businessDateMeta);
+    }
+    if (data.containsKey('fire_at_utc')) {
+      context.handle(
+        _fireAtUtcMeta,
+        fireAtUtc.isAcceptableOrUnknown(data['fire_at_utc']!, _fireAtUtcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fireAtUtcMeta);
+    }
+    if (data.containsKey('expires_at_utc')) {
+      context.handle(
+        _expiresAtUtcMeta,
+        expiresAtUtc.isAcceptableOrUnknown(
+          data['expires_at_utc']!,
+          _expiresAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_expiresAtUtcMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('sequence')) {
+      context.handle(
+        _sequenceMeta,
+        sequence.isAcceptableOrUnknown(data['sequence']!, _sequenceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sequenceMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('schedule_revision')) {
+      context.handle(
+        _scheduleRevisionMeta,
+        scheduleRevision.isAcceptableOrUnknown(
+          data['schedule_revision']!,
+          _scheduleRevisionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scheduleRevisionMeta);
+    }
+    if (data.containsKey('terminal_reason')) {
+      context.handle(
+        _terminalReasonMeta,
+        terminalReason.isAcceptableOrUnknown(
+          data['terminal_reason']!,
+          _terminalReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scheduled_mode')) {
+      context.handle(
+        _scheduledModeMeta,
+        scheduledMode.isAcceptableOrUnknown(
+          data['scheduled_mode']!,
+          _scheduledModeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payload_version')) {
+      context.handle(
+        _payloadVersionMeta,
+        payloadVersion.isAcceptableOrUnknown(
+          data['payload_version']!,
+          _payloadVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadVersionMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('updated_at_utc')) {
+      context.handle(
+        _updatedAtUtcMeta,
+        updatedAtUtc.isAcceptableOrUnknown(
+          data['updated_at_utc']!,
+          _updatedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ScheduledNotification map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ScheduledNotification(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      ownerType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_type'],
+      )!,
+      ownerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner_id'],
+      )!,
+      sourceTimeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_time_id'],
+      ),
+      businessDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}business_date'],
+      )!,
+      fireAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fire_at_utc'],
+      )!,
+      expiresAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expires_at_utc'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      sequence: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sequence'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      scheduleRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}schedule_revision'],
+      )!,
+      terminalReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}terminal_reason'],
+      ),
+      scheduledMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}scheduled_mode'],
+      ),
+      payloadVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payload_version'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      updatedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $ScheduledNotificationsTable createAlias(String alias) {
+    return $ScheduledNotificationsTable(attachedDatabase, alias);
+  }
+}
+
+class ScheduledNotification extends DataClass
+    implements Insertable<ScheduledNotification> {
+  final String id;
+  final String ownerType;
+  final String ownerId;
+  final String? sourceTimeId;
+  final String businessDate;
+  final int fireAtUtc;
+  final int expiresAtUtc;
+  final String kind;
+  final int sequence;
+  final String status;
+  final int scheduleRevision;
+  final String? terminalReason;
+  final String? scheduledMode;
+  final int payloadVersion;
+  final String payload;
+  final int updatedAtUtc;
+  const ScheduledNotification({
+    required this.id,
+    required this.ownerType,
+    required this.ownerId,
+    this.sourceTimeId,
+    required this.businessDate,
+    required this.fireAtUtc,
+    required this.expiresAtUtc,
+    required this.kind,
+    required this.sequence,
+    required this.status,
+    required this.scheduleRevision,
+    this.terminalReason,
+    this.scheduledMode,
+    required this.payloadVersion,
+    required this.payload,
+    required this.updatedAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['owner_type'] = Variable<String>(ownerType);
+    map['owner_id'] = Variable<String>(ownerId);
+    if (!nullToAbsent || sourceTimeId != null) {
+      map['source_time_id'] = Variable<String>(sourceTimeId);
+    }
+    map['business_date'] = Variable<String>(businessDate);
+    map['fire_at_utc'] = Variable<int>(fireAtUtc);
+    map['expires_at_utc'] = Variable<int>(expiresAtUtc);
+    map['kind'] = Variable<String>(kind);
+    map['sequence'] = Variable<int>(sequence);
+    map['status'] = Variable<String>(status);
+    map['schedule_revision'] = Variable<int>(scheduleRevision);
+    if (!nullToAbsent || terminalReason != null) {
+      map['terminal_reason'] = Variable<String>(terminalReason);
+    }
+    if (!nullToAbsent || scheduledMode != null) {
+      map['scheduled_mode'] = Variable<String>(scheduledMode);
+    }
+    map['payload_version'] = Variable<int>(payloadVersion);
+    map['payload'] = Variable<String>(payload);
+    map['updated_at_utc'] = Variable<int>(updatedAtUtc);
+    return map;
+  }
+
+  ScheduledNotificationsCompanion toCompanion(bool nullToAbsent) {
+    return ScheduledNotificationsCompanion(
+      id: Value(id),
+      ownerType: Value(ownerType),
+      ownerId: Value(ownerId),
+      sourceTimeId: sourceTimeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceTimeId),
+      businessDate: Value(businessDate),
+      fireAtUtc: Value(fireAtUtc),
+      expiresAtUtc: Value(expiresAtUtc),
+      kind: Value(kind),
+      sequence: Value(sequence),
+      status: Value(status),
+      scheduleRevision: Value(scheduleRevision),
+      terminalReason: terminalReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(terminalReason),
+      scheduledMode: scheduledMode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(scheduledMode),
+      payloadVersion: Value(payloadVersion),
+      payload: Value(payload),
+      updatedAtUtc: Value(updatedAtUtc),
+    );
+  }
+
+  factory ScheduledNotification.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ScheduledNotification(
+      id: serializer.fromJson<String>(json['id']),
+      ownerType: serializer.fromJson<String>(json['ownerType']),
+      ownerId: serializer.fromJson<String>(json['ownerId']),
+      sourceTimeId: serializer.fromJson<String?>(json['sourceTimeId']),
+      businessDate: serializer.fromJson<String>(json['businessDate']),
+      fireAtUtc: serializer.fromJson<int>(json['fireAtUtc']),
+      expiresAtUtc: serializer.fromJson<int>(json['expiresAtUtc']),
+      kind: serializer.fromJson<String>(json['kind']),
+      sequence: serializer.fromJson<int>(json['sequence']),
+      status: serializer.fromJson<String>(json['status']),
+      scheduleRevision: serializer.fromJson<int>(json['scheduleRevision']),
+      terminalReason: serializer.fromJson<String?>(json['terminalReason']),
+      scheduledMode: serializer.fromJson<String?>(json['scheduledMode']),
+      payloadVersion: serializer.fromJson<int>(json['payloadVersion']),
+      payload: serializer.fromJson<String>(json['payload']),
+      updatedAtUtc: serializer.fromJson<int>(json['updatedAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'ownerType': serializer.toJson<String>(ownerType),
+      'ownerId': serializer.toJson<String>(ownerId),
+      'sourceTimeId': serializer.toJson<String?>(sourceTimeId),
+      'businessDate': serializer.toJson<String>(businessDate),
+      'fireAtUtc': serializer.toJson<int>(fireAtUtc),
+      'expiresAtUtc': serializer.toJson<int>(expiresAtUtc),
+      'kind': serializer.toJson<String>(kind),
+      'sequence': serializer.toJson<int>(sequence),
+      'status': serializer.toJson<String>(status),
+      'scheduleRevision': serializer.toJson<int>(scheduleRevision),
+      'terminalReason': serializer.toJson<String?>(terminalReason),
+      'scheduledMode': serializer.toJson<String?>(scheduledMode),
+      'payloadVersion': serializer.toJson<int>(payloadVersion),
+      'payload': serializer.toJson<String>(payload),
+      'updatedAtUtc': serializer.toJson<int>(updatedAtUtc),
+    };
+  }
+
+  ScheduledNotification copyWith({
+    String? id,
+    String? ownerType,
+    String? ownerId,
+    Value<String?> sourceTimeId = const Value.absent(),
+    String? businessDate,
+    int? fireAtUtc,
+    int? expiresAtUtc,
+    String? kind,
+    int? sequence,
+    String? status,
+    int? scheduleRevision,
+    Value<String?> terminalReason = const Value.absent(),
+    Value<String?> scheduledMode = const Value.absent(),
+    int? payloadVersion,
+    String? payload,
+    int? updatedAtUtc,
+  }) => ScheduledNotification(
+    id: id ?? this.id,
+    ownerType: ownerType ?? this.ownerType,
+    ownerId: ownerId ?? this.ownerId,
+    sourceTimeId: sourceTimeId.present ? sourceTimeId.value : this.sourceTimeId,
+    businessDate: businessDate ?? this.businessDate,
+    fireAtUtc: fireAtUtc ?? this.fireAtUtc,
+    expiresAtUtc: expiresAtUtc ?? this.expiresAtUtc,
+    kind: kind ?? this.kind,
+    sequence: sequence ?? this.sequence,
+    status: status ?? this.status,
+    scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+    terminalReason: terminalReason.present
+        ? terminalReason.value
+        : this.terminalReason,
+    scheduledMode: scheduledMode.present
+        ? scheduledMode.value
+        : this.scheduledMode,
+    payloadVersion: payloadVersion ?? this.payloadVersion,
+    payload: payload ?? this.payload,
+    updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+  );
+  ScheduledNotification copyWithCompanion(
+    ScheduledNotificationsCompanion data,
+  ) {
+    return ScheduledNotification(
+      id: data.id.present ? data.id.value : this.id,
+      ownerType: data.ownerType.present ? data.ownerType.value : this.ownerType,
+      ownerId: data.ownerId.present ? data.ownerId.value : this.ownerId,
+      sourceTimeId: data.sourceTimeId.present
+          ? data.sourceTimeId.value
+          : this.sourceTimeId,
+      businessDate: data.businessDate.present
+          ? data.businessDate.value
+          : this.businessDate,
+      fireAtUtc: data.fireAtUtc.present ? data.fireAtUtc.value : this.fireAtUtc,
+      expiresAtUtc: data.expiresAtUtc.present
+          ? data.expiresAtUtc.value
+          : this.expiresAtUtc,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      sequence: data.sequence.present ? data.sequence.value : this.sequence,
+      status: data.status.present ? data.status.value : this.status,
+      scheduleRevision: data.scheduleRevision.present
+          ? data.scheduleRevision.value
+          : this.scheduleRevision,
+      terminalReason: data.terminalReason.present
+          ? data.terminalReason.value
+          : this.terminalReason,
+      scheduledMode: data.scheduledMode.present
+          ? data.scheduledMode.value
+          : this.scheduledMode,
+      payloadVersion: data.payloadVersion.present
+          ? data.payloadVersion.value
+          : this.payloadVersion,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      updatedAtUtc: data.updatedAtUtc.present
+          ? data.updatedAtUtc.value
+          : this.updatedAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduledNotification(')
+          ..write('id: $id, ')
+          ..write('ownerType: $ownerType, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('sourceTimeId: $sourceTimeId, ')
+          ..write('businessDate: $businessDate, ')
+          ..write('fireAtUtc: $fireAtUtc, ')
+          ..write('expiresAtUtc: $expiresAtUtc, ')
+          ..write('kind: $kind, ')
+          ..write('sequence: $sequence, ')
+          ..write('status: $status, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('terminalReason: $terminalReason, ')
+          ..write('scheduledMode: $scheduledMode, ')
+          ..write('payloadVersion: $payloadVersion, ')
+          ..write('payload: $payload, ')
+          ..write('updatedAtUtc: $updatedAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    ownerType,
+    ownerId,
+    sourceTimeId,
+    businessDate,
+    fireAtUtc,
+    expiresAtUtc,
+    kind,
+    sequence,
+    status,
+    scheduleRevision,
+    terminalReason,
+    scheduledMode,
+    payloadVersion,
+    payload,
+    updatedAtUtc,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ScheduledNotification &&
+          other.id == this.id &&
+          other.ownerType == this.ownerType &&
+          other.ownerId == this.ownerId &&
+          other.sourceTimeId == this.sourceTimeId &&
+          other.businessDate == this.businessDate &&
+          other.fireAtUtc == this.fireAtUtc &&
+          other.expiresAtUtc == this.expiresAtUtc &&
+          other.kind == this.kind &&
+          other.sequence == this.sequence &&
+          other.status == this.status &&
+          other.scheduleRevision == this.scheduleRevision &&
+          other.terminalReason == this.terminalReason &&
+          other.scheduledMode == this.scheduledMode &&
+          other.payloadVersion == this.payloadVersion &&
+          other.payload == this.payload &&
+          other.updatedAtUtc == this.updatedAtUtc);
+}
+
+class ScheduledNotificationsCompanion
+    extends UpdateCompanion<ScheduledNotification> {
+  final Value<String> id;
+  final Value<String> ownerType;
+  final Value<String> ownerId;
+  final Value<String?> sourceTimeId;
+  final Value<String> businessDate;
+  final Value<int> fireAtUtc;
+  final Value<int> expiresAtUtc;
+  final Value<String> kind;
+  final Value<int> sequence;
+  final Value<String> status;
+  final Value<int> scheduleRevision;
+  final Value<String?> terminalReason;
+  final Value<String?> scheduledMode;
+  final Value<int> payloadVersion;
+  final Value<String> payload;
+  final Value<int> updatedAtUtc;
+  final Value<int> rowid;
+  const ScheduledNotificationsCompanion({
+    this.id = const Value.absent(),
+    this.ownerType = const Value.absent(),
+    this.ownerId = const Value.absent(),
+    this.sourceTimeId = const Value.absent(),
+    this.businessDate = const Value.absent(),
+    this.fireAtUtc = const Value.absent(),
+    this.expiresAtUtc = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.sequence = const Value.absent(),
+    this.status = const Value.absent(),
+    this.scheduleRevision = const Value.absent(),
+    this.terminalReason = const Value.absent(),
+    this.scheduledMode = const Value.absent(),
+    this.payloadVersion = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.updatedAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ScheduledNotificationsCompanion.insert({
+    required String id,
+    required String ownerType,
+    required String ownerId,
+    this.sourceTimeId = const Value.absent(),
+    required String businessDate,
+    required int fireAtUtc,
+    required int expiresAtUtc,
+    required String kind,
+    required int sequence,
+    required String status,
+    required int scheduleRevision,
+    this.terminalReason = const Value.absent(),
+    this.scheduledMode = const Value.absent(),
+    required int payloadVersion,
+    required String payload,
+    required int updatedAtUtc,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       ownerType = Value(ownerType),
+       ownerId = Value(ownerId),
+       businessDate = Value(businessDate),
+       fireAtUtc = Value(fireAtUtc),
+       expiresAtUtc = Value(expiresAtUtc),
+       kind = Value(kind),
+       sequence = Value(sequence),
+       status = Value(status),
+       scheduleRevision = Value(scheduleRevision),
+       payloadVersion = Value(payloadVersion),
+       payload = Value(payload),
+       updatedAtUtc = Value(updatedAtUtc);
+  static Insertable<ScheduledNotification> custom({
+    Expression<String>? id,
+    Expression<String>? ownerType,
+    Expression<String>? ownerId,
+    Expression<String>? sourceTimeId,
+    Expression<String>? businessDate,
+    Expression<int>? fireAtUtc,
+    Expression<int>? expiresAtUtc,
+    Expression<String>? kind,
+    Expression<int>? sequence,
+    Expression<String>? status,
+    Expression<int>? scheduleRevision,
+    Expression<String>? terminalReason,
+    Expression<String>? scheduledMode,
+    Expression<int>? payloadVersion,
+    Expression<String>? payload,
+    Expression<int>? updatedAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (ownerType != null) 'owner_type': ownerType,
+      if (ownerId != null) 'owner_id': ownerId,
+      if (sourceTimeId != null) 'source_time_id': sourceTimeId,
+      if (businessDate != null) 'business_date': businessDate,
+      if (fireAtUtc != null) 'fire_at_utc': fireAtUtc,
+      if (expiresAtUtc != null) 'expires_at_utc': expiresAtUtc,
+      if (kind != null) 'kind': kind,
+      if (sequence != null) 'sequence': sequence,
+      if (status != null) 'status': status,
+      if (scheduleRevision != null) 'schedule_revision': scheduleRevision,
+      if (terminalReason != null) 'terminal_reason': terminalReason,
+      if (scheduledMode != null) 'scheduled_mode': scheduledMode,
+      if (payloadVersion != null) 'payload_version': payloadVersion,
+      if (payload != null) 'payload': payload,
+      if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ScheduledNotificationsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? ownerType,
+    Value<String>? ownerId,
+    Value<String?>? sourceTimeId,
+    Value<String>? businessDate,
+    Value<int>? fireAtUtc,
+    Value<int>? expiresAtUtc,
+    Value<String>? kind,
+    Value<int>? sequence,
+    Value<String>? status,
+    Value<int>? scheduleRevision,
+    Value<String?>? terminalReason,
+    Value<String?>? scheduledMode,
+    Value<int>? payloadVersion,
+    Value<String>? payload,
+    Value<int>? updatedAtUtc,
+    Value<int>? rowid,
+  }) {
+    return ScheduledNotificationsCompanion(
+      id: id ?? this.id,
+      ownerType: ownerType ?? this.ownerType,
+      ownerId: ownerId ?? this.ownerId,
+      sourceTimeId: sourceTimeId ?? this.sourceTimeId,
+      businessDate: businessDate ?? this.businessDate,
+      fireAtUtc: fireAtUtc ?? this.fireAtUtc,
+      expiresAtUtc: expiresAtUtc ?? this.expiresAtUtc,
+      kind: kind ?? this.kind,
+      sequence: sequence ?? this.sequence,
+      status: status ?? this.status,
+      scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+      terminalReason: terminalReason ?? this.terminalReason,
+      scheduledMode: scheduledMode ?? this.scheduledMode,
+      payloadVersion: payloadVersion ?? this.payloadVersion,
+      payload: payload ?? this.payload,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (ownerType.present) {
+      map['owner_type'] = Variable<String>(ownerType.value);
+    }
+    if (ownerId.present) {
+      map['owner_id'] = Variable<String>(ownerId.value);
+    }
+    if (sourceTimeId.present) {
+      map['source_time_id'] = Variable<String>(sourceTimeId.value);
+    }
+    if (businessDate.present) {
+      map['business_date'] = Variable<String>(businessDate.value);
+    }
+    if (fireAtUtc.present) {
+      map['fire_at_utc'] = Variable<int>(fireAtUtc.value);
+    }
+    if (expiresAtUtc.present) {
+      map['expires_at_utc'] = Variable<int>(expiresAtUtc.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (sequence.present) {
+      map['sequence'] = Variable<int>(sequence.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (scheduleRevision.present) {
+      map['schedule_revision'] = Variable<int>(scheduleRevision.value);
+    }
+    if (terminalReason.present) {
+      map['terminal_reason'] = Variable<String>(terminalReason.value);
+    }
+    if (scheduledMode.present) {
+      map['scheduled_mode'] = Variable<String>(scheduledMode.value);
+    }
+    if (payloadVersion.present) {
+      map['payload_version'] = Variable<int>(payloadVersion.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (updatedAtUtc.present) {
+      map['updated_at_utc'] = Variable<int>(updatedAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ScheduledNotificationsCompanion(')
+          ..write('id: $id, ')
+          ..write('ownerType: $ownerType, ')
+          ..write('ownerId: $ownerId, ')
+          ..write('sourceTimeId: $sourceTimeId, ')
+          ..write('businessDate: $businessDate, ')
+          ..write('fireAtUtc: $fireAtUtc, ')
+          ..write('expiresAtUtc: $expiresAtUtc, ')
+          ..write('kind: $kind, ')
+          ..write('sequence: $sequence, ')
+          ..write('status: $status, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('terminalReason: $terminalReason, ')
+          ..write('scheduledMode: $scheduledMode, ')
+          ..write('payloadVersion: $payloadVersion, ')
+          ..write('payload: $payload, ')
+          ..write('updatedAtUtc: $updatedAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $NotificationCancellationDebtsTable extends NotificationCancellationDebts
+    with
+        TableInfo<
+          $NotificationCancellationDebtsTable,
+          NotificationCancellationDebt
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $NotificationCancellationDebtsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _stableIdMeta = const VerificationMeta(
+    'stableId',
+  );
+  @override
+  late final GeneratedColumn<String> stableId = GeneratedColumn<String>(
+    'stable_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scheduleRevisionMeta = const VerificationMeta(
+    'scheduleRevision',
+  );
+  @override
+  late final GeneratedColumn<int> scheduleRevision = GeneratedColumn<int>(
+    'schedule_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtUtc = GeneratedColumn<int>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtUtcMeta = const VerificationMeta(
+    'updatedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtUtc = GeneratedColumn<int>(
+    'updated_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    stableId,
+    scheduleRevision,
+    createdAtUtc,
+    updatedAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'notification_cancellation_debts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<NotificationCancellationDebt> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('stable_id')) {
+      context.handle(
+        _stableIdMeta,
+        stableId.isAcceptableOrUnknown(data['stable_id']!, _stableIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stableIdMeta);
+    }
+    if (data.containsKey('schedule_revision')) {
+      context.handle(
+        _scheduleRevisionMeta,
+        scheduleRevision.isAcceptableOrUnknown(
+          data['schedule_revision']!,
+          _scheduleRevisionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scheduleRevisionMeta);
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    if (data.containsKey('updated_at_utc')) {
+      context.handle(
+        _updatedAtUtcMeta,
+        updatedAtUtc.isAcceptableOrUnknown(
+          data['updated_at_utc']!,
+          _updatedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {stableId, scheduleRevision};
+  @override
+  NotificationCancellationDebt map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return NotificationCancellationDebt(
+      stableId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stable_id'],
+      )!,
+      scheduleRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}schedule_revision'],
+      )!,
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+      updatedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $NotificationCancellationDebtsTable createAlias(String alias) {
+    return $NotificationCancellationDebtsTable(attachedDatabase, alias);
+  }
+}
+
+class NotificationCancellationDebt extends DataClass
+    implements Insertable<NotificationCancellationDebt> {
+  final String stableId;
+  final int scheduleRevision;
+  final int createdAtUtc;
+  final int updatedAtUtc;
+  const NotificationCancellationDebt({
+    required this.stableId,
+    required this.scheduleRevision,
+    required this.createdAtUtc,
+    required this.updatedAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['stable_id'] = Variable<String>(stableId);
+    map['schedule_revision'] = Variable<int>(scheduleRevision);
+    map['created_at_utc'] = Variable<int>(createdAtUtc);
+    map['updated_at_utc'] = Variable<int>(updatedAtUtc);
+    return map;
+  }
+
+  NotificationCancellationDebtsCompanion toCompanion(bool nullToAbsent) {
+    return NotificationCancellationDebtsCompanion(
+      stableId: Value(stableId),
+      scheduleRevision: Value(scheduleRevision),
+      createdAtUtc: Value(createdAtUtc),
+      updatedAtUtc: Value(updatedAtUtc),
+    );
+  }
+
+  factory NotificationCancellationDebt.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return NotificationCancellationDebt(
+      stableId: serializer.fromJson<String>(json['stableId']),
+      scheduleRevision: serializer.fromJson<int>(json['scheduleRevision']),
+      createdAtUtc: serializer.fromJson<int>(json['createdAtUtc']),
+      updatedAtUtc: serializer.fromJson<int>(json['updatedAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'stableId': serializer.toJson<String>(stableId),
+      'scheduleRevision': serializer.toJson<int>(scheduleRevision),
+      'createdAtUtc': serializer.toJson<int>(createdAtUtc),
+      'updatedAtUtc': serializer.toJson<int>(updatedAtUtc),
+    };
+  }
+
+  NotificationCancellationDebt copyWith({
+    String? stableId,
+    int? scheduleRevision,
+    int? createdAtUtc,
+    int? updatedAtUtc,
+  }) => NotificationCancellationDebt(
+    stableId: stableId ?? this.stableId,
+    scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+    updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+  );
+  NotificationCancellationDebt copyWithCompanion(
+    NotificationCancellationDebtsCompanion data,
+  ) {
+    return NotificationCancellationDebt(
+      stableId: data.stableId.present ? data.stableId.value : this.stableId,
+      scheduleRevision: data.scheduleRevision.present
+          ? data.scheduleRevision.value
+          : this.scheduleRevision,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+      updatedAtUtc: data.updatedAtUtc.present
+          ? data.updatedAtUtc.value
+          : this.updatedAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NotificationCancellationDebt(')
+          ..write('stableId: $stableId, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(stableId, scheduleRevision, createdAtUtc, updatedAtUtc);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is NotificationCancellationDebt &&
+          other.stableId == this.stableId &&
+          other.scheduleRevision == this.scheduleRevision &&
+          other.createdAtUtc == this.createdAtUtc &&
+          other.updatedAtUtc == this.updatedAtUtc);
+}
+
+class NotificationCancellationDebtsCompanion
+    extends UpdateCompanion<NotificationCancellationDebt> {
+  final Value<String> stableId;
+  final Value<int> scheduleRevision;
+  final Value<int> createdAtUtc;
+  final Value<int> updatedAtUtc;
+  final Value<int> rowid;
+  const NotificationCancellationDebtsCompanion({
+    this.stableId = const Value.absent(),
+    this.scheduleRevision = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.updatedAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  NotificationCancellationDebtsCompanion.insert({
+    required String stableId,
+    required int scheduleRevision,
+    required int createdAtUtc,
+    required int updatedAtUtc,
+    this.rowid = const Value.absent(),
+  }) : stableId = Value(stableId),
+       scheduleRevision = Value(scheduleRevision),
+       createdAtUtc = Value(createdAtUtc),
+       updatedAtUtc = Value(updatedAtUtc);
+  static Insertable<NotificationCancellationDebt> custom({
+    Expression<String>? stableId,
+    Expression<int>? scheduleRevision,
+    Expression<int>? createdAtUtc,
+    Expression<int>? updatedAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (stableId != null) 'stable_id': stableId,
+      if (scheduleRevision != null) 'schedule_revision': scheduleRevision,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  NotificationCancellationDebtsCompanion copyWith({
+    Value<String>? stableId,
+    Value<int>? scheduleRevision,
+    Value<int>? createdAtUtc,
+    Value<int>? updatedAtUtc,
+    Value<int>? rowid,
+  }) {
+    return NotificationCancellationDebtsCompanion(
+      stableId: stableId ?? this.stableId,
+      scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (stableId.present) {
+      map['stable_id'] = Variable<String>(stableId.value);
+    }
+    if (scheduleRevision.present) {
+      map['schedule_revision'] = Variable<int>(scheduleRevision.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<int>(createdAtUtc.value);
+    }
+    if (updatedAtUtc.present) {
+      map['updated_at_utc'] = Variable<int>(updatedAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('NotificationCancellationDebtsCompanion(')
+          ..write('stableId: $stableId, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReminderRuntimeStateTable extends ReminderRuntimeState
+    with TableInfo<$ReminderRuntimeStateTable, ReminderRuntimeStateData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReminderRuntimeStateTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _singletonIdMeta = const VerificationMeta(
+    'singletonId',
+  );
+  @override
+  late final GeneratedColumn<int> singletonId = GeneratedColumn<int>(
+    'singleton_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastReconciledAtUtcMeta =
+      const VerificationMeta('lastReconciledAtUtc');
+  @override
+  late final GeneratedColumn<int> lastReconciledAtUtc = GeneratedColumn<int>(
+    'last_reconciled_at_utc',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastResultMeta = const VerificationMeta(
+    'lastResult',
+  );
+  @override
+  late final GeneratedColumn<String> lastResult = GeneratedColumn<String>(
+    'last_result',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastErrorCodeMeta = const VerificationMeta(
+    'lastErrorCode',
+  );
+  @override
+  late final GeneratedColumn<String> lastErrorCode = GeneratedColumn<String>(
+    'last_error_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastRecoveryEventMeta = const VerificationMeta(
+    'lastRecoveryEvent',
+  );
+  @override
+  late final GeneratedColumn<String> lastRecoveryEvent =
+      GeneratedColumn<String>(
+        'last_recovery_event',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastRecoveryAtUtcMeta = const VerificationMeta(
+    'lastRecoveryAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> lastRecoveryAtUtc = GeneratedColumn<int>(
+    'last_recovery_at_utc',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scheduledCountMeta = const VerificationMeta(
+    'scheduledCount',
+  );
+  @override
+  late final GeneratedColumn<int> scheduledCount = GeneratedColumn<int>(
+    'scheduled_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _retryCountMeta = const VerificationMeta(
+    'retryCount',
+  );
+  @override
+  late final GeneratedColumn<int> retryCount = GeneratedColumn<int>(
+    'retry_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _capacityWaitingCountMeta =
+      const VerificationMeta('capacityWaitingCount');
+  @override
+  late final GeneratedColumn<int> capacityWaitingCount = GeneratedColumn<int>(
+    'capacity_waiting_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadVersionMeta = const VerificationMeta(
+    'payloadVersion',
+  );
+  @override
+  late final GeneratedColumn<int> payloadVersion = GeneratedColumn<int>(
+    'payload_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _requestedGenerationMeta =
+      const VerificationMeta('requestedGeneration');
+  @override
+  late final GeneratedColumn<int> requestedGeneration = GeneratedColumn<int>(
+    'requested_generation',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedGenerationMeta =
+      const VerificationMeta('completedGeneration');
+  @override
+  late final GeneratedColumn<int> completedGeneration = GeneratedColumn<int>(
+    'completed_generation',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    singletonId,
+    lastReconciledAtUtc,
+    lastResult,
+    lastErrorCode,
+    lastRecoveryEvent,
+    lastRecoveryAtUtc,
+    scheduledCount,
+    retryCount,
+    capacityWaitingCount,
+    payloadVersion,
+    requestedGeneration,
+    completedGeneration,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reminder_runtime_state';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReminderRuntimeStateData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('singleton_id')) {
+      context.handle(
+        _singletonIdMeta,
+        singletonId.isAcceptableOrUnknown(
+          data['singleton_id']!,
+          _singletonIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_reconciled_at_utc')) {
+      context.handle(
+        _lastReconciledAtUtcMeta,
+        lastReconciledAtUtc.isAcceptableOrUnknown(
+          data['last_reconciled_at_utc']!,
+          _lastReconciledAtUtcMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_result')) {
+      context.handle(
+        _lastResultMeta,
+        lastResult.isAcceptableOrUnknown(data['last_result']!, _lastResultMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lastResultMeta);
+    }
+    if (data.containsKey('last_error_code')) {
+      context.handle(
+        _lastErrorCodeMeta,
+        lastErrorCode.isAcceptableOrUnknown(
+          data['last_error_code']!,
+          _lastErrorCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_recovery_event')) {
+      context.handle(
+        _lastRecoveryEventMeta,
+        lastRecoveryEvent.isAcceptableOrUnknown(
+          data['last_recovery_event']!,
+          _lastRecoveryEventMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_recovery_at_utc')) {
+      context.handle(
+        _lastRecoveryAtUtcMeta,
+        lastRecoveryAtUtc.isAcceptableOrUnknown(
+          data['last_recovery_at_utc']!,
+          _lastRecoveryAtUtcMeta,
+        ),
+      );
+    }
+    if (data.containsKey('scheduled_count')) {
+      context.handle(
+        _scheduledCountMeta,
+        scheduledCount.isAcceptableOrUnknown(
+          data['scheduled_count']!,
+          _scheduledCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scheduledCountMeta);
+    }
+    if (data.containsKey('retry_count')) {
+      context.handle(
+        _retryCountMeta,
+        retryCount.isAcceptableOrUnknown(data['retry_count']!, _retryCountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_retryCountMeta);
+    }
+    if (data.containsKey('capacity_waiting_count')) {
+      context.handle(
+        _capacityWaitingCountMeta,
+        capacityWaitingCount.isAcceptableOrUnknown(
+          data['capacity_waiting_count']!,
+          _capacityWaitingCountMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_capacityWaitingCountMeta);
+    }
+    if (data.containsKey('payload_version')) {
+      context.handle(
+        _payloadVersionMeta,
+        payloadVersion.isAcceptableOrUnknown(
+          data['payload_version']!,
+          _payloadVersionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadVersionMeta);
+    }
+    if (data.containsKey('requested_generation')) {
+      context.handle(
+        _requestedGenerationMeta,
+        requestedGeneration.isAcceptableOrUnknown(
+          data['requested_generation']!,
+          _requestedGenerationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_requestedGenerationMeta);
+    }
+    if (data.containsKey('completed_generation')) {
+      context.handle(
+        _completedGenerationMeta,
+        completedGeneration.isAcceptableOrUnknown(
+          data['completed_generation']!,
+          _completedGenerationMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedGenerationMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {singletonId};
+  @override
+  ReminderRuntimeStateData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReminderRuntimeStateData(
+      singletonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}singleton_id'],
+      )!,
+      lastReconciledAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_reconciled_at_utc'],
+      ),
+      lastResult: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_result'],
+      )!,
+      lastErrorCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error_code'],
+      ),
+      lastRecoveryEvent: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_recovery_event'],
+      ),
+      lastRecoveryAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_recovery_at_utc'],
+      ),
+      scheduledCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}scheduled_count'],
+      )!,
+      retryCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}retry_count'],
+      )!,
+      capacityWaitingCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}capacity_waiting_count'],
+      )!,
+      payloadVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}payload_version'],
+      )!,
+      requestedGeneration: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}requested_generation'],
+      )!,
+      completedGeneration: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}completed_generation'],
+      )!,
+    );
+  }
+
+  @override
+  $ReminderRuntimeStateTable createAlias(String alias) {
+    return $ReminderRuntimeStateTable(attachedDatabase, alias);
+  }
+}
+
+class ReminderRuntimeStateData extends DataClass
+    implements Insertable<ReminderRuntimeStateData> {
+  final int singletonId;
+  final int? lastReconciledAtUtc;
+  final String lastResult;
+  final String? lastErrorCode;
+  final String? lastRecoveryEvent;
+  final int? lastRecoveryAtUtc;
+  final int scheduledCount;
+  final int retryCount;
+  final int capacityWaitingCount;
+  final int payloadVersion;
+  final int requestedGeneration;
+  final int completedGeneration;
+  const ReminderRuntimeStateData({
+    required this.singletonId,
+    this.lastReconciledAtUtc,
+    required this.lastResult,
+    this.lastErrorCode,
+    this.lastRecoveryEvent,
+    this.lastRecoveryAtUtc,
+    required this.scheduledCount,
+    required this.retryCount,
+    required this.capacityWaitingCount,
+    required this.payloadVersion,
+    required this.requestedGeneration,
+    required this.completedGeneration,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['singleton_id'] = Variable<int>(singletonId);
+    if (!nullToAbsent || lastReconciledAtUtc != null) {
+      map['last_reconciled_at_utc'] = Variable<int>(lastReconciledAtUtc);
+    }
+    map['last_result'] = Variable<String>(lastResult);
+    if (!nullToAbsent || lastErrorCode != null) {
+      map['last_error_code'] = Variable<String>(lastErrorCode);
+    }
+    if (!nullToAbsent || lastRecoveryEvent != null) {
+      map['last_recovery_event'] = Variable<String>(lastRecoveryEvent);
+    }
+    if (!nullToAbsent || lastRecoveryAtUtc != null) {
+      map['last_recovery_at_utc'] = Variable<int>(lastRecoveryAtUtc);
+    }
+    map['scheduled_count'] = Variable<int>(scheduledCount);
+    map['retry_count'] = Variable<int>(retryCount);
+    map['capacity_waiting_count'] = Variable<int>(capacityWaitingCount);
+    map['payload_version'] = Variable<int>(payloadVersion);
+    map['requested_generation'] = Variable<int>(requestedGeneration);
+    map['completed_generation'] = Variable<int>(completedGeneration);
+    return map;
+  }
+
+  ReminderRuntimeStateCompanion toCompanion(bool nullToAbsent) {
+    return ReminderRuntimeStateCompanion(
+      singletonId: Value(singletonId),
+      lastReconciledAtUtc: lastReconciledAtUtc == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastReconciledAtUtc),
+      lastResult: Value(lastResult),
+      lastErrorCode: lastErrorCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastErrorCode),
+      lastRecoveryEvent: lastRecoveryEvent == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastRecoveryEvent),
+      lastRecoveryAtUtc: lastRecoveryAtUtc == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastRecoveryAtUtc),
+      scheduledCount: Value(scheduledCount),
+      retryCount: Value(retryCount),
+      capacityWaitingCount: Value(capacityWaitingCount),
+      payloadVersion: Value(payloadVersion),
+      requestedGeneration: Value(requestedGeneration),
+      completedGeneration: Value(completedGeneration),
+    );
+  }
+
+  factory ReminderRuntimeStateData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReminderRuntimeStateData(
+      singletonId: serializer.fromJson<int>(json['singletonId']),
+      lastReconciledAtUtc: serializer.fromJson<int?>(
+        json['lastReconciledAtUtc'],
+      ),
+      lastResult: serializer.fromJson<String>(json['lastResult']),
+      lastErrorCode: serializer.fromJson<String?>(json['lastErrorCode']),
+      lastRecoveryEvent: serializer.fromJson<String?>(
+        json['lastRecoveryEvent'],
+      ),
+      lastRecoveryAtUtc: serializer.fromJson<int?>(json['lastRecoveryAtUtc']),
+      scheduledCount: serializer.fromJson<int>(json['scheduledCount']),
+      retryCount: serializer.fromJson<int>(json['retryCount']),
+      capacityWaitingCount: serializer.fromJson<int>(
+        json['capacityWaitingCount'],
+      ),
+      payloadVersion: serializer.fromJson<int>(json['payloadVersion']),
+      requestedGeneration: serializer.fromJson<int>(
+        json['requestedGeneration'],
+      ),
+      completedGeneration: serializer.fromJson<int>(
+        json['completedGeneration'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'singletonId': serializer.toJson<int>(singletonId),
+      'lastReconciledAtUtc': serializer.toJson<int?>(lastReconciledAtUtc),
+      'lastResult': serializer.toJson<String>(lastResult),
+      'lastErrorCode': serializer.toJson<String?>(lastErrorCode),
+      'lastRecoveryEvent': serializer.toJson<String?>(lastRecoveryEvent),
+      'lastRecoveryAtUtc': serializer.toJson<int?>(lastRecoveryAtUtc),
+      'scheduledCount': serializer.toJson<int>(scheduledCount),
+      'retryCount': serializer.toJson<int>(retryCount),
+      'capacityWaitingCount': serializer.toJson<int>(capacityWaitingCount),
+      'payloadVersion': serializer.toJson<int>(payloadVersion),
+      'requestedGeneration': serializer.toJson<int>(requestedGeneration),
+      'completedGeneration': serializer.toJson<int>(completedGeneration),
+    };
+  }
+
+  ReminderRuntimeStateData copyWith({
+    int? singletonId,
+    Value<int?> lastReconciledAtUtc = const Value.absent(),
+    String? lastResult,
+    Value<String?> lastErrorCode = const Value.absent(),
+    Value<String?> lastRecoveryEvent = const Value.absent(),
+    Value<int?> lastRecoveryAtUtc = const Value.absent(),
+    int? scheduledCount,
+    int? retryCount,
+    int? capacityWaitingCount,
+    int? payloadVersion,
+    int? requestedGeneration,
+    int? completedGeneration,
+  }) => ReminderRuntimeStateData(
+    singletonId: singletonId ?? this.singletonId,
+    lastReconciledAtUtc: lastReconciledAtUtc.present
+        ? lastReconciledAtUtc.value
+        : this.lastReconciledAtUtc,
+    lastResult: lastResult ?? this.lastResult,
+    lastErrorCode: lastErrorCode.present
+        ? lastErrorCode.value
+        : this.lastErrorCode,
+    lastRecoveryEvent: lastRecoveryEvent.present
+        ? lastRecoveryEvent.value
+        : this.lastRecoveryEvent,
+    lastRecoveryAtUtc: lastRecoveryAtUtc.present
+        ? lastRecoveryAtUtc.value
+        : this.lastRecoveryAtUtc,
+    scheduledCount: scheduledCount ?? this.scheduledCount,
+    retryCount: retryCount ?? this.retryCount,
+    capacityWaitingCount: capacityWaitingCount ?? this.capacityWaitingCount,
+    payloadVersion: payloadVersion ?? this.payloadVersion,
+    requestedGeneration: requestedGeneration ?? this.requestedGeneration,
+    completedGeneration: completedGeneration ?? this.completedGeneration,
+  );
+  ReminderRuntimeStateData copyWithCompanion(
+    ReminderRuntimeStateCompanion data,
+  ) {
+    return ReminderRuntimeStateData(
+      singletonId: data.singletonId.present
+          ? data.singletonId.value
+          : this.singletonId,
+      lastReconciledAtUtc: data.lastReconciledAtUtc.present
+          ? data.lastReconciledAtUtc.value
+          : this.lastReconciledAtUtc,
+      lastResult: data.lastResult.present
+          ? data.lastResult.value
+          : this.lastResult,
+      lastErrorCode: data.lastErrorCode.present
+          ? data.lastErrorCode.value
+          : this.lastErrorCode,
+      lastRecoveryEvent: data.lastRecoveryEvent.present
+          ? data.lastRecoveryEvent.value
+          : this.lastRecoveryEvent,
+      lastRecoveryAtUtc: data.lastRecoveryAtUtc.present
+          ? data.lastRecoveryAtUtc.value
+          : this.lastRecoveryAtUtc,
+      scheduledCount: data.scheduledCount.present
+          ? data.scheduledCount.value
+          : this.scheduledCount,
+      retryCount: data.retryCount.present
+          ? data.retryCount.value
+          : this.retryCount,
+      capacityWaitingCount: data.capacityWaitingCount.present
+          ? data.capacityWaitingCount.value
+          : this.capacityWaitingCount,
+      payloadVersion: data.payloadVersion.present
+          ? data.payloadVersion.value
+          : this.payloadVersion,
+      requestedGeneration: data.requestedGeneration.present
+          ? data.requestedGeneration.value
+          : this.requestedGeneration,
+      completedGeneration: data.completedGeneration.present
+          ? data.completedGeneration.value
+          : this.completedGeneration,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReminderRuntimeStateData(')
+          ..write('singletonId: $singletonId, ')
+          ..write('lastReconciledAtUtc: $lastReconciledAtUtc, ')
+          ..write('lastResult: $lastResult, ')
+          ..write('lastErrorCode: $lastErrorCode, ')
+          ..write('lastRecoveryEvent: $lastRecoveryEvent, ')
+          ..write('lastRecoveryAtUtc: $lastRecoveryAtUtc, ')
+          ..write('scheduledCount: $scheduledCount, ')
+          ..write('retryCount: $retryCount, ')
+          ..write('capacityWaitingCount: $capacityWaitingCount, ')
+          ..write('payloadVersion: $payloadVersion, ')
+          ..write('requestedGeneration: $requestedGeneration, ')
+          ..write('completedGeneration: $completedGeneration')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    singletonId,
+    lastReconciledAtUtc,
+    lastResult,
+    lastErrorCode,
+    lastRecoveryEvent,
+    lastRecoveryAtUtc,
+    scheduledCount,
+    retryCount,
+    capacityWaitingCount,
+    payloadVersion,
+    requestedGeneration,
+    completedGeneration,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReminderRuntimeStateData &&
+          other.singletonId == this.singletonId &&
+          other.lastReconciledAtUtc == this.lastReconciledAtUtc &&
+          other.lastResult == this.lastResult &&
+          other.lastErrorCode == this.lastErrorCode &&
+          other.lastRecoveryEvent == this.lastRecoveryEvent &&
+          other.lastRecoveryAtUtc == this.lastRecoveryAtUtc &&
+          other.scheduledCount == this.scheduledCount &&
+          other.retryCount == this.retryCount &&
+          other.capacityWaitingCount == this.capacityWaitingCount &&
+          other.payloadVersion == this.payloadVersion &&
+          other.requestedGeneration == this.requestedGeneration &&
+          other.completedGeneration == this.completedGeneration);
+}
+
+class ReminderRuntimeStateCompanion
+    extends UpdateCompanion<ReminderRuntimeStateData> {
+  final Value<int> singletonId;
+  final Value<int?> lastReconciledAtUtc;
+  final Value<String> lastResult;
+  final Value<String?> lastErrorCode;
+  final Value<String?> lastRecoveryEvent;
+  final Value<int?> lastRecoveryAtUtc;
+  final Value<int> scheduledCount;
+  final Value<int> retryCount;
+  final Value<int> capacityWaitingCount;
+  final Value<int> payloadVersion;
+  final Value<int> requestedGeneration;
+  final Value<int> completedGeneration;
+  const ReminderRuntimeStateCompanion({
+    this.singletonId = const Value.absent(),
+    this.lastReconciledAtUtc = const Value.absent(),
+    this.lastResult = const Value.absent(),
+    this.lastErrorCode = const Value.absent(),
+    this.lastRecoveryEvent = const Value.absent(),
+    this.lastRecoveryAtUtc = const Value.absent(),
+    this.scheduledCount = const Value.absent(),
+    this.retryCount = const Value.absent(),
+    this.capacityWaitingCount = const Value.absent(),
+    this.payloadVersion = const Value.absent(),
+    this.requestedGeneration = const Value.absent(),
+    this.completedGeneration = const Value.absent(),
+  });
+  ReminderRuntimeStateCompanion.insert({
+    this.singletonId = const Value.absent(),
+    this.lastReconciledAtUtc = const Value.absent(),
+    required String lastResult,
+    this.lastErrorCode = const Value.absent(),
+    this.lastRecoveryEvent = const Value.absent(),
+    this.lastRecoveryAtUtc = const Value.absent(),
+    required int scheduledCount,
+    required int retryCount,
+    required int capacityWaitingCount,
+    required int payloadVersion,
+    required int requestedGeneration,
+    required int completedGeneration,
+  }) : lastResult = Value(lastResult),
+       scheduledCount = Value(scheduledCount),
+       retryCount = Value(retryCount),
+       capacityWaitingCount = Value(capacityWaitingCount),
+       payloadVersion = Value(payloadVersion),
+       requestedGeneration = Value(requestedGeneration),
+       completedGeneration = Value(completedGeneration);
+  static Insertable<ReminderRuntimeStateData> custom({
+    Expression<int>? singletonId,
+    Expression<int>? lastReconciledAtUtc,
+    Expression<String>? lastResult,
+    Expression<String>? lastErrorCode,
+    Expression<String>? lastRecoveryEvent,
+    Expression<int>? lastRecoveryAtUtc,
+    Expression<int>? scheduledCount,
+    Expression<int>? retryCount,
+    Expression<int>? capacityWaitingCount,
+    Expression<int>? payloadVersion,
+    Expression<int>? requestedGeneration,
+    Expression<int>? completedGeneration,
+  }) {
+    return RawValuesInsertable({
+      if (singletonId != null) 'singleton_id': singletonId,
+      if (lastReconciledAtUtc != null)
+        'last_reconciled_at_utc': lastReconciledAtUtc,
+      if (lastResult != null) 'last_result': lastResult,
+      if (lastErrorCode != null) 'last_error_code': lastErrorCode,
+      if (lastRecoveryEvent != null) 'last_recovery_event': lastRecoveryEvent,
+      if (lastRecoveryAtUtc != null) 'last_recovery_at_utc': lastRecoveryAtUtc,
+      if (scheduledCount != null) 'scheduled_count': scheduledCount,
+      if (retryCount != null) 'retry_count': retryCount,
+      if (capacityWaitingCount != null)
+        'capacity_waiting_count': capacityWaitingCount,
+      if (payloadVersion != null) 'payload_version': payloadVersion,
+      if (requestedGeneration != null)
+        'requested_generation': requestedGeneration,
+      if (completedGeneration != null)
+        'completed_generation': completedGeneration,
+    });
+  }
+
+  ReminderRuntimeStateCompanion copyWith({
+    Value<int>? singletonId,
+    Value<int?>? lastReconciledAtUtc,
+    Value<String>? lastResult,
+    Value<String?>? lastErrorCode,
+    Value<String?>? lastRecoveryEvent,
+    Value<int?>? lastRecoveryAtUtc,
+    Value<int>? scheduledCount,
+    Value<int>? retryCount,
+    Value<int>? capacityWaitingCount,
+    Value<int>? payloadVersion,
+    Value<int>? requestedGeneration,
+    Value<int>? completedGeneration,
+  }) {
+    return ReminderRuntimeStateCompanion(
+      singletonId: singletonId ?? this.singletonId,
+      lastReconciledAtUtc: lastReconciledAtUtc ?? this.lastReconciledAtUtc,
+      lastResult: lastResult ?? this.lastResult,
+      lastErrorCode: lastErrorCode ?? this.lastErrorCode,
+      lastRecoveryEvent: lastRecoveryEvent ?? this.lastRecoveryEvent,
+      lastRecoveryAtUtc: lastRecoveryAtUtc ?? this.lastRecoveryAtUtc,
+      scheduledCount: scheduledCount ?? this.scheduledCount,
+      retryCount: retryCount ?? this.retryCount,
+      capacityWaitingCount: capacityWaitingCount ?? this.capacityWaitingCount,
+      payloadVersion: payloadVersion ?? this.payloadVersion,
+      requestedGeneration: requestedGeneration ?? this.requestedGeneration,
+      completedGeneration: completedGeneration ?? this.completedGeneration,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (singletonId.present) {
+      map['singleton_id'] = Variable<int>(singletonId.value);
+    }
+    if (lastReconciledAtUtc.present) {
+      map['last_reconciled_at_utc'] = Variable<int>(lastReconciledAtUtc.value);
+    }
+    if (lastResult.present) {
+      map['last_result'] = Variable<String>(lastResult.value);
+    }
+    if (lastErrorCode.present) {
+      map['last_error_code'] = Variable<String>(lastErrorCode.value);
+    }
+    if (lastRecoveryEvent.present) {
+      map['last_recovery_event'] = Variable<String>(lastRecoveryEvent.value);
+    }
+    if (lastRecoveryAtUtc.present) {
+      map['last_recovery_at_utc'] = Variable<int>(lastRecoveryAtUtc.value);
+    }
+    if (scheduledCount.present) {
+      map['scheduled_count'] = Variable<int>(scheduledCount.value);
+    }
+    if (retryCount.present) {
+      map['retry_count'] = Variable<int>(retryCount.value);
+    }
+    if (capacityWaitingCount.present) {
+      map['capacity_waiting_count'] = Variable<int>(capacityWaitingCount.value);
+    }
+    if (payloadVersion.present) {
+      map['payload_version'] = Variable<int>(payloadVersion.value);
+    }
+    if (requestedGeneration.present) {
+      map['requested_generation'] = Variable<int>(requestedGeneration.value);
+    }
+    if (completedGeneration.present) {
+      map['completed_generation'] = Variable<int>(completedGeneration.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReminderRuntimeStateCompanion(')
+          ..write('singletonId: $singletonId, ')
+          ..write('lastReconciledAtUtc: $lastReconciledAtUtc, ')
+          ..write('lastResult: $lastResult, ')
+          ..write('lastErrorCode: $lastErrorCode, ')
+          ..write('lastRecoveryEvent: $lastRecoveryEvent, ')
+          ..write('lastRecoveryAtUtc: $lastRecoveryAtUtc, ')
+          ..write('scheduledCount: $scheduledCount, ')
+          ..write('retryCount: $retryCount, ')
+          ..write('capacityWaitingCount: $capacityWaitingCount, ')
+          ..write('payloadVersion: $payloadVersion, ')
+          ..write('requestedGeneration: $requestedGeneration, ')
+          ..write('completedGeneration: $completedGeneration')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3788,6 +6693,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   late final $WidgetBindingsTable widgetBindings = $WidgetBindingsTable(this);
   late final $SchemaMetadataTable schemaMetadata = $SchemaMetadataTable(this);
+  late final $HabitReminderConfigsTable habitReminderConfigs =
+      $HabitReminderConfigsTable(this);
+  late final $HabitReminderTimesTable habitReminderTimes =
+      $HabitReminderTimesTable(this);
+  late final $ScheduledNotificationsTable scheduledNotifications =
+      $ScheduledNotificationsTable(this);
+  late final $NotificationCancellationDebtsTable notificationCancellationDebts =
+      $NotificationCancellationDebtsTable(this);
+  late final $ReminderRuntimeStateTable reminderRuntimeState =
+      $ReminderRuntimeStateTable(this);
   late final Index idxHabitScheduleVersionsHabitEffectiveFrom = Index(
     'idx_habit_schedule_versions_habit_effective_from',
     'CREATE INDEX idx_habit_schedule_versions_habit_effective_from ON habit_schedule_versions (habit_id, effective_from)',
@@ -3804,6 +6719,26 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_habit_pauses_habit_starts_on',
     'CREATE INDEX idx_habit_pauses_habit_starts_on ON habit_pauses (habit_id, starts_on)',
   );
+  late final Index idxHabitReminderTimesHabitMinute = Index(
+    'idx_habit_reminder_times_habit_minute',
+    'CREATE UNIQUE INDEX idx_habit_reminder_times_habit_minute ON habit_reminder_times (habit_id, minute_of_day)',
+  );
+  late final Index idxScheduledNotificationsOwner = Index(
+    'idx_scheduled_notifications_owner',
+    'CREATE INDEX idx_scheduled_notifications_owner ON scheduled_notifications (owner_type, owner_id)',
+  );
+  late final Index idxScheduledNotificationsStatusFire = Index(
+    'idx_scheduled_notifications_status_fire',
+    'CREATE INDEX idx_scheduled_notifications_status_fire ON scheduled_notifications (status, fire_at_utc)',
+  );
+  late final Index idxScheduledNotificationsSourceFire = Index(
+    'idx_scheduled_notifications_source_fire',
+    'CREATE INDEX idx_scheduled_notifications_source_fire ON scheduled_notifications (source_time_id, fire_at_utc)',
+  );
+  late final Index idxScheduledNotificationsDueProjection = Index(
+    'idx_scheduled_notifications_due_projection',
+    'CREATE INDEX idx_scheduled_notifications_due_projection ON scheduled_notifications (owner_id, business_date, status, fire_at_utc)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3817,10 +6752,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appSettings,
     widgetBindings,
     schemaMetadata,
+    habitReminderConfigs,
+    habitReminderTimes,
+    scheduledNotifications,
+    notificationCancellationDebts,
+    reminderRuntimeState,
     idxHabitScheduleVersionsHabitEffectiveFrom,
     idxHabitRecordsBusinessDate,
     idxHabitRecordOperationsHabitDate,
     idxHabitPausesHabitStartsOn,
+    idxHabitReminderTimesHabitMinute,
+    idxScheduledNotificationsOwner,
+    idxScheduledNotificationsStatusFire,
+    idxScheduledNotificationsSourceFire,
+    idxScheduledNotificationsDueProjection,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3858,6 +6803,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('widget_bindings', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'habits',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('habit_reminder_configs', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'habits',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('habit_reminder_times', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3998,6 +6957,52 @@ final class $$HabitsTableReferences
     ).filter((f) => f.habitId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_widgetBindingsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $HabitReminderConfigsTable,
+    List<HabitReminderConfig>
+  >
+  _habitReminderConfigsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.habitReminderConfigs,
+        aliasName: 'habits__id__habit_reminder_configs__habit_id',
+      );
+
+  $$HabitReminderConfigsTableProcessedTableManager
+  get habitReminderConfigsRefs {
+    final manager = $$HabitReminderConfigsTableTableManager(
+      $_db,
+      $_db.habitReminderConfigs,
+    ).filter((f) => f.habitId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _habitReminderConfigsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$HabitReminderTimesTable, List<HabitReminderTime>>
+  _habitReminderTimesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.habitReminderTimes,
+        aliasName: 'habits__id__habit_reminder_times__habit_id',
+      );
+
+  $$HabitReminderTimesTableProcessedTableManager get habitReminderTimesRefs {
+    final manager = $$HabitReminderTimesTableTableManager(
+      $_db,
+      $_db.habitReminderTimes,
+    ).filter((f) => f.habitId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _habitReminderTimesRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4191,6 +7196,56 @@ class $$HabitsTableFilterComposer
           }) => $$WidgetBindingsTableFilterComposer(
             $db: $db,
             $table: $db.widgetBindings,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> habitReminderConfigsRefs(
+    Expression<bool> Function($$HabitReminderConfigsTableFilterComposer f) f,
+  ) {
+    final $$HabitReminderConfigsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.habitReminderConfigs,
+      getReferencedColumn: (t) => t.habitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitReminderConfigsTableFilterComposer(
+            $db: $db,
+            $table: $db.habitReminderConfigs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> habitReminderTimesRefs(
+    Expression<bool> Function($$HabitReminderTimesTableFilterComposer f) f,
+  ) {
+    final $$HabitReminderTimesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.habitReminderTimes,
+      getReferencedColumn: (t) => t.habitId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitReminderTimesTableFilterComposer(
+            $db: $db,
+            $table: $db.habitReminderTimes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4454,6 +7509,58 @@ class $$HabitsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> habitReminderConfigsRefs<T extends Object>(
+    Expression<T> Function($$HabitReminderConfigsTableAnnotationComposer a) f,
+  ) {
+    final $$HabitReminderConfigsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.habitReminderConfigs,
+          getReferencedColumn: (t) => t.habitId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$HabitReminderConfigsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.habitReminderConfigs,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> habitReminderTimesRefs<T extends Object>(
+    Expression<T> Function($$HabitReminderTimesTableAnnotationComposer a) f,
+  ) {
+    final $$HabitReminderTimesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.habitReminderTimes,
+          getReferencedColumn: (t) => t.habitId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$HabitReminderTimesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.habitReminderTimes,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$HabitsTableTableManager
@@ -4475,6 +7582,8 @@ class $$HabitsTableTableManager
             bool habitRecordOperationsRefs,
             bool habitPausesRefs,
             bool widgetBindingsRefs,
+            bool habitReminderConfigsRefs,
+            bool habitReminderTimesRefs,
           })
         > {
   $$HabitsTableTableManager(_$AppDatabase db, $HabitsTable table)
@@ -4561,6 +7670,8 @@ class $$HabitsTableTableManager
                 habitRecordOperationsRefs = false,
                 habitPausesRefs = false,
                 widgetBindingsRefs = false,
+                habitReminderConfigsRefs = false,
+                habitReminderTimesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -4570,6 +7681,8 @@ class $$HabitsTableTableManager
                     if (habitRecordOperationsRefs) db.habitRecordOperations,
                     if (habitPausesRefs) db.habitPauses,
                     if (widgetBindingsRefs) db.widgetBindings,
+                    if (habitReminderConfigsRefs) db.habitReminderConfigs,
+                    if (habitReminderTimesRefs) db.habitReminderTimes,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4679,6 +7792,48 @@ class $$HabitsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (habitReminderConfigsRefs)
+                        await $_getPrefetchedData<
+                          Habit,
+                          $HabitsTable,
+                          HabitReminderConfig
+                        >(
+                          currentTable: table,
+                          referencedTable: $$HabitsTableReferences
+                              ._habitReminderConfigsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$HabitsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).habitReminderConfigsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.habitId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (habitReminderTimesRefs)
+                        await $_getPrefetchedData<
+                          Habit,
+                          $HabitsTable,
+                          HabitReminderTime
+                        >(
+                          currentTable: table,
+                          referencedTable: $$HabitsTableReferences
+                              ._habitReminderTimesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$HabitsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).habitReminderTimesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.habitId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4705,6 +7860,8 @@ typedef $$HabitsTableProcessedTableManager =
         bool habitRecordOperationsRefs,
         bool habitPausesRefs,
         bool widgetBindingsRefs,
+        bool habitReminderConfigsRefs,
+        bool habitReminderTimesRefs,
       })
     >;
 typedef $$HabitScheduleVersionsTableCreateCompanionBuilder =
@@ -6926,6 +10083,1725 @@ typedef $$SchemaMetadataTableProcessedTableManager =
       SchemaMetadataData,
       PrefetchHooks Function()
     >;
+typedef $$HabitReminderConfigsTableCreateCompanionBuilder =
+    HabitReminderConfigsCompanion Function({
+      required String habitId,
+      required bool enabled,
+      Value<int> followUpCount,
+      Value<int> followUpIntervalMinutes,
+      required int createdAtUtc,
+      required int updatedAtUtc,
+      Value<int> rowid,
+    });
+typedef $$HabitReminderConfigsTableUpdateCompanionBuilder =
+    HabitReminderConfigsCompanion Function({
+      Value<String> habitId,
+      Value<bool> enabled,
+      Value<int> followUpCount,
+      Value<int> followUpIntervalMinutes,
+      Value<int> createdAtUtc,
+      Value<int> updatedAtUtc,
+      Value<int> rowid,
+    });
+
+final class $$HabitReminderConfigsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $HabitReminderConfigsTable,
+          HabitReminderConfig
+        > {
+  $$HabitReminderConfigsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $HabitsTable _habitIdTable(_$AppDatabase db) =>
+      db.habits.createAlias('habit_reminder_configs__habit_id__habits__id');
+
+  $$HabitsTableProcessedTableManager get habitId {
+    final $_column = $_itemColumn<String>('habit_id')!;
+
+    final manager = $$HabitsTableTableManager(
+      $_db,
+      $_db.habits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_habitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$HabitReminderConfigsTableFilterComposer
+    extends Composer<_$AppDatabase, $HabitReminderConfigsTable> {
+  $$HabitReminderConfigsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get followUpCount => $composableBuilder(
+    column: $table.followUpCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get followUpIntervalMinutes => $composableBuilder(
+    column: $table.followUpIntervalMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$HabitsTableFilterComposer get habitId {
+    final $$HabitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.habitId,
+      referencedTable: $db.habits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitsTableFilterComposer(
+            $db: $db,
+            $table: $db.habits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HabitReminderConfigsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HabitReminderConfigsTable> {
+  $$HabitReminderConfigsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get followUpCount => $composableBuilder(
+    column: $table.followUpCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get followUpIntervalMinutes => $composableBuilder(
+    column: $table.followUpIntervalMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$HabitsTableOrderingComposer get habitId {
+    final $$HabitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.habitId,
+      referencedTable: $db.habits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.habits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HabitReminderConfigsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HabitReminderConfigsTable> {
+  $$HabitReminderConfigsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<int> get followUpCount => $composableBuilder(
+    column: $table.followUpCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get followUpIntervalMinutes => $composableBuilder(
+    column: $table.followUpIntervalMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => column,
+  );
+
+  $$HabitsTableAnnotationComposer get habitId {
+    final $$HabitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.habitId,
+      referencedTable: $db.habits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.habits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HabitReminderConfigsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HabitReminderConfigsTable,
+          HabitReminderConfig,
+          $$HabitReminderConfigsTableFilterComposer,
+          $$HabitReminderConfigsTableOrderingComposer,
+          $$HabitReminderConfigsTableAnnotationComposer,
+          $$HabitReminderConfigsTableCreateCompanionBuilder,
+          $$HabitReminderConfigsTableUpdateCompanionBuilder,
+          (HabitReminderConfig, $$HabitReminderConfigsTableReferences),
+          HabitReminderConfig,
+          PrefetchHooks Function({bool habitId})
+        > {
+  $$HabitReminderConfigsTableTableManager(
+    _$AppDatabase db,
+    $HabitReminderConfigsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HabitReminderConfigsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HabitReminderConfigsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$HabitReminderConfigsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> habitId = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<int> followUpCount = const Value.absent(),
+                Value<int> followUpIntervalMinutes = const Value.absent(),
+                Value<int> createdAtUtc = const Value.absent(),
+                Value<int> updatedAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HabitReminderConfigsCompanion(
+                habitId: habitId,
+                enabled: enabled,
+                followUpCount: followUpCount,
+                followUpIntervalMinutes: followUpIntervalMinutes,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String habitId,
+                required bool enabled,
+                Value<int> followUpCount = const Value.absent(),
+                Value<int> followUpIntervalMinutes = const Value.absent(),
+                required int createdAtUtc,
+                required int updatedAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => HabitReminderConfigsCompanion.insert(
+                habitId: habitId,
+                enabled: enabled,
+                followUpCount: followUpCount,
+                followUpIntervalMinutes: followUpIntervalMinutes,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$HabitReminderConfigsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({habitId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (habitId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.habitId,
+                                referencedTable:
+                                    $$HabitReminderConfigsTableReferences
+                                        ._habitIdTable(db),
+                                referencedColumn:
+                                    $$HabitReminderConfigsTableReferences
+                                        ._habitIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$HabitReminderConfigsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HabitReminderConfigsTable,
+      HabitReminderConfig,
+      $$HabitReminderConfigsTableFilterComposer,
+      $$HabitReminderConfigsTableOrderingComposer,
+      $$HabitReminderConfigsTableAnnotationComposer,
+      $$HabitReminderConfigsTableCreateCompanionBuilder,
+      $$HabitReminderConfigsTableUpdateCompanionBuilder,
+      (HabitReminderConfig, $$HabitReminderConfigsTableReferences),
+      HabitReminderConfig,
+      PrefetchHooks Function({bool habitId})
+    >;
+typedef $$HabitReminderTimesTableCreateCompanionBuilder =
+    HabitReminderTimesCompanion Function({
+      required String id,
+      required String habitId,
+      required int minuteOfDay,
+      required int createdAtUtc,
+      required int updatedAtUtc,
+      Value<int> rowid,
+    });
+typedef $$HabitReminderTimesTableUpdateCompanionBuilder =
+    HabitReminderTimesCompanion Function({
+      Value<String> id,
+      Value<String> habitId,
+      Value<int> minuteOfDay,
+      Value<int> createdAtUtc,
+      Value<int> updatedAtUtc,
+      Value<int> rowid,
+    });
+
+final class $$HabitReminderTimesTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $HabitReminderTimesTable,
+          HabitReminderTime
+        > {
+  $$HabitReminderTimesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $HabitsTable _habitIdTable(_$AppDatabase db) =>
+      db.habits.createAlias('habit_reminder_times__habit_id__habits__id');
+
+  $$HabitsTableProcessedTableManager get habitId {
+    final $_column = $_itemColumn<String>('habit_id')!;
+
+    final manager = $$HabitsTableTableManager(
+      $_db,
+      $_db.habits,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_habitIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$HabitReminderTimesTableFilterComposer
+    extends Composer<_$AppDatabase, $HabitReminderTimesTable> {
+  $$HabitReminderTimesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minuteOfDay => $composableBuilder(
+    column: $table.minuteOfDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$HabitsTableFilterComposer get habitId {
+    final $$HabitsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.habitId,
+      referencedTable: $db.habits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitsTableFilterComposer(
+            $db: $db,
+            $table: $db.habits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HabitReminderTimesTableOrderingComposer
+    extends Composer<_$AppDatabase, $HabitReminderTimesTable> {
+  $$HabitReminderTimesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minuteOfDay => $composableBuilder(
+    column: $table.minuteOfDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$HabitsTableOrderingComposer get habitId {
+    final $$HabitsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.habitId,
+      referencedTable: $db.habits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitsTableOrderingComposer(
+            $db: $db,
+            $table: $db.habits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HabitReminderTimesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HabitReminderTimesTable> {
+  $$HabitReminderTimesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get minuteOfDay => $composableBuilder(
+    column: $table.minuteOfDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => column,
+  );
+
+  $$HabitsTableAnnotationComposer get habitId {
+    final $$HabitsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.habitId,
+      referencedTable: $db.habits,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HabitsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.habits,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HabitReminderTimesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HabitReminderTimesTable,
+          HabitReminderTime,
+          $$HabitReminderTimesTableFilterComposer,
+          $$HabitReminderTimesTableOrderingComposer,
+          $$HabitReminderTimesTableAnnotationComposer,
+          $$HabitReminderTimesTableCreateCompanionBuilder,
+          $$HabitReminderTimesTableUpdateCompanionBuilder,
+          (HabitReminderTime, $$HabitReminderTimesTableReferences),
+          HabitReminderTime,
+          PrefetchHooks Function({bool habitId})
+        > {
+  $$HabitReminderTimesTableTableManager(
+    _$AppDatabase db,
+    $HabitReminderTimesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HabitReminderTimesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HabitReminderTimesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HabitReminderTimesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> habitId = const Value.absent(),
+                Value<int> minuteOfDay = const Value.absent(),
+                Value<int> createdAtUtc = const Value.absent(),
+                Value<int> updatedAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HabitReminderTimesCompanion(
+                id: id,
+                habitId: habitId,
+                minuteOfDay: minuteOfDay,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String habitId,
+                required int minuteOfDay,
+                required int createdAtUtc,
+                required int updatedAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => HabitReminderTimesCompanion.insert(
+                id: id,
+                habitId: habitId,
+                minuteOfDay: minuteOfDay,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$HabitReminderTimesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({habitId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (habitId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.habitId,
+                                referencedTable:
+                                    $$HabitReminderTimesTableReferences
+                                        ._habitIdTable(db),
+                                referencedColumn:
+                                    $$HabitReminderTimesTableReferences
+                                        ._habitIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$HabitReminderTimesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HabitReminderTimesTable,
+      HabitReminderTime,
+      $$HabitReminderTimesTableFilterComposer,
+      $$HabitReminderTimesTableOrderingComposer,
+      $$HabitReminderTimesTableAnnotationComposer,
+      $$HabitReminderTimesTableCreateCompanionBuilder,
+      $$HabitReminderTimesTableUpdateCompanionBuilder,
+      (HabitReminderTime, $$HabitReminderTimesTableReferences),
+      HabitReminderTime,
+      PrefetchHooks Function({bool habitId})
+    >;
+typedef $$ScheduledNotificationsTableCreateCompanionBuilder =
+    ScheduledNotificationsCompanion Function({
+      required String id,
+      required String ownerType,
+      required String ownerId,
+      Value<String?> sourceTimeId,
+      required String businessDate,
+      required int fireAtUtc,
+      required int expiresAtUtc,
+      required String kind,
+      required int sequence,
+      required String status,
+      required int scheduleRevision,
+      Value<String?> terminalReason,
+      Value<String?> scheduledMode,
+      required int payloadVersion,
+      required String payload,
+      required int updatedAtUtc,
+      Value<int> rowid,
+    });
+typedef $$ScheduledNotificationsTableUpdateCompanionBuilder =
+    ScheduledNotificationsCompanion Function({
+      Value<String> id,
+      Value<String> ownerType,
+      Value<String> ownerId,
+      Value<String?> sourceTimeId,
+      Value<String> businessDate,
+      Value<int> fireAtUtc,
+      Value<int> expiresAtUtc,
+      Value<String> kind,
+      Value<int> sequence,
+      Value<String> status,
+      Value<int> scheduleRevision,
+      Value<String?> terminalReason,
+      Value<String?> scheduledMode,
+      Value<int> payloadVersion,
+      Value<String> payload,
+      Value<int> updatedAtUtc,
+      Value<int> rowid,
+    });
+
+class $$ScheduledNotificationsTableFilterComposer
+    extends Composer<_$AppDatabase, $ScheduledNotificationsTable> {
+  $$ScheduledNotificationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerType => $composableBuilder(
+    column: $table.ownerType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceTimeId => $composableBuilder(
+    column: $table.sourceTimeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get businessDate => $composableBuilder(
+    column: $table.businessDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fireAtUtc => $composableBuilder(
+    column: $table.fireAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expiresAtUtc => $composableBuilder(
+    column: $table.expiresAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sequence => $composableBuilder(
+    column: $table.sequence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get terminalReason => $composableBuilder(
+    column: $table.terminalReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scheduledMode => $composableBuilder(
+    column: $table.scheduledMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get payloadVersion => $composableBuilder(
+    column: $table.payloadVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ScheduledNotificationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ScheduledNotificationsTable> {
+  $$ScheduledNotificationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerType => $composableBuilder(
+    column: $table.ownerType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ownerId => $composableBuilder(
+    column: $table.ownerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceTimeId => $composableBuilder(
+    column: $table.sourceTimeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get businessDate => $composableBuilder(
+    column: $table.businessDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fireAtUtc => $composableBuilder(
+    column: $table.fireAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expiresAtUtc => $composableBuilder(
+    column: $table.expiresAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sequence => $composableBuilder(
+    column: $table.sequence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get terminalReason => $composableBuilder(
+    column: $table.terminalReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scheduledMode => $composableBuilder(
+    column: $table.scheduledMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get payloadVersion => $composableBuilder(
+    column: $table.payloadVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ScheduledNotificationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ScheduledNotificationsTable> {
+  $$ScheduledNotificationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerType =>
+      $composableBuilder(column: $table.ownerType, builder: (column) => column);
+
+  GeneratedColumn<String> get ownerId =>
+      $composableBuilder(column: $table.ownerId, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceTimeId => $composableBuilder(
+    column: $table.sourceTimeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get businessDate => $composableBuilder(
+    column: $table.businessDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get fireAtUtc =>
+      $composableBuilder(column: $table.fireAtUtc, builder: (column) => column);
+
+  GeneratedColumn<int> get expiresAtUtc => $composableBuilder(
+    column: $table.expiresAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get sequence =>
+      $composableBuilder(column: $table.sequence, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get terminalReason => $composableBuilder(
+    column: $table.terminalReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get scheduledMode => $composableBuilder(
+    column: $table.scheduledMode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get payloadVersion => $composableBuilder(
+    column: $table.payloadVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => column,
+  );
+}
+
+class $$ScheduledNotificationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ScheduledNotificationsTable,
+          ScheduledNotification,
+          $$ScheduledNotificationsTableFilterComposer,
+          $$ScheduledNotificationsTableOrderingComposer,
+          $$ScheduledNotificationsTableAnnotationComposer,
+          $$ScheduledNotificationsTableCreateCompanionBuilder,
+          $$ScheduledNotificationsTableUpdateCompanionBuilder,
+          (
+            ScheduledNotification,
+            BaseReferences<
+              _$AppDatabase,
+              $ScheduledNotificationsTable,
+              ScheduledNotification
+            >,
+          ),
+          ScheduledNotification,
+          PrefetchHooks Function()
+        > {
+  $$ScheduledNotificationsTableTableManager(
+    _$AppDatabase db,
+    $ScheduledNotificationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ScheduledNotificationsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ScheduledNotificationsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ScheduledNotificationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> ownerType = const Value.absent(),
+                Value<String> ownerId = const Value.absent(),
+                Value<String?> sourceTimeId = const Value.absent(),
+                Value<String> businessDate = const Value.absent(),
+                Value<int> fireAtUtc = const Value.absent(),
+                Value<int> expiresAtUtc = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> sequence = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> scheduleRevision = const Value.absent(),
+                Value<String?> terminalReason = const Value.absent(),
+                Value<String?> scheduledMode = const Value.absent(),
+                Value<int> payloadVersion = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> updatedAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ScheduledNotificationsCompanion(
+                id: id,
+                ownerType: ownerType,
+                ownerId: ownerId,
+                sourceTimeId: sourceTimeId,
+                businessDate: businessDate,
+                fireAtUtc: fireAtUtc,
+                expiresAtUtc: expiresAtUtc,
+                kind: kind,
+                sequence: sequence,
+                status: status,
+                scheduleRevision: scheduleRevision,
+                terminalReason: terminalReason,
+                scheduledMode: scheduledMode,
+                payloadVersion: payloadVersion,
+                payload: payload,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String ownerType,
+                required String ownerId,
+                Value<String?> sourceTimeId = const Value.absent(),
+                required String businessDate,
+                required int fireAtUtc,
+                required int expiresAtUtc,
+                required String kind,
+                required int sequence,
+                required String status,
+                required int scheduleRevision,
+                Value<String?> terminalReason = const Value.absent(),
+                Value<String?> scheduledMode = const Value.absent(),
+                required int payloadVersion,
+                required String payload,
+                required int updatedAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => ScheduledNotificationsCompanion.insert(
+                id: id,
+                ownerType: ownerType,
+                ownerId: ownerId,
+                sourceTimeId: sourceTimeId,
+                businessDate: businessDate,
+                fireAtUtc: fireAtUtc,
+                expiresAtUtc: expiresAtUtc,
+                kind: kind,
+                sequence: sequence,
+                status: status,
+                scheduleRevision: scheduleRevision,
+                terminalReason: terminalReason,
+                scheduledMode: scheduledMode,
+                payloadVersion: payloadVersion,
+                payload: payload,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ScheduledNotificationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ScheduledNotificationsTable,
+      ScheduledNotification,
+      $$ScheduledNotificationsTableFilterComposer,
+      $$ScheduledNotificationsTableOrderingComposer,
+      $$ScheduledNotificationsTableAnnotationComposer,
+      $$ScheduledNotificationsTableCreateCompanionBuilder,
+      $$ScheduledNotificationsTableUpdateCompanionBuilder,
+      (
+        ScheduledNotification,
+        BaseReferences<
+          _$AppDatabase,
+          $ScheduledNotificationsTable,
+          ScheduledNotification
+        >,
+      ),
+      ScheduledNotification,
+      PrefetchHooks Function()
+    >;
+typedef $$NotificationCancellationDebtsTableCreateCompanionBuilder =
+    NotificationCancellationDebtsCompanion Function({
+      required String stableId,
+      required int scheduleRevision,
+      required int createdAtUtc,
+      required int updatedAtUtc,
+      Value<int> rowid,
+    });
+typedef $$NotificationCancellationDebtsTableUpdateCompanionBuilder =
+    NotificationCancellationDebtsCompanion Function({
+      Value<String> stableId,
+      Value<int> scheduleRevision,
+      Value<int> createdAtUtc,
+      Value<int> updatedAtUtc,
+      Value<int> rowid,
+    });
+
+class $$NotificationCancellationDebtsTableFilterComposer
+    extends Composer<_$AppDatabase, $NotificationCancellationDebtsTable> {
+  $$NotificationCancellationDebtsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get stableId => $composableBuilder(
+    column: $table.stableId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$NotificationCancellationDebtsTableOrderingComposer
+    extends Composer<_$AppDatabase, $NotificationCancellationDebtsTable> {
+  $$NotificationCancellationDebtsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get stableId => $composableBuilder(
+    column: $table.stableId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$NotificationCancellationDebtsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $NotificationCancellationDebtsTable> {
+  $$NotificationCancellationDebtsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get stableId =>
+      $composableBuilder(column: $table.stableId, builder: (column) => column);
+
+  GeneratedColumn<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => column,
+  );
+}
+
+class $$NotificationCancellationDebtsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $NotificationCancellationDebtsTable,
+          NotificationCancellationDebt,
+          $$NotificationCancellationDebtsTableFilterComposer,
+          $$NotificationCancellationDebtsTableOrderingComposer,
+          $$NotificationCancellationDebtsTableAnnotationComposer,
+          $$NotificationCancellationDebtsTableCreateCompanionBuilder,
+          $$NotificationCancellationDebtsTableUpdateCompanionBuilder,
+          (
+            NotificationCancellationDebt,
+            BaseReferences<
+              _$AppDatabase,
+              $NotificationCancellationDebtsTable,
+              NotificationCancellationDebt
+            >,
+          ),
+          NotificationCancellationDebt,
+          PrefetchHooks Function()
+        > {
+  $$NotificationCancellationDebtsTableTableManager(
+    _$AppDatabase db,
+    $NotificationCancellationDebtsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$NotificationCancellationDebtsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$NotificationCancellationDebtsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$NotificationCancellationDebtsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> stableId = const Value.absent(),
+                Value<int> scheduleRevision = const Value.absent(),
+                Value<int> createdAtUtc = const Value.absent(),
+                Value<int> updatedAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => NotificationCancellationDebtsCompanion(
+                stableId: stableId,
+                scheduleRevision: scheduleRevision,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String stableId,
+                required int scheduleRevision,
+                required int createdAtUtc,
+                required int updatedAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => NotificationCancellationDebtsCompanion.insert(
+                stableId: stableId,
+                scheduleRevision: scheduleRevision,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$NotificationCancellationDebtsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $NotificationCancellationDebtsTable,
+      NotificationCancellationDebt,
+      $$NotificationCancellationDebtsTableFilterComposer,
+      $$NotificationCancellationDebtsTableOrderingComposer,
+      $$NotificationCancellationDebtsTableAnnotationComposer,
+      $$NotificationCancellationDebtsTableCreateCompanionBuilder,
+      $$NotificationCancellationDebtsTableUpdateCompanionBuilder,
+      (
+        NotificationCancellationDebt,
+        BaseReferences<
+          _$AppDatabase,
+          $NotificationCancellationDebtsTable,
+          NotificationCancellationDebt
+        >,
+      ),
+      NotificationCancellationDebt,
+      PrefetchHooks Function()
+    >;
+typedef $$ReminderRuntimeStateTableCreateCompanionBuilder =
+    ReminderRuntimeStateCompanion Function({
+      Value<int> singletonId,
+      Value<int?> lastReconciledAtUtc,
+      required String lastResult,
+      Value<String?> lastErrorCode,
+      Value<String?> lastRecoveryEvent,
+      Value<int?> lastRecoveryAtUtc,
+      required int scheduledCount,
+      required int retryCount,
+      required int capacityWaitingCount,
+      required int payloadVersion,
+      required int requestedGeneration,
+      required int completedGeneration,
+    });
+typedef $$ReminderRuntimeStateTableUpdateCompanionBuilder =
+    ReminderRuntimeStateCompanion Function({
+      Value<int> singletonId,
+      Value<int?> lastReconciledAtUtc,
+      Value<String> lastResult,
+      Value<String?> lastErrorCode,
+      Value<String?> lastRecoveryEvent,
+      Value<int?> lastRecoveryAtUtc,
+      Value<int> scheduledCount,
+      Value<int> retryCount,
+      Value<int> capacityWaitingCount,
+      Value<int> payloadVersion,
+      Value<int> requestedGeneration,
+      Value<int> completedGeneration,
+    });
+
+class $$ReminderRuntimeStateTableFilterComposer
+    extends Composer<_$AppDatabase, $ReminderRuntimeStateTable> {
+  $$ReminderRuntimeStateTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get singletonId => $composableBuilder(
+    column: $table.singletonId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastReconciledAtUtc => $composableBuilder(
+    column: $table.lastReconciledAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastResult => $composableBuilder(
+    column: $table.lastResult,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastErrorCode => $composableBuilder(
+    column: $table.lastErrorCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastRecoveryEvent => $composableBuilder(
+    column: $table.lastRecoveryEvent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastRecoveryAtUtc => $composableBuilder(
+    column: $table.lastRecoveryAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scheduledCount => $composableBuilder(
+    column: $table.scheduledCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get retryCount => $composableBuilder(
+    column: $table.retryCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get capacityWaitingCount => $composableBuilder(
+    column: $table.capacityWaitingCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get payloadVersion => $composableBuilder(
+    column: $table.payloadVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get requestedGeneration => $composableBuilder(
+    column: $table.requestedGeneration,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get completedGeneration => $composableBuilder(
+    column: $table.completedGeneration,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReminderRuntimeStateTableOrderingComposer
+    extends Composer<_$AppDatabase, $ReminderRuntimeStateTable> {
+  $$ReminderRuntimeStateTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get singletonId => $composableBuilder(
+    column: $table.singletonId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastReconciledAtUtc => $composableBuilder(
+    column: $table.lastReconciledAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastResult => $composableBuilder(
+    column: $table.lastResult,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastErrorCode => $composableBuilder(
+    column: $table.lastErrorCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastRecoveryEvent => $composableBuilder(
+    column: $table.lastRecoveryEvent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastRecoveryAtUtc => $composableBuilder(
+    column: $table.lastRecoveryAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scheduledCount => $composableBuilder(
+    column: $table.scheduledCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get retryCount => $composableBuilder(
+    column: $table.retryCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get capacityWaitingCount => $composableBuilder(
+    column: $table.capacityWaitingCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get payloadVersion => $composableBuilder(
+    column: $table.payloadVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get requestedGeneration => $composableBuilder(
+    column: $table.requestedGeneration,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get completedGeneration => $composableBuilder(
+    column: $table.completedGeneration,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReminderRuntimeStateTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ReminderRuntimeStateTable> {
+  $$ReminderRuntimeStateTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get singletonId => $composableBuilder(
+    column: $table.singletonId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastReconciledAtUtc => $composableBuilder(
+    column: $table.lastReconciledAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastResult => $composableBuilder(
+    column: $table.lastResult,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastErrorCode => $composableBuilder(
+    column: $table.lastErrorCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastRecoveryEvent => $composableBuilder(
+    column: $table.lastRecoveryEvent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastRecoveryAtUtc => $composableBuilder(
+    column: $table.lastRecoveryAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get scheduledCount => $composableBuilder(
+    column: $table.scheduledCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get retryCount => $composableBuilder(
+    column: $table.retryCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get capacityWaitingCount => $composableBuilder(
+    column: $table.capacityWaitingCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get payloadVersion => $composableBuilder(
+    column: $table.payloadVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get requestedGeneration => $composableBuilder(
+    column: $table.requestedGeneration,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get completedGeneration => $composableBuilder(
+    column: $table.completedGeneration,
+    builder: (column) => column,
+  );
+}
+
+class $$ReminderRuntimeStateTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ReminderRuntimeStateTable,
+          ReminderRuntimeStateData,
+          $$ReminderRuntimeStateTableFilterComposer,
+          $$ReminderRuntimeStateTableOrderingComposer,
+          $$ReminderRuntimeStateTableAnnotationComposer,
+          $$ReminderRuntimeStateTableCreateCompanionBuilder,
+          $$ReminderRuntimeStateTableUpdateCompanionBuilder,
+          (
+            ReminderRuntimeStateData,
+            BaseReferences<
+              _$AppDatabase,
+              $ReminderRuntimeStateTable,
+              ReminderRuntimeStateData
+            >,
+          ),
+          ReminderRuntimeStateData,
+          PrefetchHooks Function()
+        > {
+  $$ReminderRuntimeStateTableTableManager(
+    _$AppDatabase db,
+    $ReminderRuntimeStateTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReminderRuntimeStateTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReminderRuntimeStateTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ReminderRuntimeStateTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> singletonId = const Value.absent(),
+                Value<int?> lastReconciledAtUtc = const Value.absent(),
+                Value<String> lastResult = const Value.absent(),
+                Value<String?> lastErrorCode = const Value.absent(),
+                Value<String?> lastRecoveryEvent = const Value.absent(),
+                Value<int?> lastRecoveryAtUtc = const Value.absent(),
+                Value<int> scheduledCount = const Value.absent(),
+                Value<int> retryCount = const Value.absent(),
+                Value<int> capacityWaitingCount = const Value.absent(),
+                Value<int> payloadVersion = const Value.absent(),
+                Value<int> requestedGeneration = const Value.absent(),
+                Value<int> completedGeneration = const Value.absent(),
+              }) => ReminderRuntimeStateCompanion(
+                singletonId: singletonId,
+                lastReconciledAtUtc: lastReconciledAtUtc,
+                lastResult: lastResult,
+                lastErrorCode: lastErrorCode,
+                lastRecoveryEvent: lastRecoveryEvent,
+                lastRecoveryAtUtc: lastRecoveryAtUtc,
+                scheduledCount: scheduledCount,
+                retryCount: retryCount,
+                capacityWaitingCount: capacityWaitingCount,
+                payloadVersion: payloadVersion,
+                requestedGeneration: requestedGeneration,
+                completedGeneration: completedGeneration,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> singletonId = const Value.absent(),
+                Value<int?> lastReconciledAtUtc = const Value.absent(),
+                required String lastResult,
+                Value<String?> lastErrorCode = const Value.absent(),
+                Value<String?> lastRecoveryEvent = const Value.absent(),
+                Value<int?> lastRecoveryAtUtc = const Value.absent(),
+                required int scheduledCount,
+                required int retryCount,
+                required int capacityWaitingCount,
+                required int payloadVersion,
+                required int requestedGeneration,
+                required int completedGeneration,
+              }) => ReminderRuntimeStateCompanion.insert(
+                singletonId: singletonId,
+                lastReconciledAtUtc: lastReconciledAtUtc,
+                lastResult: lastResult,
+                lastErrorCode: lastErrorCode,
+                lastRecoveryEvent: lastRecoveryEvent,
+                lastRecoveryAtUtc: lastRecoveryAtUtc,
+                scheduledCount: scheduledCount,
+                retryCount: retryCount,
+                capacityWaitingCount: capacityWaitingCount,
+                payloadVersion: payloadVersion,
+                requestedGeneration: requestedGeneration,
+                completedGeneration: completedGeneration,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReminderRuntimeStateTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ReminderRuntimeStateTable,
+      ReminderRuntimeStateData,
+      $$ReminderRuntimeStateTableFilterComposer,
+      $$ReminderRuntimeStateTableOrderingComposer,
+      $$ReminderRuntimeStateTableAnnotationComposer,
+      $$ReminderRuntimeStateTableCreateCompanionBuilder,
+      $$ReminderRuntimeStateTableUpdateCompanionBuilder,
+      (
+        ReminderRuntimeStateData,
+        BaseReferences<
+          _$AppDatabase,
+          $ReminderRuntimeStateTable,
+          ReminderRuntimeStateData
+        >,
+      ),
+      ReminderRuntimeStateData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6946,4 +11822,21 @@ class $AppDatabaseManager {
       $$WidgetBindingsTableTableManager(_db, _db.widgetBindings);
   $$SchemaMetadataTableTableManager get schemaMetadata =>
       $$SchemaMetadataTableTableManager(_db, _db.schemaMetadata);
+  $$HabitReminderConfigsTableTableManager get habitReminderConfigs =>
+      $$HabitReminderConfigsTableTableManager(_db, _db.habitReminderConfigs);
+  $$HabitReminderTimesTableTableManager get habitReminderTimes =>
+      $$HabitReminderTimesTableTableManager(_db, _db.habitReminderTimes);
+  $$ScheduledNotificationsTableTableManager get scheduledNotifications =>
+      $$ScheduledNotificationsTableTableManager(
+        _db,
+        _db.scheduledNotifications,
+      );
+  $$NotificationCancellationDebtsTableTableManager
+  get notificationCancellationDebts =>
+      $$NotificationCancellationDebtsTableTableManager(
+        _db,
+        _db.notificationCancellationDebts,
+      );
+  $$ReminderRuntimeStateTableTableManager get reminderRuntimeState =>
+      $$ReminderRuntimeStateTableTableManager(_db, _db.reminderRuntimeState);
 }

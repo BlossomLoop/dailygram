@@ -1,0 +1,1 @@
+const reminderBackgroundMaxGeneration = 0x7FFFFFFFFFFFFFFF;

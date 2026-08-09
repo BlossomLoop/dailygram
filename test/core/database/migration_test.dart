@@ -11,6 +11,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
+import 'generated/schema_v2.dart' as v2;
 
 void main() {
   late Directory temporaryDirectory;
@@ -50,12 +51,12 @@ void main() {
     );
   });
 
-  test('schema snapshots retain v1 and add the current v2 schema', () async {
+  test('schema snapshots retain v1 and v2 and add current v3 schema', () async {
     final snapshot =
         jsonDecode(await File('test/drift/drift_schema_v1.json').readAsString())
             as Map<String, Object?>;
 
-    expect(GeneratedHelper.versions, [1, 2]);
+    expect(GeneratedHelper.versions, [1, 2, 3]);
     expect((snapshot['_meta']! as Map<String, Object?>)['version'], '1.3.0');
     final entities = snapshot['entities']! as List<Object?>;
     final names = entities
@@ -80,8 +81,48 @@ void main() {
     );
   });
 
+  test('business migration code never executes PRAGMA statements', () {
+    final source = File(
+      'lib/core/database/app_database.dart',
+    ).readAsStringSync();
+    final migrationStart = source.indexOf('Future<void> _migrateV1ToV2');
+    final migrationEnd = source.indexOf(
+      'Future<void> _normalizeLegacyFollowUpInterval',
+    );
+    expect(migrationStart, greaterThanOrEqualTo(0));
+    expect(migrationEnd, greaterThan(migrationStart));
+    final businessMigrationSource = source.substring(
+      migrationStart,
+      migrationEnd,
+    );
+    expect(businessMigrationSource, isNot(contains('PRAGMA')));
+    expect(source, isNot(contains('PRAGMA user_version')));
+  });
+
+  test('v2 snapshot migrates to the current database schema', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final schema = await verifier.schemaAt(2);
+    addTearDown(schema.close);
+    final fixture = v2.DatabaseAtV2(schema.newConnection());
+    await fixture.customStatement('''
+      INSERT INTO schema_metadata
+        (singleton_id, schema_version, minimum_reader_version,
+         migrated_at_utc)
+      VALUES (1, 2, 1, 1)
+    ''');
+    await fixture.close();
+
+    final database = AppDatabase(schema.newConnection());
+    addTearDown(database.close);
+    await verifier.migrateAndValidate(
+      database,
+      2,
+      options: const ValidationOptions(validateDropped: true),
+    );
+  });
+
   test(
-    'v1 fixture migrates to v2 while retaining every pre-existing row value',
+    'v1 fixture upgrades sequentially to v3 and retains all canary values',
     () async {
       final fixture = await _copyFixture(
         temporaryDirectory,
@@ -99,11 +140,19 @@ void main() {
       await database.close();
 
       final after = _readAllFixtureRows(fixture);
-      for (final table in _fixtureTables.keys.where(
+      for (final table in before.keys.where(
         (name) => name != 'app_settings' && name != 'schema_metadata',
       )) {
         expect(after[table], before[table], reason: table);
       }
+      expect(after['habit_reminder_configs'], isEmpty);
+      expect(after['habit_reminder_times'], isEmpty);
+      expect(after['scheduled_notifications'], isEmpty);
+      expect(after['notification_cancellation_debts'], isEmpty);
+      expect(
+        after['reminder_runtime_state']!.single,
+        containsPair('requested_generation', 0),
+      );
       expect(
         after['app_settings'],
         containsAll(before['app_settings']!),
@@ -117,19 +166,104 @@ void main() {
           before['schema_metadata']!.single['singleton_id'],
         ),
       );
-      expect(after['schema_metadata']!.single['schema_version'], 2);
-      expect(after['schema_metadata']!.single['minimum_reader_version'], 1);
+      expect(after['schema_metadata']!.single['schema_version'], 3);
+      expect(after['schema_metadata']!.single['minimum_reader_version'], 3);
       expect(
         after['schema_metadata']!.single['migrated_at_utc'],
         greaterThanOrEqualTo(migrationStartedAt),
       );
-      expect(_readUserVersion(fixture), 2);
+      expect(_readUserVersion(fixture), 3);
       expect(
         _readTableSql(fixture, 'schema_metadata'),
-        contains('CHECK (schema_version = 2)'),
+        contains('CHECK (schema_version = 3)'),
       );
     },
   );
+
+  test('v2 fixture migrates to v3 with normalized reminder defaults', () async {
+    final fixture = await _copyFixture(temporaryDirectory, 'schema_v2.sqlite');
+    final raw = sqlite.sqlite3.open(fixture.path);
+    try {
+      raw.execute('''
+        INSERT INTO app_settings ("key", value_json, updated_at_utc)
+        VALUES ('follow_up_default',
+                '{"enabled":false,"interval_minutes":15,"count":3}', 7)
+      ''');
+      raw.execute('''
+        INSERT INTO app_settings ("key", value_json, updated_at_utc)
+        VALUES ('notification_privacy', 'true', 8)
+      ''');
+    } finally {
+      raw.close();
+    }
+
+    final database = AppDatabase(
+      NativeDatabase(fixture, setup: configureNativeDatabase),
+    );
+    await database.customSelect('SELECT 1').getSingle();
+    await database.close();
+
+    final migrated = sqlite.sqlite3.open(fixture.path);
+    try {
+      final settings = {
+        for (final row in migrated.select(
+          'SELECT "key", value_json FROM app_settings',
+        ))
+          row['key']! as String: row['value_json']! as String,
+      };
+      expect(
+        settings['follow_up_default'],
+        '{"enabled":false,"interval_minutes":30,"count":3}',
+      );
+      expect(settings['notification_privacy'], 'true');
+      expect(settings['reminder_precision_mode'], '"ordinary"');
+      expect(
+        migrated.select('SELECT * FROM reminder_runtime_state').single,
+        containsPair('requested_generation', 0),
+      );
+      migrated.execute(
+        'UPDATE reminder_runtime_state SET last_error_code = ? '
+        'WHERE singleton_id = 1',
+        ['reconcile_retry'],
+      );
+      for (final code in [
+        'alarm.blocked-1',
+        'has space',
+        'has\nnewline',
+        '自由文本',
+        '',
+      ]) {
+        expect(
+          () => migrated.execute(
+            'UPDATE reminder_runtime_state SET last_error_code = ? '
+            'WHERE singleton_id = 1',
+            [code],
+          ),
+          throwsA(anything),
+          reason: code,
+        );
+      }
+      expect(migrated.select('PRAGMA user_version').single.values.single, 3);
+    } finally {
+      migrated.close();
+    }
+  });
+
+  test('opening an already migrated v3 fixture is idempotent', () async {
+    final fixture = await _copyFixture(temporaryDirectory, 'schema_v3.sqlite');
+    final first = AppDatabase(
+      NativeDatabase(fixture, setup: configureNativeDatabase),
+    );
+    await first.customSelect('SELECT 1').getSingle();
+    await first.close();
+    final afterFirst = _readAllFixtureRows(fixture);
+    final second = AppDatabase(
+      NativeDatabase(fixture, setup: configureNativeDatabase),
+    );
+    await second.customSelect('SELECT 1').getSingle();
+    await second.close();
+    expect(_readAllFixtureRows(fixture), afterFirst);
+  });
 
   test('v1 migration installs strict onboarding setting constraints', () async {
     final fixture = await _copyFixture(temporaryDirectory, 'schema_v1.sqlite');
@@ -181,7 +315,7 @@ void main() {
 
   test('failed v1 migration rolls back every schema and data change', () async {
     final fixture = await _copyFixture(temporaryDirectory, 'schema_v1.sqlite');
-    _installFailingMetadataUpdateTrigger(fixture);
+    _installV3RuntimeSchemaConflict(fixture);
     final beforeRows = _readAllFixtureRows(fixture);
     final beforeSchema = _readSchemaObjects(fixture);
     final beforeSettingsSql = _readTableSql(fixture, 'app_settings');
@@ -230,7 +364,7 @@ void main() {
       _mutateMetadata(
         fixture,
         'UPDATE schema_metadata '
-        'SET schema_version = 3, minimum_reader_version = 3',
+        'SET schema_version = 4, minimum_reader_version = 4',
       );
 
       await _expectRejectedWriteWithoutPersistence(fixture);
@@ -284,6 +418,11 @@ const _fixtureTables = <String, String>{
   'app_settings': '"key"',
   'widget_bindings': 'platform_widget_id',
   'schema_metadata': 'singleton_id',
+  'habit_reminder_configs': 'habit_id',
+  'habit_reminder_times': 'id',
+  'scheduled_notifications': 'id',
+  'notification_cancellation_debts': 'stable_id, schedule_revision',
+  'reminder_runtime_state': 'singleton_id',
 };
 
 Future<File> _copyFixture(Directory destination, String name) {
@@ -331,10 +470,14 @@ Map<String, List<Map<String, Object?>>> _readAllFixtureRows(File fixture) {
   try {
     return {
       for (final entry in _fixtureTables.entries)
-        entry.key: database
-            .select('SELECT * FROM "${entry.key}" ORDER BY ${entry.value}')
-            .map(Map<String, Object?>.from)
-            .toList(growable: false),
+        if (database.select(
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+          [entry.key],
+        ).isNotEmpty)
+          entry.key: database
+              .select('SELECT * FROM "${entry.key}" ORDER BY ${entry.value}')
+              .map(Map<String, Object?>.from)
+              .toList(growable: false),
     };
   } finally {
     database.close();
@@ -379,15 +522,12 @@ Map<String, String> _readSchemaObjects(File fixture) {
   }
 }
 
-void _installFailingMetadataUpdateTrigger(File fixture) {
+void _installV3RuntimeSchemaConflict(File fixture) {
   final database = sqlite.sqlite3.open(fixture.path);
   try {
     database.execute('''
-      CREATE TRIGGER fail_schema_metadata_update
-      BEFORE UPDATE ON schema_metadata
-      BEGIN
-        SELECT RAISE(FAIL, 'Injected schema metadata update failure');
-      END
+      CREATE VIEW reminder_runtime_state AS
+      SELECT 1 AS singleton_id
     ''');
   } finally {
     database.close();

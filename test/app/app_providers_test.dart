@@ -15,11 +15,113 @@ import 'package:dailygram/features/habits/data/drift_pause_repository.dart';
 import 'package:dailygram/features/habits/data/drift_record_repository.dart';
 import 'package:dailygram/features/habits/data/drift_schedule_repository.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
+import 'package:dailygram/features/reminders/application/reminder_config_initializer.dart';
+import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'settings provider exposes reminder writes on one repository instance',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      final container = ProviderContainer.test(
+        overrides: [
+          appDatabaseFactoryProvider.overrideWithValue(() => database),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final first = container.read(appSettingsRepositoryProvider);
+      final second = container.read(appSettingsRepositoryProvider);
+      expect(second, same(first));
+
+      await first.setNotificationPrivacy(true);
+      await first.setFollowUpDefault(
+        const FollowUpDefault(enabled: true, intervalMinutes: 60, count: 1),
+      );
+      await first.setReminderPrecisionMode(
+        ReminderPrecisionMode.exactPreferred,
+      );
+
+      final preferences = await first.load();
+      expect(preferences.notificationPrivacy, isTrue);
+      expect(preferences.followUpDefault.intervalMinutes, 60);
+      expect(
+        preferences.reminderPrecisionMode,
+        ReminderPrecisionMode.exactPreferred,
+      );
+    },
+  );
+
+  test('reminder providers are reachable through the composition root', () {
+    final database = AppDatabase(NativeDatabase.memory());
+    final container = ProviderContainer.test(
+      overrides: [appDatabaseFactoryProvider.overrideWithValue(() => database)],
+    );
+    addTearDown(container.dispose);
+
+    final repository = container.read(reminderConfigRepositoryProvider);
+    final initializer = container.read(reminderConfigInitializerProvider);
+
+    expect(repository, isA<DriftReminderConfigRepository>());
+    expect(initializer, isA<ReminderConfigInitializer>());
+    expect(initializer.configRepository, same(repository));
+    expect(
+      initializer.settingsRepository,
+      same(container.read(appSettingsRepositoryProvider)),
+    );
+  });
+
+  test('production habit service creates the current reminder seed', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    final ids = _IdQueue([
+      '11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+    ]);
+    final container = ProviderContainer.test(
+      overrides: [
+        appDatabaseFactoryProvider.overrideWithValue(() => database),
+        utcNowProvider.overrideWithValue(() => DateTime.utc(2026, 8, 3)),
+        uuidV4Provider.overrideWithValue(ids.next),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container
+        .read(appSettingsRepositoryProvider)
+        .setFollowUpDefault(
+          const FollowUpDefault(enabled: true, intervalMinutes: 120, count: 3),
+        );
+
+    await container
+        .read(habitTransactionServiceProvider)
+        .createHabit(
+          CreateHabitRequest(
+            name: 'Read',
+            recordType: RecordType.count,
+            unit: 'pages',
+            targetValueMilli: 10000,
+            widgetStepMilli: 1000,
+            colorToken: 'blue',
+            sortOrder: 0,
+            startsOn: BusinessDate.parse('2026-08-03'),
+            initialSchedule: const WeekdaysScheduleDraft(
+              weekdaysMask: 0x1f,
+              dailyTargetValueMilli: 10000,
+            ),
+          ),
+        );
+
+    final config = await container
+        .read(reminderConfigRepositoryProvider)
+        .load('11111111-1111-4111-8111-111111111111');
+    expect(config.enabled, isFalse);
+    expect(config.minuteOfDays, isEmpty);
+    expect(config.followUpCount, 3);
+    expect(config.followUpIntervalMinutes, 120);
+  });
+
   test(
     'recomputes the Shanghai business date when rollover settings change',
     () async {
@@ -322,6 +424,14 @@ void main() {
         isA<DriftRecordRepository>(),
       );
       expect(
+        container.read(reminderConfigRepositoryProvider),
+        isA<DriftReminderConfigRepository>(),
+      );
+      expect(
+        container.read(reminderConfigInitializerProvider),
+        isA<ReminderConfigInitializer>(),
+      );
+      expect(
         container.read(habitTransactionServiceProvider),
         isA<HabitTransactionService>(),
       );
@@ -399,11 +509,55 @@ final class _SettingsFake implements AppSettingsRepository {
   Future<void> setOnboardingComplete(bool value) async {}
 
   @override
+  Future<void> setNotificationPrivacy(bool notificationPrivacy) async {
+    value = AppPreferences(
+      themeMode: value.themeMode,
+      rolloverMinute: value.rolloverMinute,
+      onboardingComplete: value.onboardingComplete,
+      notificationPrivacy: notificationPrivacy,
+      followUpDefault: value.followUpDefault,
+      reminderPrecisionMode: value.reminderPrecisionMode,
+    );
+    _changes.add(value);
+  }
+
+  @override
+  Future<void> setFollowUpDefault(FollowUpDefault followUpDefault) async {
+    value = AppPreferences(
+      themeMode: value.themeMode,
+      rolloverMinute: value.rolloverMinute,
+      onboardingComplete: value.onboardingComplete,
+      notificationPrivacy: value.notificationPrivacy,
+      followUpDefault: followUpDefault,
+      reminderPrecisionMode: value.reminderPrecisionMode,
+    );
+    _changes.add(value);
+  }
+
+  @override
+  Future<void> setReminderPrecisionMode(
+    ReminderPrecisionMode reminderPrecisionMode,
+  ) async {
+    value = AppPreferences(
+      themeMode: value.themeMode,
+      rolloverMinute: value.rolloverMinute,
+      onboardingComplete: value.onboardingComplete,
+      notificationPrivacy: value.notificationPrivacy,
+      followUpDefault: value.followUpDefault,
+      reminderPrecisionMode: reminderPrecisionMode,
+    );
+    _changes.add(value);
+  }
+
+  @override
   Future<void> setRolloverMinute(int minuteOfDay) async {
     value = AppPreferences(
       themeMode: value.themeMode,
       rolloverMinute: minuteOfDay,
       onboardingComplete: value.onboardingComplete,
+      notificationPrivacy: value.notificationPrivacy,
+      followUpDefault: value.followUpDefault,
+      reminderPrecisionMode: value.reminderPrecisionMode,
     );
     _changes.add(value);
   }

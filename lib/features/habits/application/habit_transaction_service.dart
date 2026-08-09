@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:dailygram/core/database/app_database.dart' show AppDatabase;
 import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/errors/transaction_failure.dart';
+import 'package:dailygram/core/settings/app_settings_repository.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/application/habit_schedule_preview.dart';
@@ -20,6 +21,7 @@ import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/habits/domain/schedule_repository.dart'
     as schedule_repository;
+import 'package:dailygram/features/reminders/domain/reminder_config_repository.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
 
 typedef TransactionFailureMapper =
@@ -29,6 +31,8 @@ typedef CurrentBusinessDate = FutureOr<BusinessDate> Function();
 final class HabitTransactionService {
   HabitTransactionService({
     required AppDatabase database,
+    required AppSettingsRepository settingsRepository,
+    required ReminderConfigRepository reminderConfigRepository,
     required habit_repository.HabitRepository habitRepository,
     required PauseRepository pauseRepository,
     required schedule_repository.ScheduleRepository scheduleRepository,
@@ -38,6 +42,8 @@ final class HabitTransactionService {
     required String Function() nextId,
     TransactionFailureMapper failureMapper = mapTransactionFailure,
   }) : _database = database,
+       _settingsRepository = settingsRepository,
+       _reminderConfigRepository = reminderConfigRepository,
        _habitRepository = habitRepository,
        _pauseRepository = pauseRepository,
        _scheduleRepository = scheduleRepository,
@@ -48,6 +54,8 @@ final class HabitTransactionService {
        _failureMapper = failureMapper;
 
   final AppDatabase _database;
+  final AppSettingsRepository _settingsRepository;
+  final ReminderConfigRepository _reminderConfigRepository;
   final habit_repository.HabitRepository _habitRepository;
   final PauseRepository _pauseRepository;
   final schedule_repository.ScheduleRepository _scheduleRepository;
@@ -57,7 +65,8 @@ final class HabitTransactionService {
   final String Function() _nextId;
   final TransactionFailureMapper _failureMapper;
 
-  Future<void> createHabit(CreateHabitRequest request) {
+  Future<void> createHabit(CreateHabitRequest request) async {
+    final followUpDefault = (await _settingsRepository.load()).followUpDefault;
     return _runTransaction(() async {
       final createdAtUtc = _nowUtc();
       final habitId = _nextId();
@@ -112,6 +121,10 @@ final class HabitTransactionService {
       });
       await _scheduleRepository.create(
         schedule_repository.CreateScheduleCommand(schedule: schedule),
+      );
+      await _reminderConfigRepository.initializeForNewHabit(
+        habitId: habitId,
+        followUpDefault: followUpDefault,
       );
     });
   }

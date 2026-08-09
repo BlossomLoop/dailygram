@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <uses-library
+            android:name="android.test.runner"
+            android:required="true" />
+        <service
+            android:name="com.dailygram.reminder.storage.DatabaseLockService"
+            android:exported="false"
+            android:process=":database_lock" />
+    </application>
+</manifest>

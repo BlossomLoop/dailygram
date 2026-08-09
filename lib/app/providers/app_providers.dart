@@ -24,6 +24,9 @@ import 'package:dailygram/features/habits/domain/pause_repository.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/habits/domain/schedule_repository.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
+import 'package:dailygram/features/reminders/application/reminder_config_initializer.dart';
+import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config_repository.dart';
 import 'package:dailygram/features/today/application/today_projection_service.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
 import 'package:dailygram/features/today/data/drift_today_read_repository.dart';
@@ -55,6 +58,17 @@ final appSettingsRepositoryProvider = Provider<AppSettingsRepository>(
 final appPreferencesProvider = StreamProvider<AppPreferences>(
   (ref) => ref.watch(appSettingsRepositoryProvider).watch(),
   retry: (_, _) => null,
+);
+
+final reminderConfigRepositoryProvider = Provider<ReminderConfigRepository>(
+  (ref) => DriftReminderConfigRepository(ref.watch(appDatabaseProvider)),
+);
+
+final reminderConfigInitializerProvider = Provider<ReminderConfigInitializer>(
+  (ref) => ReminderConfigInitializer(
+    settingsRepository: ref.watch(appSettingsRepositoryProvider),
+    configRepository: ref.watch(reminderConfigRepositoryProvider),
+  ),
 );
 
 final habitRepositoryProvider = Provider<HabitRepository>(
@@ -237,6 +251,8 @@ final habitTransactionServiceProvider = Provider<HabitTransactionService>((
 ) {
   return HabitTransactionService(
     database: ref.watch(appDatabaseProvider),
+    settingsRepository: ref.watch(appSettingsRepositoryProvider),
+    reminderConfigRepository: ref.watch(reminderConfigRepositoryProvider),
     habitRepository: ref.watch(habitRepositoryProvider),
     pauseRepository: ref.watch(pauseRepositoryProvider),
     scheduleRepository: ref.watch(scheduleRepositoryProvider),

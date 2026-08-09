@@ -1,7 +1,7 @@
 /// Version and capability constants shared with the database contract fixture.
-const databaseContractVersion = 2;
-const databaseContractSchemaVersion = 2;
-const databaseContractMinimumReaderVersion = 1;
+const databaseContractVersion = 3;
+const databaseContractSchemaVersion = 3;
+const databaseContractMinimumReaderVersion = 3;
 const databaseContractV1Version = 1;
 const databaseContractV1SchemaVersion = 1;
 const databaseContractV1MinimumReaderVersion = 1;
@@ -18,6 +18,8 @@ const Set<String> kotlinGatewayAllowedPredicateOperators = {
   'equals',
   'in',
   'less_than_or_equal',
+  'less_than',
+  'greater_than_or_equal',
   'is_null_or_greater_than',
   'is_null_or_greater_than_or_equal',
 };
@@ -28,6 +30,11 @@ const Set<String> kotlinGatewayAllowedResultCardinalities = {
   'many',
   'zero_or_one',
   'exactly_one',
+};
+
+const Set<String> kotlinGatewayAllowedNativeSuppressionReasons = {
+  'permission_blocked',
+  'channel_blocked',
 };
 
 const Set<String> databaseContractRecordWriteSameSourceParameters = {
@@ -48,4 +55,10 @@ const Set<String> kotlinGatewayAllowedOperationIds = {
   'read_schema_metadata',
   'register_record_operation',
   'upsert_habit_record',
+  'read_due_scheduled_notifications',
+  'read_future_scheduled_notifications',
+  'mark_scheduled_notification_fired',
+  'suppress_scheduled_notification',
+  'read_reminder_runtime_state',
+  'update_reminder_runtime_state',
 };

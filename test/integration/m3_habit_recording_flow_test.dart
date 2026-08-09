@@ -15,6 +15,7 @@ import 'package:dailygram/features/habits/data/drift_schedule_repository.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
+import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
 import 'package:dailygram/features/today/application/today_projection_service.dart';
 import 'package:dailygram/features/today/data/drift_today_read_repository.dart';
 import 'package:drift/drift.dart' show Variable;
@@ -286,6 +287,8 @@ final class _Graph {
        todayReads = DriftTodayReadRepository(database),
        transactions = HabitTransactionService(
          database: database,
+         settingsRepository: DriftAppSettingsRepository(database),
+         reminderConfigRepository: DriftReminderConfigRepository(database),
          habitRepository: DriftHabitRepository(database),
          scheduleRepository: DriftScheduleRepository(database),
          pauseRepository: DriftPauseRepository(database),

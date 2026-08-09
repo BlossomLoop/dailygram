@@ -88,6 +88,60 @@ void main() {
     );
   });
 
+  test(
+    'setValue trigger locks matching scheduled projection in its transaction',
+    () async {
+      await _insertScheduledProjection(
+        database,
+        habitId: 'habit-1',
+        businessDate: '2026-07-31',
+      );
+      final generationBefore = await database
+          .customSelect(
+            'SELECT requested_generation FROM reminder_runtime_state '
+            'WHERE singleton_id = 1',
+          )
+          .map((row) => row.read<int>('requested_generation'))
+          .getSingle();
+      String? statusObservedInsideTransaction;
+      int? generationObservedInsideTransaction;
+      final testingRepository = DriftRecordRepository.testing(database, () async {
+        statusObservedInsideTransaction = await database
+            .customSelect(
+              "SELECT status FROM scheduled_notifications WHERE id = 'record-trigger-plan'",
+            )
+            .map((row) => row.read<String>('status'))
+            .getSingle();
+        generationObservedInsideTransaction = await database
+            .customSelect(
+              'SELECT requested_generation FROM reminder_runtime_state '
+              'WHERE singleton_id = 1',
+            )
+            .map((row) => row.read<int>('requested_generation'))
+            .getSingle();
+      });
+
+      await testingRepository.setValue(
+        SetRecordValueCommand(
+          context: _context(writtenAtUtc: DateTime.utc(2026, 7, 31, 1)),
+          valueMilli: 10000,
+        ),
+      );
+
+      expect(statusObservedInsideTransaction, 'cancel_pending');
+      expect(generationObservedInsideTransaction, generationBefore + 1);
+      expect(
+        await database
+            .customSelect(
+              "SELECT status FROM scheduled_notifications WHERE id = 'record-trigger-plan'",
+            )
+            .map((row) => row.read<String>('status'))
+            .getSingle(),
+        'cancel_pending',
+      );
+    },
+  );
+
   test('getByDate returns null or the exact primary-key record', () async {
     final date = BusinessDate.parse('2026-07-31');
 
@@ -846,6 +900,31 @@ Future<int> _operationCount(AppDatabase database) {
       .customSelect('SELECT count(*) AS count FROM habit_record_operations')
       .map((row) => row.read<int>('count'))
       .getSingle();
+}
+
+Future<void> _insertScheduledProjection(
+  AppDatabase database, {
+  required String habitId,
+  required String businessDate,
+}) {
+  return database.customStatement(
+    '''
+      INSERT INTO scheduled_notifications
+        (id, owner_type, owner_id, source_time_id, business_date,
+         fire_at_utc, expires_at_utc, kind, sequence, status,
+         schedule_revision, terminal_reason, scheduled_mode,
+         payload_version, payload, updated_at_utc)
+      VALUES ('record-trigger-plan', 'habit', ?, 'time-1', ?,
+              ?, ?, 'primary', 0, 'scheduled', 1, NULL, 'ordinary',
+              1, '{}', 1)
+    ''',
+    [
+      habitId,
+      businessDate,
+      DateTime.utc(2035, 1, 1).millisecondsSinceEpoch,
+      DateTime.utc(2035, 1, 1, 1).millisecondsSinceEpoch,
+    ],
+  );
 }
 
 RecordWriteContext _context({

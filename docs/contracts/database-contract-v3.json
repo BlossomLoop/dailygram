@@ -1,0 +1,1547 @@
+{
+  "contractVersion": 3,
+  "schemaVersion": 3,
+  "minimumReaderVersion": 3,
+  "metadataSingletonId": 1,
+  "databaseName": "dailygram",
+  "databaseFileName": "dailygram.sqlite",
+  "busyTimeoutMillis": 3000,
+  "tables": [
+    {
+      "name": "habits",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "record_type",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "unit",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "target_value_milli",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "widget_step_milli",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "color_token",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "sort_order",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "starts_on",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "created_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "updated_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "habit_schedule_versions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "habit_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "weekdays_mask",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "weekly_target_days",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "daily_target_value_milli",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "effective_from",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "effective_until",
+          "type": "TEXT",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "created_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "habit_records",
+      "columns": [
+        {
+          "name": "habit_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "business_date",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 2
+        },
+        {
+          "name": "value_milli",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "is_complete",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "timezone_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "utc_offset_minutes",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "created_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "updated_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "write_source",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "habit_record_operations",
+      "columns": [
+        {
+          "name": "operation_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "habit_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "business_date",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "operation_type",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "operand_milli",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "applied_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "write_source",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "habit_pauses",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "habit_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "starts_on",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "ends_on",
+          "type": "TEXT",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "created_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "app_settings",
+      "columns": [
+        {
+          "name": "key",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "value_json",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "updated_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "widget_bindings",
+      "columns": [
+        {
+          "name": "platform_widget_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "habit_id",
+          "type": "TEXT",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "size_class",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "updated_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "schema_metadata",
+      "columns": [
+        {
+          "name": "singleton_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "schema_version",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "minimum_reader_version",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "migrated_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "habit_reminder_configs",
+      "columns": [
+        {
+          "name": "habit_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "enabled",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "follow_up_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "follow_up_interval_minutes",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "created_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "updated_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "habit_reminder_times",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "habit_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "minute_of_day",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "created_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "updated_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "scheduled_notifications",
+      "columns": [
+        {
+          "name": "id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "owner_type",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "owner_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "source_time_id",
+          "type": "TEXT",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "business_date",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "fire_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "expires_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "sequence",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "schedule_revision",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "terminal_reason",
+          "type": "TEXT",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "scheduled_mode",
+          "type": "TEXT",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "payload_version",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "payload",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "updated_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "notification_cancellation_debts",
+      "columns": [
+        {
+          "name": "stable_id",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "schedule_revision",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 2
+        },
+        {
+          "name": "created_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "updated_at_utc",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    },
+    {
+      "name": "reminder_runtime_state",
+      "columns": [
+        {
+          "name": "singleton_id",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "last_reconciled_at_utc",
+          "type": "INTEGER",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "last_result",
+          "type": "TEXT",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "last_error_code",
+          "type": "TEXT",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "last_recovery_event",
+          "type": "TEXT",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "last_recovery_at_utc",
+          "type": "INTEGER",
+          "nullable": true,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "scheduled_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "retry_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "capacity_waiting_count",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "payload_version",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "requested_generation",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        },
+        {
+          "name": "completed_generation",
+          "type": "INTEGER",
+          "nullable": false,
+          "primaryKeyPosition": 0
+        }
+      ]
+    }
+  ],
+  "kotlinGateway": {
+    "allowedOperations": [
+      {
+        "id": "read_today_habits",
+        "action": "select",
+        "transaction": "none",
+        "table": "habits",
+        "columns": [
+          "id",
+          "name",
+          "record_type",
+          "unit",
+          "target_value_milli",
+          "widget_step_milli",
+          "color_token",
+          "sort_order",
+          "status",
+          "starts_on"
+        ],
+        "predicates": [
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "active"
+            }
+          },
+          {
+            "column": "starts_on",
+            "operator": "less_than_or_equal",
+            "operand": {
+              "source": "parameter",
+              "parameter": "business_date"
+            }
+          }
+        ],
+        "resultCardinality": "many",
+        "updateColumns": []
+      },
+      {
+        "id": "read_today_schedule_versions",
+        "action": "select",
+        "transaction": "none",
+        "table": "habit_schedule_versions",
+        "columns": [
+          "id",
+          "habit_id",
+          "kind",
+          "weekdays_mask",
+          "weekly_target_days",
+          "daily_target_value_milli",
+          "effective_from",
+          "effective_until"
+        ],
+        "predicates": [
+          {
+            "column": "habit_id",
+            "operator": "in",
+            "operand": {
+              "source": "parameter",
+              "parameter": "habit_ids"
+            }
+          },
+          {
+            "column": "effective_from",
+            "operator": "less_than_or_equal",
+            "operand": {
+              "source": "parameter",
+              "parameter": "business_date"
+            }
+          },
+          {
+            "column": "effective_until",
+            "operator": "is_null_or_greater_than",
+            "operand": {
+              "source": "parameter",
+              "parameter": "business_date"
+            }
+          }
+        ],
+        "resultCardinality": "many",
+        "updateColumns": []
+      },
+      {
+        "id": "read_today_pauses",
+        "action": "select",
+        "transaction": "none",
+        "table": "habit_pauses",
+        "columns": [
+          "habit_id",
+          "starts_on",
+          "ends_on"
+        ],
+        "predicates": [
+          {
+            "column": "habit_id",
+            "operator": "in",
+            "operand": {
+              "source": "parameter",
+              "parameter": "habit_ids"
+            }
+          },
+          {
+            "column": "starts_on",
+            "operator": "less_than_or_equal",
+            "operand": {
+              "source": "parameter",
+              "parameter": "business_date"
+            }
+          },
+          {
+            "column": "ends_on",
+            "operator": "is_null_or_greater_than_or_equal",
+            "operand": {
+              "source": "parameter",
+              "parameter": "business_date"
+            }
+          }
+        ],
+        "resultCardinality": "many",
+        "updateColumns": []
+      },
+      {
+        "id": "read_today_records",
+        "action": "select",
+        "transaction": "none",
+        "table": "habit_records",
+        "columns": [
+          "habit_id",
+          "business_date",
+          "value_milli",
+          "is_complete"
+        ],
+        "predicates": [
+          {
+            "column": "habit_id",
+            "operator": "in",
+            "operand": {
+              "source": "parameter",
+              "parameter": "habit_ids"
+            }
+          },
+          {
+            "column": "business_date",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "business_date"
+            }
+          }
+        ],
+        "resultCardinality": "many",
+        "updateColumns": []
+      },
+      {
+        "id": "read_current_habit_record",
+        "action": "select",
+        "transaction": "none",
+        "table": "habit_records",
+        "columns": [
+          "habit_id",
+          "business_date",
+          "value_milli",
+          "is_complete"
+        ],
+        "predicates": [
+          {
+            "column": "habit_id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "habit_id"
+            }
+          },
+          {
+            "column": "business_date",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "business_date"
+            }
+          }
+        ],
+        "resultCardinality": "zero_or_one",
+        "updateColumns": []
+      },
+      {
+        "id": "read_rollover_setting",
+        "action": "select",
+        "transaction": "none",
+        "table": "app_settings",
+        "columns": [
+          "key",
+          "value_json"
+        ],
+        "predicates": [
+          {
+            "column": "key",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "rollover_minute"
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": []
+      },
+      {
+        "id": "read_widget_binding",
+        "action": "select",
+        "transaction": "none",
+        "table": "widget_bindings",
+        "columns": [
+          "platform_widget_id",
+          "kind",
+          "habit_id",
+          "size_class",
+          "updated_at_utc"
+        ],
+        "predicates": [
+          {
+            "column": "platform_widget_id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "platform_widget_id"
+            }
+          }
+        ],
+        "resultCardinality": "zero_or_one",
+        "updateColumns": []
+      },
+      {
+        "id": "read_schema_metadata",
+        "action": "select",
+        "transaction": "none",
+        "table": "schema_metadata",
+        "columns": [
+          "singleton_id",
+          "schema_version",
+          "minimum_reader_version"
+        ],
+        "predicates": [
+          {
+            "column": "singleton_id",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": 1
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": []
+      },
+      {
+        "id": "register_record_operation",
+        "action": "insert_if_absent",
+        "transaction": "record_write",
+        "table": "habit_record_operations",
+        "columns": [
+          "operation_id",
+          "habit_id",
+          "business_date",
+          "operation_type",
+          "operand_milli",
+          "applied_at_utc",
+          "write_source"
+        ],
+        "predicates": [
+          {
+            "column": "operation_id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "operation_id"
+            }
+          }
+        ],
+        "resultCardinality": "zero_or_one",
+        "updateColumns": []
+      },
+      {
+        "id": "upsert_habit_record",
+        "action": "upsert_single",
+        "transaction": "record_write",
+        "table": "habit_records",
+        "columns": [
+          "habit_id",
+          "business_date",
+          "value_milli",
+          "is_complete",
+          "timezone_id",
+          "utc_offset_minutes",
+          "created_at_utc",
+          "updated_at_utc",
+          "write_source"
+        ],
+        "predicates": [
+          {
+            "column": "habit_id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "habit_id"
+            }
+          },
+          {
+            "column": "business_date",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "business_date"
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": [
+          "value_milli",
+          "is_complete",
+          "timezone_id",
+          "utc_offset_minutes",
+          "updated_at_utc",
+          "write_source"
+        ]
+      },
+      {
+        "id": "read_due_scheduled_notifications",
+        "action": "select",
+        "transaction": "none",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "owner_type",
+          "owner_id",
+          "source_time_id",
+          "business_date",
+          "fire_at_utc",
+          "expires_at_utc",
+          "kind",
+          "sequence",
+          "status",
+          "schedule_revision",
+          "scheduled_mode",
+          "payload_version",
+          "payload"
+        ],
+        "predicates": [
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "fire_at_utc",
+            "operator": "less_than_or_equal",
+            "operand": {
+              "source": "parameter",
+              "parameter": "now_utc"
+            }
+          }
+        ],
+        "resultCardinality": "many",
+        "updateColumns": []
+      },
+      {
+        "id": "read_future_scheduled_notifications",
+        "action": "select",
+        "transaction": "none",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "fire_at_utc",
+          "expires_at_utc",
+          "status",
+          "schedule_revision",
+          "scheduled_mode",
+          "payload_version",
+          "payload"
+        ],
+        "predicates": [
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "fire_at_utc",
+            "operator": "greater_than_or_equal",
+            "operand": {
+              "source": "parameter",
+              "parameter": "now_utc"
+            }
+          }
+        ],
+        "resultCardinality": "many",
+        "updateColumns": []
+      },
+      {
+        "id": "mark_scheduled_notification_fired",
+        "action": "update_conditional",
+        "transaction": "none",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "status",
+          "schedule_revision",
+          "updated_at_utc"
+        ],
+        "predicates": [
+          {
+            "column": "id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "id"
+            }
+          },
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "schedule_revision",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "schedule_revision"
+            }
+          }
+        ],
+        "resultCardinality": "zero_or_one",
+        "updateColumns": [
+          "status",
+          "updated_at_utc"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "type": "TEXT",
+            "nullable": false
+          },
+          {
+            "name": "schedule_revision",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "updated_at_utc",
+            "type": "INTEGER",
+            "nullable": false
+          }
+        ],
+        "assignments": [
+          {
+            "column": "status",
+            "value": {
+              "source": "literal",
+              "value": "fired"
+            }
+          },
+          {
+            "column": "updated_at_utc",
+            "value": {
+              "source": "parameter",
+              "parameter": "updated_at_utc"
+            }
+          }
+        ]
+      },
+      {
+        "id": "suppress_scheduled_notification",
+        "action": "update_conditional",
+        "transaction": "none",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "status",
+          "schedule_revision",
+          "terminal_reason",
+          "updated_at_utc"
+        ],
+        "predicates": [
+          {
+            "column": "id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "id"
+            }
+          },
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "schedule_revision",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "schedule_revision"
+            }
+          }
+        ],
+        "resultCardinality": "zero_or_one",
+        "updateColumns": [
+          "status",
+          "terminal_reason",
+          "updated_at_utc"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "type": "TEXT",
+            "nullable": false
+          },
+          {
+            "name": "schedule_revision",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "terminal_reason",
+            "type": "TEXT",
+            "nullable": false
+          },
+          {
+            "name": "updated_at_utc",
+            "type": "INTEGER",
+            "nullable": false
+          }
+        ],
+        "assignments": [
+          {
+            "column": "status",
+            "value": {
+              "source": "literal",
+              "value": "suppressed"
+            }
+          },
+          {
+            "column": "terminal_reason",
+            "value": {
+              "source": "parameter",
+              "parameter": "terminal_reason",
+              "allowedValues": [
+                "permission_blocked",
+                "channel_blocked"
+              ]
+            }
+          },
+          {
+            "column": "updated_at_utc",
+            "value": {
+              "source": "parameter",
+              "parameter": "updated_at_utc"
+            }
+          }
+        ]
+      },
+      {
+        "id": "read_reminder_runtime_state",
+        "action": "select",
+        "transaction": "none",
+        "table": "reminder_runtime_state",
+        "columns": [
+          "singleton_id",
+          "last_reconciled_at_utc",
+          "last_result",
+          "last_error_code",
+          "last_recovery_event",
+          "last_recovery_at_utc",
+          "scheduled_count",
+          "retry_count",
+          "capacity_waiting_count",
+          "payload_version",
+          "requested_generation",
+          "completed_generation"
+        ],
+        "predicates": [
+          {
+            "column": "singleton_id",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": 1
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": []
+      },
+      {
+        "id": "update_reminder_runtime_state",
+        "action": "update_conditional",
+        "transaction": "none",
+        "table": "reminder_runtime_state",
+        "columns": [
+          "singleton_id",
+          "last_reconciled_at_utc",
+          "last_result",
+          "last_error_code",
+          "last_recovery_event",
+          "last_recovery_at_utc",
+          "scheduled_count",
+          "retry_count",
+          "capacity_waiting_count",
+          "payload_version",
+          "requested_generation",
+          "completed_generation"
+        ],
+        "predicates": [
+          {
+            "column": "singleton_id",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": 1
+            }
+          },
+          {
+            "column": "requested_generation",
+            "operator": "greater_than_or_equal",
+            "operand": {
+              "source": "parameter",
+              "parameter": "processed_generation"
+            }
+          },
+          {
+            "column": "completed_generation",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "expected_completed_generation"
+            }
+          },
+          {
+            "column": "completed_generation",
+            "operator": "less_than",
+            "operand": {
+              "source": "parameter",
+              "parameter": "processed_generation"
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": [
+          "last_reconciled_at_utc",
+          "last_result",
+          "last_error_code",
+          "last_recovery_event",
+          "last_recovery_at_utc",
+          "scheduled_count",
+          "retry_count",
+          "capacity_waiting_count",
+          "payload_version",
+          "completed_generation"
+        ],
+        "parameters": [
+          {
+            "name": "processed_generation",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "expected_completed_generation",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "last_reconciled_at_utc",
+            "type": "INTEGER",
+            "nullable": true
+          },
+          {
+            "name": "last_result",
+            "type": "TEXT",
+            "nullable": false
+          },
+          {
+            "name": "last_error_code",
+            "type": "TEXT",
+            "nullable": true
+          },
+          {
+            "name": "last_recovery_event",
+            "type": "TEXT",
+            "nullable": true
+          },
+          {
+            "name": "last_recovery_at_utc",
+            "type": "INTEGER",
+            "nullable": true
+          },
+          {
+            "name": "scheduled_count",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "retry_count",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "capacity_waiting_count",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "payload_version",
+            "type": "INTEGER",
+            "nullable": false
+          }
+        ],
+        "assignments": [
+          {
+            "column": "last_reconciled_at_utc",
+            "value": {
+              "source": "parameter",
+              "parameter": "last_reconciled_at_utc"
+            }
+          },
+          {
+            "column": "last_result",
+            "value": {
+              "source": "parameter",
+              "parameter": "last_result"
+            }
+          },
+          {
+            "column": "last_error_code",
+            "value": {
+              "source": "parameter",
+              "parameter": "last_error_code"
+            }
+          },
+          {
+            "column": "last_recovery_event",
+            "value": {
+              "source": "parameter",
+              "parameter": "last_recovery_event"
+            }
+          },
+          {
+            "column": "last_recovery_at_utc",
+            "value": {
+              "source": "parameter",
+              "parameter": "last_recovery_at_utc"
+            }
+          },
+          {
+            "column": "scheduled_count",
+            "value": {
+              "source": "parameter",
+              "parameter": "scheduled_count"
+            }
+          },
+          {
+            "column": "retry_count",
+            "value": {
+              "source": "parameter",
+              "parameter": "retry_count"
+            }
+          },
+          {
+            "column": "capacity_waiting_count",
+            "value": {
+              "source": "parameter",
+              "parameter": "capacity_waiting_count"
+            }
+          },
+          {
+            "column": "payload_version",
+            "value": {
+              "source": "parameter",
+              "parameter": "payload_version"
+            }
+          },
+          {
+            "column": "completed_generation",
+            "value": {
+              "source": "parameter",
+              "parameter": "processed_generation"
+            }
+          }
+        ]
+      }
+    ],
+    "transactions": [
+      {
+        "id": "record_write",
+        "mode": "short",
+        "atomic": true,
+        "orderedOperationIds": [
+          "register_record_operation",
+          "upsert_habit_record"
+        ],
+        "duplicateOperationBehavior": "no_op_entire_transaction",
+        "maxAggregateRows": 1,
+        "sameSourceBindings": [
+          {
+            "source": {
+              "source": "parameter",
+              "parameter": "habit_id"
+            },
+            "targets": [
+              {
+                "operationId": "register_record_operation",
+                "column": "habit_id"
+              },
+              {
+                "operationId": "upsert_habit_record",
+                "column": "habit_id"
+              }
+            ]
+          },
+          {
+            "source": {
+              "source": "parameter",
+              "parameter": "business_date"
+            },
+            "targets": [
+              {
+                "operationId": "register_record_operation",
+                "column": "business_date"
+              },
+              {
+                "operationId": "upsert_habit_record",
+                "column": "business_date"
+              }
+            ]
+          },
+          {
+            "source": {
+              "source": "parameter",
+              "parameter": "write_source"
+            },
+            "targets": [
+              {
+                "operationId": "register_record_operation",
+                "column": "write_source"
+              },
+              {
+                "operationId": "upsert_habit_record",
+                "column": "write_source"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "schemaMismatchBehavior": "reject",
+    "deniedCapabilities": [
+      "arbitrary_sql",
+      "bulk_delete",
+      "delete_habit_record_operations",
+      "delete_habit_records",
+      "migration",
+      "pragma_user_version",
+      "unpaired_record_write",
+      "write_app_settings",
+      "write_habit_pauses",
+      "write_habit_schedule_versions",
+      "write_habits",
+      "write_schema_metadata",
+      "write_widget_bindings",
+      "write_habit_reminder_configs",
+      "write_habit_reminder_times",
+      "write_scheduled_notifications_unconditionally",
+      "write_reminder_runtime_sensitive_data"
+    ]
+  }
+}

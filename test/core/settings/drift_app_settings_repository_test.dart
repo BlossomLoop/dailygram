@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dailygram/core/database/app_database.dart';
+import 'package:dailygram/core/database/database_connection.dart';
 import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/app_settings_repository.dart';
@@ -29,6 +31,9 @@ void main() {
         themeMode: AppThemePreference.system,
         rolloverMinute: 0,
         onboardingComplete: false,
+        notificationPrivacy: false,
+        followUpDefault: FollowUpDefault.defaults,
+        reminderPrecisionMode: ReminderPrecisionMode.ordinary,
       );
 
       expect(first, second);
@@ -36,6 +41,9 @@ void main() {
       expect(first.themeMode, AppThemePreference.system);
       expect(first.rolloverMinute, 0);
       expect(first.onboardingComplete, isFalse);
+      expect(first.notificationPrivacy, isFalse);
+      expect(first.followUpDefault, FollowUpDefault.defaults);
+      expect(first.reminderPrecisionMode, ReminderPrecisionMode.ordinary);
     });
   });
 
@@ -63,7 +71,7 @@ void main() {
       },
     );
 
-    test('reads the three settings with one SELECT snapshot', () async {
+    test('reads all runtime settings with one SELECT snapshot', () async {
       final counter = _StatementCountingInterceptor();
       final countedDatabase = AppDatabase(
         NativeDatabase.memory().interceptWith(counter),
@@ -225,6 +233,40 @@ void main() {
   });
 
   group('writes', () {
+    test(
+      'round-trips reminder settings through their existing JSON keys',
+      () async {
+        const followUpDefault = FollowUpDefault(
+          enabled: false,
+          intervalMinutes: 120,
+          count: 3,
+        );
+
+        await repository.setNotificationPrivacy(true);
+        await repository.setFollowUpDefault(followUpDefault);
+        await repository.setReminderPrecisionMode(
+          ReminderPrecisionMode.exactPreferred,
+        );
+
+        final preferences = await repository.load();
+        expect(preferences.notificationPrivacy, isTrue);
+        expect(preferences.followUpDefault, followUpDefault);
+        expect(
+          preferences.reminderPrecisionMode,
+          ReminderPrecisionMode.exactPreferred,
+        );
+
+        final rows = await database.select(database.appSettings).get();
+        final byKey = {for (final row in rows) row.key: row.valueJson};
+        expect(byKey['notification_privacy'], 'true');
+        expect(
+          byKey['follow_up_default'],
+          '{"enabled":false,"interval_minutes":120,"count":3}',
+        );
+        expect(byKey['reminder_precision_mode'], '"exact_preferred"');
+      },
+    );
+
     test('round-trips all three theme preferences', () async {
       for (final themeMode in AppThemePreference.values) {
         await repository.setThemeMode(themeMode);
@@ -260,6 +302,25 @@ void main() {
         expect((await repository.load()).onboardingComplete, value);
       }
     });
+
+    test(
+      'rejects invalid follow-up defaults before changing storage',
+      () async {
+        final before = await _settingJson(database, 'follow_up_default');
+
+        for (final invalid in const [
+          FollowUpDefault(enabled: true, intervalMinutes: 20, count: 2),
+          FollowUpDefault(enabled: true, intervalMinutes: 30, count: -1),
+          FollowUpDefault(enabled: true, intervalMinutes: 30, count: 4),
+        ]) {
+          await expectLater(
+            repository.setFollowUpDefault(invalid),
+            throwsArgumentError,
+          );
+          expect(await _settingJson(database, 'follow_up_default'), before);
+        }
+      },
+    );
 
     test(
       'stores JSON through one upsert path with UTC millisecond timestamps',
@@ -350,6 +411,61 @@ void main() {
         valueJson: '"true"',
       ),
       (name: 'null onboarding', key: 'onboarding_complete', valueJson: 'null'),
+      (
+        name: 'numeric notification privacy',
+        key: 'notification_privacy',
+        valueJson: '1',
+      ),
+      (
+        name: 'string notification privacy',
+        key: 'notification_privacy',
+        valueJson: '"true"',
+      ),
+      (
+        name: 'null notification privacy',
+        key: 'notification_privacy',
+        valueJson: 'null',
+      ),
+      (
+        name: 'follow-up default missing enabled',
+        key: 'follow_up_default',
+        valueJson: '{"interval_minutes":30,"count":2}',
+      ),
+      (
+        name: 'follow-up default has an extra field',
+        key: 'follow_up_default',
+        valueJson: '{"enabled":true,"interval_minutes":30,"count":2,"extra":0}',
+      ),
+      (
+        name: 'follow-up default has a string enabled flag',
+        key: 'follow_up_default',
+        valueJson: '{"enabled":"true","interval_minutes":30,"count":2}',
+      ),
+      (
+        name: 'follow-up default has an invalid interval',
+        key: 'follow_up_default',
+        valueJson: '{"enabled":true,"interval_minutes":20,"count":2}',
+      ),
+      (
+        name: 'follow-up default has an invalid count',
+        key: 'follow_up_default',
+        valueJson: '{"enabled":true,"interval_minutes":30,"count":4}',
+      ),
+      (
+        name: 'numeric reminder precision mode',
+        key: 'reminder_precision_mode',
+        valueJson: '1',
+      ),
+      (
+        name: 'unknown reminder precision mode',
+        key: 'reminder_precision_mode',
+        valueJson: '"exact"',
+      ),
+      (
+        name: 'null reminder precision mode',
+        key: 'reminder_precision_mode',
+        valueJson: 'null',
+      ),
     ]) {
       test('${testCase.name} is a safe settings_read_failed failure', () async {
         await _replaceSettingIgnoringChecks(
@@ -358,27 +474,16 @@ void main() {
           valueJson: testCase.valueJson,
         );
 
-        await expectLater(
-          repository.load(),
-          throwsA(
-            isA<StorageFailure>()
-                .having(
-                  (failure) => failure.code,
-                  'code',
-                  'settings_read_failed',
-                )
-                .having(
-                  (failure) => failure.userMessage,
-                  'userMessage',
-                  allOf(isNotEmpty, isNot(contains(testCase.valueJson))),
-                )
-                .having(
-                  (failure) => failure.cause,
-                  'diagnostic cause',
-                  isNotNull,
-                ),
-          ),
-        );
+        final failureMatcher = isA<StorageFailure>()
+            .having((failure) => failure.code, 'code', 'settings_read_failed')
+            .having(
+              (failure) => failure.userMessage,
+              'userMessage',
+              allOf(isNotEmpty, isNot(contains(testCase.valueJson))),
+            )
+            .having((failure) => failure.cause, 'diagnostic cause', isNotNull);
+        await expectLater(repository.load(), throwsA(failureMatcher));
+        await expectLater(repository.watch(), emitsError(failureMatcher));
       });
     }
 
@@ -417,6 +522,68 @@ void main() {
   });
 
   group('storage failures', () {
+    test('background load maps remote SQLite failures', () async {
+      await _withBackgroundSettingsRepository(
+        prepare: (bootstrap) =>
+            bootstrap.customStatement('DROP TABLE app_settings'),
+        verify: (backgroundRepository) async {
+          await expectLater(
+            backgroundRepository.load(),
+            throwsA(
+              isA<StorageFailure>().having(
+                (failure) => failure.code,
+                'code',
+                'settings_read_failed',
+              ),
+            ),
+          );
+        },
+      );
+    });
+
+    test('background watch maps remote SQLite failures', () async {
+      await _withBackgroundSettingsRepository(
+        prepare: (bootstrap) =>
+            bootstrap.customStatement('DROP TABLE app_settings'),
+        verify: (backgroundRepository) async {
+          await expectLater(
+            backgroundRepository.watch(),
+            emitsError(
+              isA<StorageFailure>().having(
+                (failure) => failure.code,
+                'code',
+                'settings_read_failed',
+              ),
+            ),
+          );
+        },
+      );
+    });
+
+    test('background write maps remote SQLite failures', () async {
+      await _withBackgroundSettingsRepository(
+        prepare: (bootstrap) => bootstrap.customStatement('''
+          CREATE TRIGGER fail_background_settings_write
+          BEFORE INSERT ON app_settings
+          BEGIN
+            SELECT RAISE(ABORT, 'private background settings write failure');
+          END
+        '''),
+        verify: (backgroundRepository) async {
+          await expectLater(
+            backgroundRepository.setThemeMode(AppThemePreference.dark),
+            throwsA(
+              isA<StorageFailure>().having(
+                (failure) => failure.code,
+                'code',
+                'settings_write_failed',
+              ),
+            ),
+          );
+        },
+      );
+    });
+
     test('load preserves the original SQLite failure stack', () async {
       final interceptor = _OneShotStorageFailureInterceptor();
       final interceptedDatabase = AppDatabase(
@@ -577,6 +744,9 @@ const _runtimeSettingKeys = [
   'theme_mode',
   'rollover_minute',
   'onboarding_complete',
+  'notification_privacy',
+  'follow_up_default',
+  'reminder_precision_mode',
 ];
 
 Future<({Object error, StackTrace stack})> _captureFailure<T>(
@@ -592,7 +762,7 @@ Future<({Object error, StackTrace stack})> _captureFailure<T>(
 
 Future<void> _deleteRuntimeSettings(AppDatabase database) async {
   await database.customStatement(
-    'DELETE FROM app_settings WHERE "key" IN (?, ?, ?)',
+    'DELETE FROM app_settings WHERE "key" IN (?, ?, ?, ?, ?, ?)',
     _runtimeSettingKeys,
   );
 }
@@ -613,6 +783,13 @@ Future<void> _insertSetting(
       );
 }
 
+Future<String?> _settingJson(AppDatabase database, String key) {
+  return (database.select(database.appSettings)
+        ..where((row) => row.key.equals(key)))
+      .map((row) => row.valueJson)
+      .getSingleOrNull();
+}
+
 Future<void> _replaceSettingIgnoringChecks(
   AppDatabase database, {
   required String key,
@@ -629,6 +806,46 @@ Future<void> _replaceSettingIgnoringChecks(
     );
   } finally {
     await database.customStatement('PRAGMA ignore_check_constraints = OFF');
+  }
+}
+
+Future<void> _withBackgroundSettingsRepository({
+  required Future<void> Function(AppDatabase database) prepare,
+  required Future<void> Function(AppSettingsRepository repository) verify,
+}) async {
+  final previous = driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final directory = await Directory.systemTemp.createTemp(
+    'dailygram-background-settings-',
+  );
+  final databaseFile = File('${directory.path}/settings.sqlite');
+  try {
+    final bootstrap = AppDatabase(
+      NativeDatabase(databaseFile, setup: configureNativeDatabase),
+    );
+    try {
+      await bootstrap.customSelect('SELECT 1').getSingle();
+      await prepare(bootstrap);
+    } finally {
+      await bootstrap.close();
+    }
+
+    final backgroundDatabase = AppDatabase(
+      NativeDatabase.createInBackground(
+        databaseFile,
+        setup: configureNativeDatabase,
+      ),
+    );
+    try {
+      await verify(DriftAppSettingsRepository(backgroundDatabase));
+    } finally {
+      await backgroundDatabase.close();
+    }
+  } finally {
+    if (directory.existsSync()) {
+      await directory.delete(recursive: true);
+    }
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = previous;
   }
 }
 

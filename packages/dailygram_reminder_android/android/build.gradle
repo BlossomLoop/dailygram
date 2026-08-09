@@ -1,0 +1,116 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+}
+
+group = 'com.dailygram.reminder'
+version = '1.0-SNAPSHOT'
+
+def generatedReminderContractResources = file(
+    "$buildDir/generated/reminderContractTestResources",
+)
+def generatedReminderDatabaseAssets = file(
+    "$buildDir/generated/reminderDatabaseAndroidTestAssets",
+)
+android {
+    namespace = 'com.dailygram.reminder'
+    compileSdk = 36
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
+    defaultConfig {
+        minSdk = 28
+        testInstrumentationRunner = 'android.test.InstrumentationTestRunner'
+    }
+
+    sourceSets {
+        test.resources.srcDir(generatedReminderContractResources)
+        androidTest.assets.srcDir(generatedReminderDatabaseAssets)
+    }
+}
+
+def androidTestFrameworkJars = providers.provider {
+    def compileSdkDirectory = "android-${android.compileSdk}"
+    def optionalDirectory = new File(
+        android.sdkDirectory,
+        "platforms/$compileSdkDirectory/optional",
+    )
+    [
+        new File(optionalDirectory, 'android.test.base.jar'),
+        new File(optionalDirectory, 'android.test.runner.jar'),
+    ]
+}
+dependencies {
+    androidTestCompileOnly files(androidTestFrameworkJars)
+}
+
+tasks.matching { it.name.toLowerCase().contains('androidtest') }.configureEach {
+    doFirst {
+        def missingJars = androidTestFrameworkJars.get().findAll { !it.isFile() }
+        if (!missingJars.isEmpty()) {
+            throw new GradleException(
+                "Missing SDK framework test jars: $missingJars",
+            )
+        }
+    }
+}
+
+def copyReminderContractTestResources = tasks.register(
+    'copyReminderContractTestResources',
+    Copy,
+) {
+    from(rootProject.file('../docs/contracts/database-contract-v3.json'))
+    from(rootProject.file('../test/fixtures/reminders/reminder_contract_v1.json'))
+    into(generatedReminderContractResources)
+}
+
+tasks.matching { it.name == 'processDebugUnitTestJavaRes' }.configureEach {
+    dependsOn copyReminderContractTestResources
+}
+
+def copyReminderDatabaseAndroidTestAssets = tasks.register(
+    'copyReminderDatabaseAndroidTestAssets',
+    Copy,
+) {
+    from(rootProject.file('../test/fixtures/database/schema_v3.sqlite'))
+    from(rootProject.file('../test/fixtures/database/future_schema.sqlite'))
+    into(generatedReminderDatabaseAssets)
+}
+
+tasks.matching { it.name == 'mergeDebugAndroidTestAssets' }.configureEach {
+    dependsOn copyReminderDatabaseAndroidTestAssets
+}
+
+def strictGenerationArgumentsTest = tasks.register(
+    'strictGenerationArgumentsTest',
+    JavaExec,
+) {
+    dependsOn 'compileDebugUnitTestKotlin'
+    mainClass = 'com.dailygram.reminder.ReminderGenerationArgumentsJvmTest'
+    doFirst {
+        classpath = tasks.named('testDebugUnitTest').get().classpath
+    }
+}
+
+def databaseContractJvmTest = tasks.register(
+    'databaseContractJvmTest',
+    JavaExec,
+) {
+    dependsOn 'compileDebugUnitTestKotlin', copyReminderContractTestResources
+    mainClass = 'com.dailygram.reminder.storage.DatabaseContractTest'
+    doFirst {
+        classpath = tasks.named('testDebugUnitTest').get().classpath
+    }
+}
+
+tasks.matching { it.name == 'testDebugUnitTest' }.configureEach {
+    failOnNoDiscoveredTests = false
+    finalizedBy strictGenerationArgumentsTest, databaseContractJvmTest
+}

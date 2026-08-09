@@ -14,6 +14,7 @@ class AppSettings extends Table {
   List<String> get customConstraints => [
     "CHECK (\"key\" IN ('theme_mode', 'language', 'rollover_minute', "
         "'notification_privacy', 'follow_up_default', "
+        "'reminder_precision_mode', "
         "'onboarding_complete'))",
     'CHECK (COALESCE(CASE '
         'WHEN json_valid(value_json) = 0 THEN 0 '
@@ -34,11 +35,16 @@ class AppSettings extends Table {
         "(json_type(value_json) = 'object' "
         "AND json_type(value_json, '\$.enabled') IN ('true', 'false') "
         "AND json_type(value_json, '\$.interval_minutes') = 'integer' "
-        "AND json_extract(value_json, '\$.interval_minutes') > 0 "
+        "AND json_extract(value_json, '\$.interval_minutes') "
+        "IN (10, 30, 60, 120) "
         "AND json_type(value_json, '\$.count') = 'integer' "
         "AND json_extract(value_json, '\$.count') BETWEEN 0 AND 3 "
         "AND json_remove(value_json, '\$.enabled', "
         "'\$.interval_minutes', '\$.count') = '{}') "
+        'WHEN "key" = \'reminder_precision_mode\' THEN '
+        "(json_type(value_json) = 'text' "
+        "AND json_extract(value_json, '\$') "
+        "IN ('ordinary', 'exact_preferred')) "
         'ELSE 0 END, 0) = 1)',
     'CHECK (updated_at_utc >= 0)',
   ];

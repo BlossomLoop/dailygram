@@ -18,7 +18,7 @@ void main() {
       File('docs/contracts/database-contract-v1.json').readAsStringSync(),
     );
     contract = _decodeStrictJson(
-      File('docs/contracts/database-contract-v2.json').readAsStringSync(),
+      File('docs/contracts/database-contract-v3.json').readAsStringSync(),
     );
     _validateContractShape(v1Contract);
     _validateContractShape(contract);
@@ -80,11 +80,164 @@ void main() {
     },
   );
 
-  test('v2 changes only contract and schema versions from frozen v1', () {
-    final expectedV2 = _clone(v1Contract)
-      ..['contractVersion'] = 2
-      ..['schemaVersion'] = 2;
-    expect(contract, expectedV2);
+  test('v3 preserves every v2 gateway operation', () {
+    final v2 = _decodeStrictJson(
+      File('docs/contracts/database-contract-v2.json').readAsStringSync(),
+    );
+    final v2Operations = _objects(
+      _object(v2['kotlinGateway'], 'v2.kotlinGateway')['allowedOperations'],
+      'v2.allowedOperations',
+    );
+    final v3Operations = _objects(
+      _object(
+        contract['kotlinGateway'],
+        'v3.kotlinGateway',
+      )['allowedOperations'],
+      'v3.allowedOperations',
+    );
+    expect(v3Operations, containsAll(v2Operations));
+  });
+
+  test('native terminal writes have closed machine assignments', () {
+    final operations = {
+      for (final operation in _objects(
+        _object(
+          contract['kotlinGateway'],
+          'kotlinGateway',
+        )['allowedOperations'],
+        'allowedOperations',
+      ))
+        operation['id']! as String: operation,
+    };
+    expect(
+      operations['mark_scheduled_notification_fired']!['assignments'],
+      _expectedFiredAssignments,
+    );
+    expect(
+      operations['suppress_scheduled_notification']!['assignments'],
+      _expectedSuppressedAssignments,
+    );
+
+    final wrongFiredStatus = _clone(contract);
+    final wrongFired = _operationById(
+      wrongFiredStatus,
+      'mark_scheduled_notification_fired',
+    );
+    final firedAssignments = _objects(
+      wrongFired['assignments'],
+      'fired.assignments',
+    );
+    _object(firedAssignments.first['value'], 'fired.status.value')['value'] =
+        'cancelled';
+    expect(() => _validateContractShape(wrongFiredStatus), throwsStateError);
+
+    final openSuppressionReason = _clone(contract);
+    final suppression = _operationById(
+      openSuppressionReason,
+      'suppress_scheduled_notification',
+    );
+    final suppressionAssignments = _objects(
+      suppression['assignments'],
+      'suppression.assignments',
+    );
+    final reasonValue = _object(
+      suppressionAssignments[1]['value'],
+      'suppression.reason.value',
+    );
+    expect(
+      _strings(
+        reasonValue['allowedValues'],
+        'suppression.reason.allowedValues',
+      ).toSet(),
+      kotlinGatewayAllowedNativeSuppressionReasons,
+    );
+    (reasonValue['allowedValues']! as List<Object?>).add('stale');
+    expect(
+      () => _validateContractShape(openSuppressionReason),
+      throwsStateError,
+    );
+  });
+
+  test('all conditional updates require typed closed assignments', () {
+    final runtime = _operationById(contract, 'update_reminder_runtime_state');
+    expect(runtime['parameters'], _expectedRuntimeParameters);
+    expect(runtime['assignments'], _expectedRuntimeAssignments);
+    expect(
+      _strings(runtime['updateColumns'], 'runtime.updateColumns'),
+      isNot(contains('requested_generation')),
+    );
+
+    final reboundCompletion = _clone(contract);
+    final reboundRuntime = _operationById(
+      reboundCompletion,
+      'update_reminder_runtime_state',
+    );
+    final reboundAssignments = _objects(
+      reboundRuntime['assignments'],
+      'runtime.assignments',
+    );
+    final completedAssignment = reboundAssignments.firstWhere(
+      (assignment) => assignment['column'] == 'completed_generation',
+    );
+    _object(
+      completedAssignment['value'],
+      'completed_generation.value',
+    )['parameter'] = 'expected_completed_generation';
+    expect(() => _validateContractShape(reboundCompletion), throwsStateError);
+
+    final missingAssignments = _clone(contract);
+    _operationById(
+      missingAssignments,
+      'update_reminder_runtime_state',
+    ).remove('assignments');
+    expect(() => _validateContractShape(missingAssignments), throwsStateError);
+
+    final unknownParameter = _clone(contract);
+    final unknownRuntime = _operationById(
+      unknownParameter,
+      'update_reminder_runtime_state',
+    );
+    final unknownAssignments = _objects(
+      unknownRuntime['assignments'],
+      'runtime.assignments',
+    );
+    _object(
+      unknownAssignments.first['value'],
+      'runtime.assignment.value',
+    )['parameter'] = 'undeclared_parameter';
+    expect(() => _validateContractShape(unknownParameter), throwsStateError);
+
+    final wrongType = _clone(contract);
+    final wrongRuntime = _operationById(
+      wrongType,
+      'update_reminder_runtime_state',
+    );
+    final parameters = _objects(wrongRuntime['parameters'], 'parameters');
+    parameters.firstWhere(
+      (parameter) => parameter['name'] == 'scheduled_count',
+    )['type'] = 'TEXT';
+    expect(() => _validateContractShape(wrongType), throwsStateError);
+
+    final futureOperation = _clone(contract);
+    final gateway = _object(futureOperation['kotlinGateway'], 'kotlinGateway');
+    final operations = gateway['allowedOperations']! as List<Object?>;
+    operations.add({
+      'id': 'future_update_without_assignments',
+      'action': 'update_conditional',
+      'transaction': 'none',
+      'table': 'reminder_runtime_state',
+      'columns': ['singleton_id', 'last_result'],
+      'predicates': [
+        {
+          'column': 'singleton_id',
+          'operator': 'equals',
+          'operand': {'source': 'literal', 'value': 1},
+        },
+      ],
+      'resultCardinality': 'exactly_one',
+      'updateColumns': ['last_result'],
+    });
+    expect(() => _validateContractShape(futureOperation), throwsStateError);
   });
 
   test(
@@ -104,7 +257,7 @@ void main() {
           .map((table) => table['name'] as String)
           .toSet();
 
-      expect(contractTableNames, hasLength(8));
+      expect(contractTableNames, hasLength(13));
       expect(contractTableNames, actualTableNames);
 
       for (final table in tableContracts) {
@@ -131,9 +284,9 @@ void main() {
     },
   );
 
-  test('v2 fixture PRAGMA and defaults match the current contract', () {
+  test('v3 fixture PRAGMA and defaults match the current contract', () {
     final fixture = sqlite.sqlite3.open(
-      'test/fixtures/database/schema_v2.sqlite',
+      'test/fixtures/database/schema_v3.sqlite',
     );
     try {
       expect(
@@ -161,7 +314,13 @@ void main() {
             .map((row) => [row['key'], row['value_json']])
             .toList(growable: false),
         [
+          [
+            'follow_up_default',
+            '{"enabled":true,"interval_minutes":30,"count":2}',
+          ],
+          ['notification_privacy', 'false'],
           ['onboarding_complete', 'false'],
+          ['reminder_precision_mode', '"ordinary"'],
           ['rollover_minute', '0'],
           ['theme_mode', '"system"'],
         ],
@@ -174,6 +333,7 @@ void main() {
   test(
     'frozen v1 fixture migrates without changing pre-existing rows',
     () async {
+      await database.close();
       final temporaryDirectory = Directory.systemTemp.createTempSync(
         'dailygram-contract-v1-',
       );
@@ -196,8 +356,8 @@ void main() {
         }
         expect(after['app_settings'], containsAll(before['app_settings']!));
         expect(after['schema_metadata']!.single['singleton_id'], 1);
-        expect(after['schema_metadata']!.single['schema_version'], 2);
-        expect(after['schema_metadata']!.single['minimum_reader_version'], 1);
+        expect(after['schema_metadata']!.single['schema_version'], 3);
+        expect(after['schema_metadata']!.single['minimum_reader_version'], 3);
       } finally {
         temporaryDirectory.deleteSync(recursive: true);
       }
@@ -207,6 +367,7 @@ void main() {
   test(
     'future fixture is rejected before any persistent business write',
     () async {
+      await database.close();
       final temporaryDirectory = Directory.systemTemp.createTempSync(
         'dailygram-contract-future-',
       );
@@ -214,6 +375,35 @@ void main() {
         final fixture = File(
           'test/fixtures/database/future_schema.sqlite',
         ).copySync('${temporaryDirectory.path}/future_schema.sqlite');
+        final direct = sqlite.sqlite3.open(fixture.path);
+        try {
+          expect(direct.select('PRAGMA user_version').single.values.single, 4);
+          expect(
+            direct.select('''
+              SELECT schema_version, minimum_reader_version
+              FROM schema_metadata
+              WHERE singleton_id = 1
+            ''').single,
+            containsPair('schema_version', 4),
+          );
+          expect(
+            direct.select('''
+              SELECT schema_version, minimum_reader_version
+              FROM schema_metadata
+              WHERE singleton_id = 1
+            ''').single,
+            containsPair('minimum_reader_version', 4),
+          );
+          expect(
+            direct
+                .select('PRAGMA integrity_check')
+                .map((row) => row.values.single)
+                .toList(),
+            ['ok'],
+          );
+        } finally {
+          direct.close();
+        }
         final beforeBytes = fixture.readAsBytesSync();
         final beforeRows = _readContractFixtureRows(fixture);
         final futureDatabase = AppDatabase(
@@ -332,10 +522,12 @@ void main() {
     expect(writeOperations.map((operation) => operation['table']).toSet(), {
       'habit_record_operations',
       'habit_records',
+      'scheduled_notifications',
+      'reminder_runtime_state',
     });
     expect(
       writeOperations.map((operation) => operation['transaction']).toSet(),
-      {databaseContractRecordWriteTransactionId},
+      {databaseContractRecordWriteTransactionId, 'none'},
     );
   });
 
@@ -425,6 +617,10 @@ void main() {
         'write_habits',
         'write_schema_metadata',
         'write_widget_bindings',
+        'write_habit_reminder_configs',
+        'write_habit_reminder_times',
+        'write_scheduled_notifications_unconditionally',
+        'write_reminder_runtime_sensitive_data',
       },
     );
   });
@@ -502,6 +698,97 @@ typedef _ExpectedOperation = ({
   String resultCardinality,
   List<String> updateColumns,
 });
+
+const _expectedFiredAssignments = <Map<String, Object>>[
+  {
+    'column': 'status',
+    'value': {'source': 'literal', 'value': 'fired'},
+  },
+  {
+    'column': 'updated_at_utc',
+    'value': {'source': 'parameter', 'parameter': 'updated_at_utc'},
+  },
+];
+
+const _expectedSuppressedAssignments = <Map<String, Object>>[
+  {
+    'column': 'status',
+    'value': {'source': 'literal', 'value': 'suppressed'},
+  },
+  {
+    'column': 'terminal_reason',
+    'value': {
+      'source': 'parameter',
+      'parameter': 'terminal_reason',
+      'allowedValues': ['permission_blocked', 'channel_blocked'],
+    },
+  },
+  {
+    'column': 'updated_at_utc',
+    'value': {'source': 'parameter', 'parameter': 'updated_at_utc'},
+  },
+];
+
+const _expectedRuntimeParameters = <Map<String, Object>>[
+  {'name': 'processed_generation', 'type': 'INTEGER', 'nullable': false},
+  {
+    'name': 'expected_completed_generation',
+    'type': 'INTEGER',
+    'nullable': false,
+  },
+  {'name': 'last_reconciled_at_utc', 'type': 'INTEGER', 'nullable': true},
+  {'name': 'last_result', 'type': 'TEXT', 'nullable': false},
+  {'name': 'last_error_code', 'type': 'TEXT', 'nullable': true},
+  {'name': 'last_recovery_event', 'type': 'TEXT', 'nullable': true},
+  {'name': 'last_recovery_at_utc', 'type': 'INTEGER', 'nullable': true},
+  {'name': 'scheduled_count', 'type': 'INTEGER', 'nullable': false},
+  {'name': 'retry_count', 'type': 'INTEGER', 'nullable': false},
+  {'name': 'capacity_waiting_count', 'type': 'INTEGER', 'nullable': false},
+  {'name': 'payload_version', 'type': 'INTEGER', 'nullable': false},
+];
+
+const _expectedRuntimeAssignments = <Map<String, Object>>[
+  {
+    'column': 'last_reconciled_at_utc',
+    'value': {'source': 'parameter', 'parameter': 'last_reconciled_at_utc'},
+  },
+  {
+    'column': 'last_result',
+    'value': {'source': 'parameter', 'parameter': 'last_result'},
+  },
+  {
+    'column': 'last_error_code',
+    'value': {'source': 'parameter', 'parameter': 'last_error_code'},
+  },
+  {
+    'column': 'last_recovery_event',
+    'value': {'source': 'parameter', 'parameter': 'last_recovery_event'},
+  },
+  {
+    'column': 'last_recovery_at_utc',
+    'value': {'source': 'parameter', 'parameter': 'last_recovery_at_utc'},
+  },
+  {
+    'column': 'scheduled_count',
+    'value': {'source': 'parameter', 'parameter': 'scheduled_count'},
+  },
+  {
+    'column': 'retry_count',
+    'value': {'source': 'parameter', 'parameter': 'retry_count'},
+  },
+  {
+    'column': 'capacity_waiting_count',
+    'value': {'source': 'parameter', 'parameter': 'capacity_waiting_count'},
+  },
+  {
+    'column': 'payload_version',
+    'value': {'source': 'parameter', 'parameter': 'payload_version'},
+  },
+  {
+    'column': 'completed_generation',
+    'value': {'source': 'parameter', 'parameter': 'processed_generation'},
+  },
+];
 
 const _expectedOperations = <String, _ExpectedOperation>{
   'read_today_habits': (
@@ -751,6 +1038,211 @@ const _expectedOperations = <String, _ExpectedOperation>{
       'write_source',
     ],
   ),
+  'read_due_scheduled_notifications': (
+    action: 'select',
+    table: 'scheduled_notifications',
+    transaction: 'none',
+    columns: [
+      'id',
+      'owner_type',
+      'owner_id',
+      'source_time_id',
+      'business_date',
+      'fire_at_utc',
+      'expires_at_utc',
+      'kind',
+      'sequence',
+      'status',
+      'schedule_revision',
+      'scheduled_mode',
+      'payload_version',
+      'payload',
+    ],
+    predicates: [
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'fire_at_utc',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'now_utc'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_future_scheduled_notifications': (
+    action: 'select',
+    table: 'scheduled_notifications',
+    transaction: 'none',
+    columns: [
+      'id',
+      'fire_at_utc',
+      'expires_at_utc',
+      'status',
+      'schedule_revision',
+      'scheduled_mode',
+      'payload_version',
+      'payload',
+    ],
+    predicates: [
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'fire_at_utc',
+        'operator': 'greater_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'now_utc'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'mark_scheduled_notification_fired': (
+    action: 'update_conditional',
+    table: 'scheduled_notifications',
+    transaction: 'none',
+    columns: ['id', 'status', 'schedule_revision', 'updated_at_utc'],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'schedule_revision',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'schedule_revision'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: ['status', 'updated_at_utc'],
+  ),
+  'suppress_scheduled_notification': (
+    action: 'update_conditional',
+    table: 'scheduled_notifications',
+    transaction: 'none',
+    columns: [
+      'id',
+      'status',
+      'schedule_revision',
+      'terminal_reason',
+      'updated_at_utc',
+    ],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'schedule_revision',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'schedule_revision'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: ['status', 'terminal_reason', 'updated_at_utc'],
+  ),
+  'read_reminder_runtime_state': (
+    action: 'select',
+    table: 'reminder_runtime_state',
+    transaction: 'none',
+    columns: [
+      'singleton_id',
+      'last_reconciled_at_utc',
+      'last_result',
+      'last_error_code',
+      'last_recovery_event',
+      'last_recovery_at_utc',
+      'scheduled_count',
+      'retry_count',
+      'capacity_waiting_count',
+      'payload_version',
+      'requested_generation',
+      'completed_generation',
+    ],
+    predicates: [
+      {
+        'column': 'singleton_id',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 1},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: [],
+  ),
+  'update_reminder_runtime_state': (
+    action: 'update_conditional',
+    table: 'reminder_runtime_state',
+    transaction: 'none',
+    columns: [
+      'singleton_id',
+      'last_reconciled_at_utc',
+      'last_result',
+      'last_error_code',
+      'last_recovery_event',
+      'last_recovery_at_utc',
+      'scheduled_count',
+      'retry_count',
+      'capacity_waiting_count',
+      'payload_version',
+      'requested_generation',
+      'completed_generation',
+    ],
+    predicates: [
+      {
+        'column': 'singleton_id',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 1},
+      },
+      {
+        'column': 'requested_generation',
+        'operator': 'greater_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'processed_generation'},
+      },
+      {
+        'column': 'completed_generation',
+        'operator': 'equals',
+        'operand': {
+          'source': 'parameter',
+          'parameter': 'expected_completed_generation',
+        },
+      },
+      {
+        'column': 'completed_generation',
+        'operator': 'less_than',
+        'operand': {'source': 'parameter', 'parameter': 'processed_generation'},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: [
+      'last_reconciled_at_utc',
+      'last_result',
+      'last_error_code',
+      'last_recovery_event',
+      'last_recovery_at_utc',
+      'scheduled_count',
+      'retry_count',
+      'capacity_waiting_count',
+      'payload_version',
+      'completed_generation',
+    ],
+  ),
 };
 
 const _expectedRecordWriteBindings = <Map<String, Object>>[
@@ -800,6 +1292,7 @@ void _validateContractShape(Map<String, Object?> value) {
   }, 'root');
 
   final tableNames = <String>{};
+  final tableColumnsByName = <String, Map<String, Map<String, Object?>>>{};
   for (final table in _objects(value['tables'], 'tables')) {
     _requireExactKeys(table, {'name', 'columns'}, 'table');
     final tableName = table['name'];
@@ -807,6 +1300,7 @@ void _validateContractShape(Map<String, Object?> value) {
       throw StateError('Duplicate or invalid table name: $tableName');
     }
     final columnNames = <String>{};
+    final columnsByName = <String, Map<String, Object?>>{};
     for (final column in _objects(table['columns'], '$tableName.columns')) {
       _requireExactKeys(column, {
         'name',
@@ -818,7 +1312,9 @@ void _validateContractShape(Map<String, Object?> value) {
       if (columnName is! String || !columnNames.add(columnName)) {
         throw StateError('Duplicate or invalid column: $tableName.$columnName');
       }
+      columnsByName[columnName] = column;
     }
+    tableColumnsByName[tableName] = columnsByName;
   }
 
   final gateway = _object(value['kotlinGateway'], 'kotlinGateway');
@@ -833,6 +1329,8 @@ void _validateContractShape(Map<String, Object?> value) {
     gateway['allowedOperations'],
     'allowedOperations',
   )) {
+    final operationId = operation['id'];
+    final isConditionalUpdate = operation['action'] == 'update_conditional';
     _requireExactKeys(operation, {
       'id',
       'action',
@@ -842,12 +1340,44 @@ void _validateContractShape(Map<String, Object?> value) {
       'predicates',
       'resultCardinality',
       'updateColumns',
+      if (isConditionalUpdate) 'parameters',
+      if (isConditionalUpdate) 'assignments',
     }, 'operation');
-    final operationId = operation['id'];
     if (operationId is! String || !operationIds.add(operationId)) {
       throw StateError('Duplicate or invalid operation id: $operationId');
     }
-    final predicateColumns = <String>{};
+    final tableName = operation['table'];
+    final tableColumns = tableColumnsByName[tableName];
+    if (tableName is! String || tableColumns == null) {
+      throw StateError('$operationId references an unknown table.');
+    }
+    final parameters = <String, Map<String, Object?>>{};
+    if (isConditionalUpdate) {
+      for (final parameter in _objects(
+        operation['parameters'],
+        '$operationId.parameters',
+      )) {
+        _requireExactKeys(parameter, {
+          'name',
+          'type',
+          'nullable',
+        }, '$operationId.parameter');
+        final name = parameter['name'];
+        final type = parameter['type'];
+        final nullable = parameter['nullable'];
+        if (name is! String || name.isEmpty || parameters.containsKey(name)) {
+          throw StateError('$operationId has invalid parameters.');
+        }
+        if (type is! String ||
+            !{'INTEGER', 'REAL', 'TEXT', 'BLOB'}.contains(type) ||
+            nullable is! bool) {
+          throw StateError('$operationId.$name has an invalid parameter type.');
+        }
+        parameters[name] = parameter;
+      }
+    }
+    final referencedParameters = <String>{};
+    final predicateKeys = <String>{};
     for (final predicate in _objects(
       operation['predicates'],
       '$operationId.predicates',
@@ -858,7 +1388,8 @@ void _validateContractShape(Map<String, Object?> value) {
         'operand',
       }, '$operationId.predicate');
       final column = predicate['column'];
-      if (column is! String || !predicateColumns.add(column)) {
+      final predicateKey = '$column:${predicate['operator']}';
+      if (column is! String || !predicateKeys.add(predicateKey)) {
         throw StateError(
           'Duplicate or invalid predicate column: $operationId.$column',
         );
@@ -872,11 +1403,42 @@ void _validateContractShape(Map<String, Object?> value) {
         _object(predicate['operand'], '$operationId.predicate.operand'),
         '$operationId.predicate.operand',
       );
+      if (isConditionalUpdate) {
+        _validateParameterReference(
+          _object(predicate['operand'], '$operationId.predicate.operand'),
+          tableColumns[column],
+          parameters,
+          referencedParameters,
+          '$operationId.$column.predicate',
+        );
+      }
     }
     if (!kotlinGatewayAllowedResultCardinalities.contains(
       operation['resultCardinality'],
     )) {
       throw StateError('Invalid result cardinality for $operationId.');
+    }
+    if (isConditionalUpdate) {
+      _validateConditionalAssignments(
+        operationId,
+        operation,
+        tableColumns,
+        parameters,
+        referencedParameters,
+      );
+      if (parameters.keys.toSet().length != referencedParameters.length ||
+          !parameters.keys.toSet().containsAll(referencedParameters)) {
+        throw StateError('$operationId has unused or missing parameters.');
+      }
+      if (const {
+        'mark_scheduled_notification_fired',
+        'suppress_scheduled_notification',
+      }.contains(operationId)) {
+        _validateTerminalBusinessAssignments(operationId, operation);
+      }
+      if (operationId == 'update_reminder_runtime_state') {
+        _validateRuntimeGenerationSemantics(operation);
+      }
     }
   }
   final transactionIds = <String>{};
@@ -918,6 +1480,223 @@ void _validateContractShape(Map<String, Object?> value) {
   if (denied.toSet().length != denied.length) {
     throw StateError('Duplicate denied capability.');
   }
+}
+
+void _validateConditionalAssignments(
+  String operationId,
+  Map<String, Object?> operation,
+  Map<String, Map<String, Object?>> tableColumns,
+  Map<String, Map<String, Object?>> parameters,
+  Set<String> referencedParameters,
+) {
+  final assignments = _objects(
+    operation['assignments'],
+    '$operationId.assignments',
+  );
+  final assignmentColumns = <String>{};
+  for (final assignment in assignments) {
+    _requireExactKeys(assignment, {'column', 'value'}, 'assignment');
+    final column = assignment['column'];
+    if (column is! String || !assignmentColumns.add(column)) {
+      throw StateError('$operationId has duplicate assignment columns.');
+    }
+    final columnContract = tableColumns[column];
+    if (columnContract == null) {
+      throw StateError('$operationId assigns an unknown column.');
+    }
+    final assignmentValue = _object(
+      assignment['value'],
+      '$operationId.$column.value',
+    );
+    switch (assignmentValue['source']) {
+      case 'literal':
+        _requireExactKeys(assignmentValue, {
+          'source',
+          'value',
+        }, '$operationId.$column.value');
+        if (!_matchesColumnType(assignmentValue['value'], columnContract)) {
+          throw StateError('$operationId.$column literal type mismatch.');
+        }
+      case 'parameter':
+        final hasAllowedValues = assignmentValue.containsKey('allowedValues');
+        _requireExactKeys(assignmentValue, {
+          'source',
+          'parameter',
+          if (hasAllowedValues) 'allowedValues',
+        }, '$operationId.$column.value');
+        _validateParameterReference(
+          assignmentValue,
+          columnContract,
+          parameters,
+          referencedParameters,
+          '$operationId.$column.assignment',
+        );
+        if (hasAllowedValues) {
+          final allowedValues = _strings(
+            assignmentValue['allowedValues'],
+            '$operationId.$column.allowedValues',
+          );
+          if (allowedValues.isEmpty ||
+              allowedValues.toSet().length != allowedValues.length) {
+            throw StateError(
+              '$operationId.$column has invalid allowed values.',
+            );
+          }
+          if (allowedValues.any(
+            (value) => !_matchesColumnType(value, columnContract),
+          )) {
+            throw StateError(
+              '$operationId.$column allowed value type mismatch.',
+            );
+          }
+        }
+      default:
+        throw StateError('$operationId.$column has an invalid value source.');
+    }
+  }
+  final updateColumns = _strings(
+    operation['updateColumns'],
+    '$operationId.updateColumns',
+  ).toSet();
+  if (assignmentColumns.length != updateColumns.length ||
+      !assignmentColumns.containsAll(updateColumns)) {
+    throw StateError('$operationId assignments must cover updateColumns.');
+  }
+}
+
+void _validateTerminalBusinessAssignments(
+  String operationId,
+  Map<String, Object?> operation,
+) {
+  final assignments = {
+    for (final assignment in _objects(
+      operation['assignments'],
+      '$operationId.assignments',
+    ))
+      assignment['column']! as String: _object(
+        assignment['value'],
+        '$operationId.assignment.value',
+      ),
+  };
+  final expectedStatus = operationId == 'mark_scheduled_notification_fired'
+      ? 'fired'
+      : 'suppressed';
+  final status = assignments['status'];
+  if (status?['source'] != 'literal' || status?['value'] != expectedStatus) {
+    throw StateError('$operationId has an invalid terminal status literal.');
+  }
+  if (operationId == 'suppress_scheduled_notification') {
+    final reasonValues = assignments['terminal_reason']?['allowedValues'];
+    if (reasonValues is! List<Object?> ||
+        reasonValues.toSet().length != reasonValues.length ||
+        reasonValues.toSet().length !=
+            kotlinGatewayAllowedNativeSuppressionReasons.length ||
+        !reasonValues.toSet().containsAll(
+          kotlinGatewayAllowedNativeSuppressionReasons,
+        )) {
+      throw StateError('$operationId has invalid suppression reasons.');
+    }
+  }
+}
+
+void _validateRuntimeGenerationSemantics(Map<String, Object?> operation) {
+  final updateColumns = _strings(
+    operation['updateColumns'],
+    'update_reminder_runtime_state.updateColumns',
+  );
+  if (updateColumns.contains('requested_generation')) {
+    throw StateError('Runtime operation must not write requested_generation.');
+  }
+  final assignments = {
+    for (final assignment in _objects(
+      operation['assignments'],
+      'update_reminder_runtime_state.assignments',
+    ))
+      assignment['column']! as String: _object(
+        assignment['value'],
+        'update_reminder_runtime_state.assignment.value',
+      ),
+  };
+  final completed = assignments['completed_generation'];
+  if (completed?['source'] != 'parameter' ||
+      completed?['parameter'] != 'processed_generation') {
+    throw StateError(
+      'completed_generation must bind directly to processed_generation.',
+    );
+  }
+  final generationPredicates =
+      _objects(
+            operation['predicates'],
+            'update_reminder_runtime_state.predicates',
+          )
+          .where(
+            (predicate) => const {
+              'requested_generation',
+              'completed_generation',
+            }.contains(predicate['column']),
+          )
+          .toList(growable: false);
+  const expectedPredicates = <Map<String, Object>>[
+    {
+      'column': 'requested_generation',
+      'operator': 'greater_than_or_equal',
+      'operand': {'source': 'parameter', 'parameter': 'processed_generation'},
+    },
+    {
+      'column': 'completed_generation',
+      'operator': 'equals',
+      'operand': {
+        'source': 'parameter',
+        'parameter': 'expected_completed_generation',
+      },
+    },
+    {
+      'column': 'completed_generation',
+      'operator': 'less_than',
+      'operand': {'source': 'parameter', 'parameter': 'processed_generation'},
+    },
+  ];
+  if (jsonEncode(generationPredicates) != jsonEncode(expectedPredicates)) {
+    throw StateError('Runtime generation predicates are not closed.');
+  }
+}
+
+void _validateParameterReference(
+  Map<String, Object?> value,
+  Map<String, Object?>? column,
+  Map<String, Map<String, Object?>> parameters,
+  Set<String> referencedParameters,
+  String context,
+) {
+  if (column == null) {
+    throw StateError('$context references an unknown column.');
+  }
+  if (value['source'] != 'parameter') {
+    return;
+  }
+  final parameterName = value['parameter'];
+  final parameter = parameters[parameterName];
+  if (parameterName is! String || parameter == null) {
+    throw StateError('$context references an undeclared parameter.');
+  }
+  if (parameter['type'] != column['type'] ||
+      (column['nullable'] == false && parameter['nullable'] == true)) {
+    throw StateError('$context parameter type mismatch.');
+  }
+  referencedParameters.add(parameterName);
+}
+
+bool _matchesColumnType(Object? value, Map<String, Object?> column) {
+  if (value == null) {
+    return column['nullable'] == true;
+  }
+  return switch (column['type']) {
+    'INTEGER' => value is int,
+    'REAL' => value is num,
+    'TEXT' => value is String,
+    'BLOB' => value is String,
+    _ => false,
+  };
 }
 
 void _validateOperand(Map<String, Object?> operand, String context) {
@@ -972,6 +1751,17 @@ List<String> _strings(Object? value, String context) {
 
 Map<String, Object?> _clone(Map<String, Object?> value) =>
     jsonDecode(jsonEncode(value)) as Map<String, Object?>;
+
+Map<String, Object?> _operationById(
+  Map<String, Object?> contract,
+  String operationId,
+) {
+  final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
+  return _objects(
+    gateway['allowedOperations'],
+    'allowedOperations',
+  ).singleWhere((operation) => operation['id'] == operationId);
+}
 
 final class _DuplicateKeyScanner {
   _DuplicateKeyScanner(this.source);

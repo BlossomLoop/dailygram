@@ -146,6 +146,11 @@ object DatabaseContract {
     )
 
     fun verifyAuthority(json: String) {
+        verifyStructure(json)
+        requireContract(sha256(json) == AUTHORITY_SHA256)
+    }
+
+    internal fun verifyStructure(json: String) {
         val root = StrictJson.parseObject(json)
         root.requireExactFields(rootFields)
         requireContract(root.requiredLong("contractVersion") == 3L)
@@ -226,16 +231,19 @@ object DatabaseContract {
         verifySuppressionAllowlist(checkNotNull(suppressOperation))
         verifyReceiverSelectOperation(
             operation = checkNotNull(receiverTriggerOperation),
+            expectedId = "read_receiver_trigger_scheduled_notification",
             expectedPredicates = receiverTriggerPredicates,
             expectedCardinality = "zero_or_one",
         )
         verifyReceiverSelectOperation(
             operation = checkNotNull(receiverCandidatesOperation),
+            expectedId = "read_receiver_delivery_candidates",
             expectedPredicates = receiverCandidatePredicates,
             expectedCardinality = "many",
         )
         verifyReceiverTerminalOperation(
             operation = checkNotNull(receiverSuppressOperation),
+            expectedId = "receiver_suppress_scheduled_notification",
             expectedStatus = "suppressed",
             expectedReasons = ReceiverSuppressionReason.entries
                 .map { it.databaseValue }
@@ -243,11 +251,11 @@ object DatabaseContract {
         )
         verifyReceiverTerminalOperation(
             operation = checkNotNull(receiverFiredOperation),
+            expectedId = "receiver_mark_scheduled_notification_fired",
             expectedStatus = "fired",
             expectedReasons = null,
         )
         verifyReceiverTransaction(gateway.requiredArray("transactions"))
-        requireContract(sha256(json) == AUTHORITY_SHA256)
     }
 
     fun parseSuppressionReason(value: String): ReminderSuppressionReason =
@@ -268,9 +276,11 @@ object DatabaseContract {
 
     private fun verifyReceiverTerminalOperation(
         operation: Map<String, Any?>,
+        expectedId: String,
         expectedStatus: String,
         expectedReasons: Set<String>?,
     ) {
+        requireContract(operation == receiverOperationShapes.getValue(expectedId))
         requireContract(operation.requiredString("action") == "update_conditional")
         requireContract(operation.requiredString("transaction") == RECEIVER_TRANSACTION_ID)
         requireContract(operation.requiredString("table") == SCHEDULED_NOTIFICATIONS_TABLE)
@@ -347,9 +357,11 @@ object DatabaseContract {
 
     private fun verifyReceiverSelectOperation(
         operation: Map<String, Any?>,
+        expectedId: String,
         expectedPredicates: List<Map<String, Any?>>,
         expectedCardinality: String,
     ) {
+        requireContract(operation == receiverOperationShapes.getValue(expectedId))
         requireContract(operation.requiredString("action") == "select")
         requireContract(operation.requiredString("transaction") == RECEIVER_TRANSACTION_ID)
         requireContract(operation.requiredString("table") == SCHEDULED_NOTIFICATIONS_TABLE)
@@ -475,6 +487,66 @@ object DatabaseContract {
         predicate("status", "equals", literal("scheduled")),
         predicate("fire_at_utc", "less_than_or_equal", parameter("now_utc")),
     )
+    private val receiverTerminalPredicates = listOf(
+        predicate("id", "equals", parameter("id")),
+        predicate("status", "equals", literal("scheduled")),
+        predicate("schedule_revision", "equals", parameter("schedule_revision")),
+    )
+    private val receiverOperationShapes = mapOf(
+        "read_receiver_trigger_scheduled_notification" to receiverSelectOperationShape(
+            id = "read_receiver_trigger_scheduled_notification",
+            predicates = receiverTriggerPredicates,
+            resultCardinality = "zero_or_one",
+        ),
+        "read_receiver_delivery_candidates" to receiverSelectOperationShape(
+            id = "read_receiver_delivery_candidates",
+            predicates = receiverCandidatePredicates,
+            resultCardinality = "many",
+        ),
+        "receiver_suppress_scheduled_notification" to receiverTerminalOperationShape(
+            id = "receiver_suppress_scheduled_notification",
+            columns = listOf(
+                "id",
+                "status",
+                "schedule_revision",
+                "terminal_reason",
+                "updated_at_utc",
+            ),
+            updateColumns = listOf("status", "terminal_reason", "updated_at_utc"),
+            parameters = listOf(
+                parameterShape("id", "TEXT"),
+                parameterShape("schedule_revision", "INTEGER"),
+                parameterShape("terminal_reason", "TEXT"),
+                parameterShape("updated_at_utc", "INTEGER"),
+            ),
+            assignments = listOf(
+                assignment("status", literal("suppressed")),
+                assignment(
+                    "terminal_reason",
+                    mapOf(
+                        "source" to "parameter",
+                        "parameter" to "terminal_reason",
+                        "allowedValues" to listOf("stale", "superseded"),
+                    ),
+                ),
+                assignment("updated_at_utc", parameter("updated_at_utc")),
+            ),
+        ),
+        "receiver_mark_scheduled_notification_fired" to receiverTerminalOperationShape(
+            id = "receiver_mark_scheduled_notification_fired",
+            columns = listOf("id", "status", "schedule_revision", "updated_at_utc"),
+            updateColumns = listOf("status", "updated_at_utc"),
+            parameters = listOf(
+                parameterShape("id", "TEXT"),
+                parameterShape("schedule_revision", "INTEGER"),
+                parameterShape("updated_at_utc", "INTEGER"),
+            ),
+            assignments = listOf(
+                assignment("status", literal("fired")),
+                assignment("updated_at_utc", parameter("updated_at_utc")),
+            ),
+        ),
+    )
     private val receiverTransactionFields = setOf(
         "id",
         "mode",
@@ -510,6 +582,45 @@ object DatabaseContract {
 
     private fun parameterShape(name: String, type: String): Map<String, Any?> =
         mapOf("name" to name, "type" to type, "nullable" to false)
+
+    private fun receiverSelectOperationShape(
+        id: String,
+        predicates: List<Map<String, Any?>>,
+        resultCardinality: String,
+    ): Map<String, Any?> = mapOf(
+        "id" to id,
+        "action" to "select",
+        "transaction" to RECEIVER_TRANSACTION_ID,
+        "table" to SCHEDULED_NOTIFICATIONS_TABLE,
+        "columns" to receiverProjectionColumns,
+        "predicates" to predicates,
+        "resultCardinality" to resultCardinality,
+        "updateColumns" to emptyList<String>(),
+    )
+
+    private fun receiverTerminalOperationShape(
+        id: String,
+        columns: List<String>,
+        updateColumns: List<String>,
+        parameters: List<Map<String, Any?>>,
+        assignments: List<Map<String, Any?>>,
+    ): Map<String, Any?> = mapOf(
+        "id" to id,
+        "action" to "update_conditional",
+        "transaction" to RECEIVER_TRANSACTION_ID,
+        "table" to SCHEDULED_NOTIFICATIONS_TABLE,
+        "columns" to columns,
+        "predicates" to receiverTerminalPredicates,
+        "resultCardinality" to "exactly_one",
+        "updateColumns" to updateColumns,
+        "parameters" to parameters,
+        "assignments" to assignments,
+    )
+
+    private fun assignment(
+        column: String,
+        value: Map<String, Any?>,
+    ): Map<String, Any?> = mapOf("column" to column, "value" to value)
 }
 
 internal object StrictJson {

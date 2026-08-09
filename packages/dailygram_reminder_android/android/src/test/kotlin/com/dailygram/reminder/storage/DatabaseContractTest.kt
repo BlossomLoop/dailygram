@@ -9,6 +9,61 @@ object DatabaseContractTest {
         val reminderAuthority = resource("reminder_contract_v1.json")
 
         DatabaseContract.verifyAuthority(databaseAuthority)
+        DatabaseContract.verifyStructure(databaseAuthority)
+        val receiverStructureMutations = listOf(
+            mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
+                it.predicate("id")["operator"] = "less_than"
+            },
+            mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
+                it.predicate("id").objectValue("operand")["parameter"] = "terminal_reason"
+            },
+            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+                it.predicate("schedule_revision")["operator"] = "less_than"
+            },
+            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+                it.predicate("schedule_revision")
+                    .objectValue("operand")["parameter"] = "updated_at_utc"
+            },
+            mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
+                it.predicate("status").objectValue("operand")["value"] = "cancel_pending"
+            },
+            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+                it.listValue("assignments").removeLast()
+            },
+            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+                it.listValue("assignments").add(
+                    linkedMapOf(
+                        "column" to "terminal_reason",
+                        "value" to linkedMapOf("source" to "literal", "value" to "stale"),
+                    ),
+                )
+            },
+            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+                it.assignment("updated_at_utc")
+                    .objectValue("value")["parameter"] = "schedule_revision"
+            },
+            mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
+                it.assignment("terminal_reason").objectValue("value")
+                    .listValue("allowedValues").add("permission_blocked")
+            },
+            mutateOperation(databaseAuthority, "read_receiver_trigger_scheduled_notification") {
+                it["id"] = "read_receiver_anything"
+            },
+            mutateOperation(databaseAuthority, "read_receiver_delivery_candidates") {
+                it["limit"] = 1L
+            },
+            mutateTransaction(databaseAuthority) { it["atomic"] = false },
+            mutateTransaction(databaseAuthority) {
+                val ordered = it.listValue("orderedOperationIds")
+                ordered.add(ordered.removeAt(0))
+            },
+            mutateTransaction(databaseAuthority) {
+                it["payloadValidation"] = "after_first_write"
+            },
+        )
+        receiverStructureMutations.forEach { mutated ->
+            expectStructureViolation { DatabaseContract.verifyStructure(mutated) }
+        }
         check(DatabaseContract.DATABASE_FILE_NAME == "dailygram.sqlite")
         check(DatabaseContract.SCHEMA_VERSION == 3)
         check(DatabaseContract.MINIMUM_READER_VERSION == 3)
@@ -341,6 +396,60 @@ object DatabaseContractTest {
         return authority.replaceRange(needleStart, needleStart + needle.length, replacement)
     }
 
+    @Suppress("UNCHECKED_CAST")
+    private fun mutateOperation(
+        authority: String,
+        operationId: String,
+        mutation: (MutableMap<String, Any?>) -> Unit,
+    ): String {
+        val root = StrictJson.parseObject(authority) as MutableMap<String, Any?>
+        val gateway = root["kotlinGateway"] as MutableMap<String, Any?>
+        val operations = gateway["allowedOperations"] as MutableList<Any?>
+        val operation = operations
+            .map { it as MutableMap<String, Any?> }
+            .single { it["id"] == operationId }
+        mutation(operation)
+        return encodeJson(root)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun mutateTransaction(
+        authority: String,
+        mutation: (MutableMap<String, Any?>) -> Unit,
+    ): String {
+        val root = StrictJson.parseObject(authority) as MutableMap<String, Any?>
+        val gateway = root["kotlinGateway"] as MutableMap<String, Any?>
+        val transactions = gateway["transactions"] as MutableList<Any?>
+        val transaction = transactions
+            .map { it as MutableMap<String, Any?> }
+            .single { it["id"] == "receiver_delivery_claim" }
+        mutation(transaction)
+        return encodeJson(root)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun MutableMap<String, Any?>.objectValue(
+        field: String,
+    ): MutableMap<String, Any?> = get(field) as MutableMap<String, Any?>
+
+    @Suppress("UNCHECKED_CAST")
+    private fun MutableMap<String, Any?>.listValue(field: String): MutableList<Any?> =
+        get(field) as MutableList<Any?>
+
+    @Suppress("UNCHECKED_CAST")
+    private fun MutableMap<String, Any?>.predicate(
+        column: String,
+    ): MutableMap<String, Any?> = listValue("predicates")
+        .map { it as MutableMap<String, Any?> }
+        .single { it["column"] == column }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun MutableMap<String, Any?>.assignment(
+        column: String,
+    ): MutableMap<String, Any?> = listValue("assignments")
+        .map { it as MutableMap<String, Any?> }
+        .single { it["column"] == column }
+
     private fun resource(name: String): String =
         checkNotNull(DatabaseContractTest::class.java.classLoader?.getResource(name)) {
             "Missing generated test resource $name."
@@ -353,6 +462,13 @@ object DatabaseContractTest {
         val error = runCatching(operation).exceptionOrNull()
         check(error is ReminderContractException && error.code == expected) {
             "Expected $expected, got $error."
+        }
+    }
+
+    private fun expectStructureViolation(operation: () -> Unit) {
+        val error = runCatching(operation).exceptionOrNull()
+        check(error is ReminderContractException) {
+            "Expected structure violation, got $error."
         }
     }
 

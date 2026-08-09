@@ -267,6 +267,40 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertTrue(delivered.isEmpty())
     }
 
+    fun test13ContentPendingIntentsKeepCollidingHashesIsolated() {
+        insertProjection(id = "dg1|Aa", revision = 7, ownerId = "habit-a")
+        insertProjection(id = "dg1|BB", revision = 7, ownerId = "habit-b")
+        val projections = ReminderDatabaseGateway(targetContext).readDue(NOW).associateBy { it.id }
+        val firstProjection = checkNotNull(projections["dg1|Aa"])
+        val secondProjection = checkNotNull(projections["dg1|BB"])
+        assertEquals(firstProjection.id.hashCode(), secondProjection.id.hashCode())
+        val factory = ReminderNotificationFactory(targetContext)
+
+        val firstSource = factory.intentFor(firstProjection)
+        val secondSource = factory.intentFor(secondProjection)
+        val first = factory.contentIntentFor(firstProjection)
+        val second = factory.contentIntentFor(secondProjection)
+
+        try {
+            assertFalse(first == second)
+            assertEquals("dailygram", firstSource.data?.scheme)
+            assertEquals("reminder-open", firstSource.data?.authority)
+            assertEquals(listOf("dg1|Aa", "7"), firstSource.data?.pathSegments)
+            assertEquals("/dg1%7CAa/7", firstSource.data?.encodedPath)
+            assertEquals(listOf("dg1|BB", "7"), secondSource.data?.pathSegments)
+            assertEquals("/dg1%7CBB/7", secondSource.data?.encodedPath)
+            assertEquals("dg1|Aa", firstSource.getStringExtra("stableId"))
+            assertEquals("habit-a", firstSource.getStringExtra("habitId"))
+            assertEquals(7L, firstSource.getLongExtra("revision", -1))
+            assertEquals("dg1|BB", secondSource.getStringExtra("stableId"))
+            assertEquals("habit-b", secondSource.getStringExtra("habitId"))
+            assertEquals(7L, secondSource.getLongExtra("revision", -1))
+        } finally {
+            first.cancel()
+            second.cancel()
+        }
+    }
+
     private fun process(
         intent: android.content.Intent,
         capabilities: ReminderCapabilities = capabilities(),

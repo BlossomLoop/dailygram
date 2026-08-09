@@ -692,6 +692,151 @@ void main() {
     expect(() => _validateContractShape(openReason), throwsStateError);
   });
 
+  test(
+    'receiver structure rejects every semantic mutation without a digest',
+    () {
+      final mutations = <String, void Function(Map<String, Object?>)>{
+        'terminal id operator': (mutated) {
+          _predicateByColumn(
+            _operationById(mutated, 'receiver_suppress_scheduled_notification'),
+            'id',
+          )['operator'] = 'less_than';
+        },
+        'trigger id operand binding': (mutated) {
+          _object(
+            _predicateByColumn(
+              _operationById(
+                mutated,
+                'read_receiver_trigger_scheduled_notification',
+              ),
+              'id',
+            )['operand'],
+            'trigger.id.operand',
+          )['parameter'] = 'schedule_revision';
+        },
+        'terminal revision operator': (mutated) {
+          _predicateByColumn(
+            _operationById(
+              mutated,
+              'receiver_mark_scheduled_notification_fired',
+            ),
+            'schedule_revision',
+          )['operator'] = 'less_than';
+        },
+        'terminal revision and updated-at bindings': (mutated) {
+          final operation = _operationById(
+            mutated,
+            'receiver_mark_scheduled_notification_fired',
+          );
+          _object(
+            _predicateByColumn(operation, 'schedule_revision')['operand'],
+            'receiverFired.scheduleRevision.operand',
+          )['parameter'] = 'updated_at_utc';
+          _object(
+            _assignmentByColumn(operation, 'updated_at_utc')['value'],
+            'receiverFired.updatedAt.value',
+          )['parameter'] = 'schedule_revision';
+        },
+        'terminal status literal': (mutated) {
+          final operation = _operationById(
+            mutated,
+            'receiver_suppress_scheduled_notification',
+          );
+          _object(
+            _predicateByColumn(operation, 'status')['operand'],
+            'receiverSuppress.status.operand',
+          )['value'] = 'cancel_pending';
+        },
+        'missing assignment': (mutated) {
+          final operation = _operationById(
+            mutated,
+            'receiver_mark_scheduled_notification_fired',
+          );
+          (operation['assignments']! as List<Object?>).removeLast();
+          (operation['updateColumns']! as List<Object?>).removeLast();
+          (operation['parameters']! as List<Object?>).removeLast();
+        },
+        'extra assignment': (mutated) {
+          final operation = _operationById(
+            mutated,
+            'receiver_mark_scheduled_notification_fired',
+          );
+          (operation['columns']! as List<Object?>).add('terminal_reason');
+          (operation['updateColumns']! as List<Object?>).add('terminal_reason');
+          (operation['parameters']! as List<Object?>).add({
+            'name': 'terminal_reason',
+            'type': 'TEXT',
+            'nullable': false,
+          });
+          (operation['assignments']! as List<Object?>).add({
+            'column': 'terminal_reason',
+            'value': {
+              'source': 'parameter',
+              'parameter': 'terminal_reason',
+              'allowedValues': ['stale'],
+            },
+          });
+        },
+        'open reason allowlist': (mutated) {
+          final operation = _operationById(
+            mutated,
+            'receiver_suppress_scheduled_notification',
+          );
+          (_object(
+                    _assignmentByColumn(operation, 'terminal_reason')['value'],
+                    'receiverSuppress.reason.value',
+                  )['allowedValues']!
+                  as List<Object?>)
+              .add('permission_blocked');
+        },
+        'unknown operation id': (mutated) {
+          _operationById(
+            mutated,
+            'read_receiver_trigger_scheduled_notification',
+          )['id'] = 'read_receiver_anything';
+        },
+        'extra operation field': (mutated) {
+          _operationById(
+            mutated,
+            'read_receiver_delivery_candidates',
+          )['limit'] = 1;
+        },
+        'non-atomic transaction': (mutated) {
+          _transactionById(mutated, 'receiver_delivery_claim')['atomic'] =
+              false;
+        },
+        'transaction order': (mutated) {
+          final ordered =
+              _transactionById(
+                    mutated,
+                    'receiver_delivery_claim',
+                  )['orderedOperationIds']!
+                  as List<Object?>;
+          final first = ordered.removeAt(0);
+          ordered.add(first);
+        },
+        'payload validation phase': (mutated) {
+          _transactionById(
+            mutated,
+            'receiver_delivery_claim',
+          )['payloadValidation'] = 'after_first_write';
+        },
+      };
+      final accepted = <String>[];
+      for (final mutation in mutations.entries) {
+        final mutated = _clone(contract);
+        mutation.value(mutated);
+        if (_runCatchingValidation(mutated)) accepted.add(mutation.key);
+      }
+
+      expect(
+        accepted,
+        isEmpty,
+        reason: 'accepted receiver mutations: $accepted',
+      );
+    },
+  );
+
   test('denied capabilities close every non-whitelisted write path', () {
     final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
     expect(gateway['schemaMismatchBehavior'], 'reject');
@@ -883,6 +1028,13 @@ const _expectedRuntimeAssignments = <Map<String, Object>>[
     'value': {'source': 'parameter', 'parameter': 'processed_generation'},
   },
 ];
+
+const _receiverOperationIds = <String>{
+  'read_receiver_trigger_scheduled_notification',
+  'read_receiver_delivery_candidates',
+  'receiver_suppress_scheduled_notification',
+  'receiver_mark_scheduled_notification_fired',
+};
 
 const _expectedOperations = <String, _ExpectedOperation>{
   'read_today_habits': (
@@ -1687,6 +1839,14 @@ void _validateContractShape(Map<String, Object?> value) {
         _validateRuntimeGenerationSemantics(operation);
       }
     }
+    if (_receiverOperationIds.contains(operationId)) {
+      _validateReceiverOperationExact(operationId, operation);
+    }
+  }
+  if (value['contractVersion'] == 3 &&
+      (operationIds.length != kotlinGatewayAllowedOperationIds.length ||
+          !operationIds.containsAll(kotlinGatewayAllowedOperationIds))) {
+    throw StateError('Kotlin operation allowlist is not closed.');
   }
   final transactionIds = <String>{};
   for (final transaction in _objects(gateway['transactions'], 'transactions')) {
@@ -1935,6 +2095,94 @@ void _validateReceiverDeliveryTransaction(Map<String, Object?> transaction) {
   }
 }
 
+void _validateReceiverOperationExact(
+  String operationId,
+  Map<String, Object?> operation,
+) {
+  final spec = _expectedOperations[operationId];
+  if (spec == null) {
+    throw StateError('Unknown Receiver operation: $operationId');
+  }
+  final expected = <String, Object?>{
+    'id': operationId,
+    'action': spec.action,
+    'transaction': spec.transaction,
+    'table': spec.table,
+    'columns': spec.columns,
+    'predicates': spec.predicates,
+    'resultCardinality': spec.resultCardinality,
+    'updateColumns': spec.updateColumns,
+  };
+  switch (operationId) {
+    case 'receiver_suppress_scheduled_notification':
+      expected.addAll({
+        'parameters': [
+          {'name': 'id', 'type': 'TEXT', 'nullable': false},
+          {'name': 'schedule_revision', 'type': 'INTEGER', 'nullable': false},
+          {'name': 'terminal_reason', 'type': 'TEXT', 'nullable': false},
+          {'name': 'updated_at_utc', 'type': 'INTEGER', 'nullable': false},
+        ],
+        'assignments': [
+          {
+            'column': 'status',
+            'value': {'source': 'literal', 'value': 'suppressed'},
+          },
+          {
+            'column': 'terminal_reason',
+            'value': {
+              'source': 'parameter',
+              'parameter': 'terminal_reason',
+              'allowedValues': ['stale', 'superseded'],
+            },
+          },
+          {
+            'column': 'updated_at_utc',
+            'value': {'source': 'parameter', 'parameter': 'updated_at_utc'},
+          },
+        ],
+      });
+    case 'receiver_mark_scheduled_notification_fired':
+      expected.addAll({
+        'parameters': [
+          {'name': 'id', 'type': 'TEXT', 'nullable': false},
+          {'name': 'schedule_revision', 'type': 'INTEGER', 'nullable': false},
+          {'name': 'updated_at_utc', 'type': 'INTEGER', 'nullable': false},
+        ],
+        'assignments': [
+          {
+            'column': 'status',
+            'value': {'source': 'literal', 'value': 'fired'},
+          },
+          {
+            'column': 'updated_at_utc',
+            'value': {'source': 'parameter', 'parameter': 'updated_at_utc'},
+          },
+        ],
+      });
+  }
+  if (!_deepEquals(operation, expected)) {
+    throw StateError('$operationId shape is not closed.');
+  }
+}
+
+bool _deepEquals(Object? left, Object? right) {
+  if (left is Map && right is Map) {
+    if (left.length != right.length ||
+        !left.keys.toSet().containsAll(right.keys)) {
+      return false;
+    }
+    return left.keys.every((key) => _deepEquals(left[key], right[key]));
+  }
+  if (left is List && right is List) {
+    if (left.length != right.length) return false;
+    for (var index = 0; index < left.length; index++) {
+      if (!_deepEquals(left[index], right[index])) return false;
+    }
+    return true;
+  }
+  return left == right;
+}
+
 void _validateRuntimeGenerationSemantics(Map<String, Object?> operation) {
   final updateColumns = _strings(
     operation['updateColumns'],
@@ -2097,6 +2345,31 @@ Map<String, Object?> _operationById(
     gateway['allowedOperations'],
     'allowedOperations',
   ).singleWhere((operation) => operation['id'] == operationId);
+}
+
+Map<String, Object?> _predicateByColumn(
+  Map<String, Object?> operation,
+  String column,
+) => _objects(
+  operation['predicates'],
+  '${operation['id']}.predicates',
+).singleWhere((predicate) => predicate['column'] == column);
+
+Map<String, Object?> _assignmentByColumn(
+  Map<String, Object?> operation,
+  String column,
+) => _objects(
+  operation['assignments'],
+  '${operation['id']}.assignments',
+).singleWhere((assignment) => assignment['column'] == column);
+
+bool _runCatchingValidation(Map<String, Object?> contract) {
+  try {
+    _validateContractShape(contract);
+    return true;
+  } on StateError {
+    return false;
+  }
 }
 
 Map<String, Object?> _transactionById(

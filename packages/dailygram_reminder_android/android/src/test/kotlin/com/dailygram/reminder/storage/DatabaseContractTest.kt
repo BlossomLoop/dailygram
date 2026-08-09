@@ -10,27 +10,54 @@ object DatabaseContractTest {
 
         DatabaseContract.verifyAuthority(databaseAuthority)
         DatabaseContract.verifyStructure(databaseAuthority)
-        val receiverStructureMutations = listOf(
-            mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
+        val receiverStructureMutations = linkedMapOf(
+            "terminal id operator" to
+                mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
                 it.predicate("id")["operator"] = "less_than"
             },
-            mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
+            "terminal id binding" to
+                mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
                 it.predicate("id").objectValue("operand")["parameter"] = "terminal_reason"
             },
-            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+            "terminal revision operator" to
+                mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
                 it.predicate("schedule_revision")["operator"] = "less_than"
             },
-            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+            "terminal revision binding" to
+                mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
                 it.predicate("schedule_revision")
                     .objectValue("operand")["parameter"] = "updated_at_utc"
             },
-            mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
+            "terminal status literal" to
+                mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
                 it.predicate("status").objectValue("operand")["value"] = "cancel_pending"
             },
-            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+            "terminal status operator" to
+                mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
+                it.predicate("status")["operator"] = "in"
+            },
+            "parameter name" to
+                mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+                it.parameter("id")["name"] = "notification_id"
+            },
+            "parameter type" to
+                mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+                it.parameter("id")["type"] = "BLOB"
+            },
+            "parameter nullable" to
+                mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+                it.parameter("id")["nullable"] = true
+            },
+            "parameter extra field" to
+                mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+                it.parameter("id")["default"] = ""
+            },
+            "missing assignment" to
+                mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
                 it.listValue("assignments").removeLast()
             },
-            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+            "extra assignment" to
+                mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
                 it.listValue("assignments").add(
                     linkedMapOf(
                         "column" to "terminal_reason",
@@ -38,32 +65,116 @@ object DatabaseContractTest {
                     ),
                 )
             },
-            mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
+            "updated-at binding" to
+                mutateOperation(databaseAuthority, "receiver_mark_scheduled_notification_fired") {
                 it.assignment("updated_at_utc")
                     .objectValue("value")["parameter"] = "schedule_revision"
             },
-            mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
+            "reason allowlist" to
+                mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
                 it.assignment("terminal_reason").objectValue("value")
                     .listValue("allowedValues").add("permission_blocked")
             },
-            mutateOperation(databaseAuthority, "read_receiver_trigger_scheduled_notification") {
+            "unknown operation" to
+                mutateOperation(databaseAuthority, "read_receiver_trigger_scheduled_notification") {
                 it["id"] = "read_receiver_anything"
             },
-            mutateOperation(databaseAuthority, "read_receiver_delivery_candidates") {
+            "operation extra field" to
+                mutateOperation(databaseAuthority, "read_receiver_delivery_candidates") {
                 it["limit"] = 1L
             },
-            mutateTransaction(databaseAuthority) { it["atomic"] = false },
-            mutateTransaction(databaseAuthority) {
+            "transaction mode" to mutateTransaction(databaseAuthority) { it["mode"] = "long" },
+            "transaction atomic" to mutateTransaction(databaseAuthority) { it["atomic"] = false },
+            "transaction operation order" to mutateTransaction(databaseAuthority) {
                 val ordered = it.listValue("orderedOperationIds")
                 ordered.add(ordered.removeAt(0))
             },
-            mutateTransaction(databaseAuthority) {
+            "transaction trigger operation" to mutateTransaction(databaseAuthority) {
+                it["triggerOperationId"] = "read_receiver_delivery_candidates"
+            },
+            "transaction candidate operation" to mutateTransaction(databaseAuthority) {
+                it["candidateOperationId"] = "read_receiver_trigger_scheduled_notification"
+            },
+            "transaction terminal operations" to mutateTransaction(databaseAuthority) {
+                it.listValue("terminalOperationIds").add("read_receiver_delivery_candidates")
+            },
+            "transaction payload validation" to mutateTransaction(databaseAuthority) {
                 it["payloadValidation"] = "after_first_write"
             },
+            "transaction same group" to mutateTransaction(databaseAuthority) {
+                it.listValue("sameGroupColumns").remove("business_date")
+            },
+            "transaction selection order" to mutateTransaction(databaseAuthority) {
+                it.listValue("selectionOrder").first().objectMap()["direction"] = "ascending"
+            },
+            "transaction stale condition" to mutateTransaction(databaseAuthority) {
+                it.objectValue("staleWhen")["operator"] = "less_than"
+            },
+            "transaction reason disposition" to mutateTransaction(databaseAuthority) {
+                it.objectValue("terminalReasonByDisposition")["superseded"] = "stale"
+            },
+            "transaction affected rows" to mutateTransaction(databaseAuthority) {
+                it["expectedAffectedRowsPerTerminalWrite"] = 0L
+            },
+            "transaction no-op conditions" to mutateTransaction(databaseAuthority) {
+                it.listValue("noOpTriggerConditions").add("payload_mismatch")
+            },
+            "transaction extra field" to mutateTransaction(databaseAuthority) {
+                it["timeoutMillis"] = 1L
+            },
+            "transaction missing field" to mutateTransaction(databaseAuthority) {
+                it.remove("selectionOrder")
+            },
+            "duplicate record-write transaction" to mutateTransactions(databaseAuthority) {
+                it.add(it.deepCopyTransaction("record_write"))
+            },
+            "duplicate receiver transaction" to mutateTransactions(databaseAuthority) {
+                it.add(it.deepCopyTransaction("receiver_delivery_claim"))
+            },
+            "unknown extra transaction" to mutateTransactions(databaseAuthority) {
+                val extra = it.deepCopyTransaction("record_write")
+                extra["id"] = "arbitrary_transaction"
+                it.add(extra)
+            },
+            "record-write mode" to mutateTransaction(databaseAuthority, "record_write") {
+                it["mode"] = "long"
+            },
+            "record-write atomic" to mutateTransaction(databaseAuthority, "record_write") {
+                it["atomic"] = false
+            },
+            "record-write operation order" to mutateTransaction(databaseAuthority, "record_write") {
+                val ordered = it.listValue("orderedOperationIds")
+                ordered.add(ordered.removeAt(0))
+            },
+            "record-write duplicate behavior" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it["duplicateOperationBehavior"] = "continue_transaction"
+                },
+            "record-write max rows" to mutateTransaction(databaseAuthority, "record_write") {
+                it["maxAggregateRows"] = 2L
+            },
+            "record-write source binding" to mutateTransaction(databaseAuthority, "record_write") {
+                it.listValue("sameSourceBindings").first().objectMap()
+                    .objectValue("source")["parameter"] = "business_date"
+            },
+            "record-write extra field" to mutateTransaction(databaseAuthority, "record_write") {
+                it["timeoutMillis"] = 1L
+            },
+            "record-write missing field" to mutateTransaction(databaseAuthority, "record_write") {
+                it.remove("sameSourceBindings")
+            },
         )
-        receiverStructureMutations.forEach { mutated ->
-            expectStructureViolation { DatabaseContract.verifyStructure(mutated) }
+        val acceptedMutations = mutableListOf<String>()
+        val wrongFailures = mutableListOf<String>()
+        receiverStructureMutations.forEach { (name, mutated) ->
+            val error = runCatching { DatabaseContract.verifyStructure(mutated) }.exceptionOrNull()
+            when (error) {
+                null -> acceptedMutations += name
+                !is ReminderContractException -> wrongFailures += "$name:${error::class.simpleName}"
+            }
         }
+        check(acceptedMutations.isEmpty()) { "Accepted mutations: $acceptedMutations" }
+        check(wrongFailures.isEmpty()) { "Non-contract failures: $wrongFailures" }
         check(DatabaseContract.DATABASE_FILE_NAME == "dailygram.sqlite")
         check(DatabaseContract.SCHEMA_VERSION == 3)
         check(DatabaseContract.MINIMUM_READER_VERSION == 3)
@@ -415,6 +526,7 @@ object DatabaseContractTest {
     @Suppress("UNCHECKED_CAST")
     private fun mutateTransaction(
         authority: String,
+        transactionId: String = "receiver_delivery_claim",
         mutation: (MutableMap<String, Any?>) -> Unit,
     ): String {
         val root = StrictJson.parseObject(authority) as MutableMap<String, Any?>
@@ -422,8 +534,20 @@ object DatabaseContractTest {
         val transactions = gateway["transactions"] as MutableList<Any?>
         val transaction = transactions
             .map { it as MutableMap<String, Any?> }
-            .single { it["id"] == "receiver_delivery_claim" }
+            .single { it["id"] == transactionId }
         mutation(transaction)
+        return encodeJson(root)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun mutateTransactions(
+        authority: String,
+        mutation: (MutableList<Any?>) -> Unit,
+    ): String {
+        val root = StrictJson.parseObject(authority) as MutableMap<String, Any?>
+        val gateway = root["kotlinGateway"] as MutableMap<String, Any?>
+        val transactions = gateway["transactions"] as MutableList<Any?>
+        mutation(transactions)
         return encodeJson(root)
     }
 
@@ -450,6 +574,26 @@ object DatabaseContractTest {
         .map { it as MutableMap<String, Any?> }
         .single { it["column"] == column }
 
+    @Suppress("UNCHECKED_CAST")
+    private fun MutableMap<String, Any?>.parameter(
+        name: String,
+    ): MutableMap<String, Any?> = listValue("parameters")
+        .map { it as MutableMap<String, Any?> }
+        .single { it["name"] == name }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun Any?.objectMap(): MutableMap<String, Any?> =
+        this as MutableMap<String, Any?>
+
+    @Suppress("UNCHECKED_CAST")
+    private fun MutableList<Any?>.deepCopyTransaction(
+        transactionId: String,
+    ): MutableMap<String, Any?> {
+        val original = map { it as MutableMap<String, Any?> }
+            .single { it["id"] == transactionId }
+        return StrictJson.parseObject(encodeJson(original)) as MutableMap<String, Any?>
+    }
+
     private fun resource(name: String): String =
         checkNotNull(DatabaseContractTest::class.java.classLoader?.getResource(name)) {
             "Missing generated test resource $name."
@@ -462,13 +606,6 @@ object DatabaseContractTest {
         val error = runCatching(operation).exceptionOrNull()
         check(error is ReminderContractException && error.code == expected) {
             "Expected $expected, got $error."
-        }
-    }
-
-    private fun expectStructureViolation(operation: () -> Unit) {
-        val error = runCatching(operation).exceptionOrNull()
-        check(error is ReminderContractException) {
-            "Expected structure violation, got $error."
         }
     }
 

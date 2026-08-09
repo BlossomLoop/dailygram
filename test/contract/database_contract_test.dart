@@ -544,18 +544,7 @@ void main() {
       (transaction) =>
           transaction['id'] == databaseContractRecordWriteTransactionId,
     );
-    expect(recordWrite, {
-      'id': databaseContractRecordWriteTransactionId,
-      'mode': 'short',
-      'atomic': true,
-      'orderedOperationIds': [
-        'register_record_operation',
-        'upsert_habit_record',
-      ],
-      'duplicateOperationBehavior': 'no_op_entire_transaction',
-      'maxAggregateRows': 1,
-      'sameSourceBindings': _expectedRecordWriteBindings,
-    });
+    expect(recordWrite, _expectedRecordWriteTransaction);
     final bindings = _objects(
       recordWrite['sameSourceBindings'],
       'record_write.sameSourceBindings',
@@ -747,6 +736,48 @@ void main() {
             'receiverSuppress.status.operand',
           )['value'] = 'cancel_pending';
         },
+        'terminal status operator': (mutated) {
+          _predicateByColumn(
+            _operationById(mutated, 'receiver_suppress_scheduled_notification'),
+            'status',
+          )['operator'] = 'in';
+        },
+        'parameter name': (mutated) {
+          _parameterByName(
+            _operationById(
+              mutated,
+              'receiver_mark_scheduled_notification_fired',
+            ),
+            'id',
+          )['name'] = 'notification_id';
+        },
+        'parameter type': (mutated) {
+          _parameterByName(
+            _operationById(
+              mutated,
+              'receiver_mark_scheduled_notification_fired',
+            ),
+            'id',
+          )['type'] = 'BLOB';
+        },
+        'parameter nullable': (mutated) {
+          _parameterByName(
+            _operationById(
+              mutated,
+              'receiver_mark_scheduled_notification_fired',
+            ),
+            'id',
+          )['nullable'] = true;
+        },
+        'parameter extra field': (mutated) {
+          _parameterByName(
+            _operationById(
+              mutated,
+              'receiver_mark_scheduled_notification_fired',
+            ),
+            'id',
+          )['default'] = '';
+        },
         'missing assignment': (mutated) {
           final operation = _operationById(
             mutated,
@@ -820,6 +851,144 @@ void main() {
             mutated,
             'receiver_delivery_claim',
           )['payloadValidation'] = 'after_first_write';
+        },
+        'transaction mode': (mutated) {
+          _transactionById(mutated, 'receiver_delivery_claim')['mode'] = 'long';
+        },
+        'trigger operation id': (mutated) {
+          _transactionById(
+            mutated,
+            'receiver_delivery_claim',
+          )['triggerOperationId'] = 'read_receiver_delivery_candidates';
+        },
+        'candidate operation id': (mutated) {
+          _transactionById(
+                mutated,
+                'receiver_delivery_claim',
+              )['candidateOperationId'] =
+              'read_receiver_trigger_scheduled_notification';
+        },
+        'terminal operation ids': (mutated) {
+          (_transactionById(
+                    mutated,
+                    'receiver_delivery_claim',
+                  )['terminalOperationIds']!
+                  as List<Object?>)
+              .add('read_receiver_delivery_candidates');
+        },
+        'same group columns': (mutated) {
+          (_transactionById(
+                    mutated,
+                    'receiver_delivery_claim',
+                  )['sameGroupColumns']!
+                  as List<Object?>)
+              .remove('business_date');
+        },
+        'selection order': (mutated) {
+          _object(
+            (_transactionById(
+                      mutated,
+                      'receiver_delivery_claim',
+                    )['selectionOrder']!
+                    as List<Object?>)
+                .first,
+            'receiver.selectionOrder[0]',
+          )['direction'] = 'ascending';
+        },
+        'stale condition': (mutated) {
+          _object(
+            _transactionById(mutated, 'receiver_delivery_claim')['staleWhen'],
+            'receiver.staleWhen',
+          )['operator'] = 'less_than';
+        },
+        'terminal reason disposition': (mutated) {
+          _object(
+            _transactionById(
+              mutated,
+              'receiver_delivery_claim',
+            )['terminalReasonByDisposition'],
+            'receiver.terminalReasonByDisposition',
+          )['superseded'] = 'stale';
+        },
+        'terminal affected rows': (mutated) {
+          _transactionById(
+            mutated,
+            'receiver_delivery_claim',
+          )['expectedAffectedRowsPerTerminalWrite'] = 0;
+        },
+        'no-op conditions': (mutated) {
+          (_transactionById(
+                    mutated,
+                    'receiver_delivery_claim',
+                  )['noOpTriggerConditions']!
+                  as List<Object?>)
+              .add('payload_mismatch');
+        },
+        'transaction extra field': (mutated) {
+          _transactionById(
+            mutated,
+            'receiver_delivery_claim',
+          )['timeoutMillis'] = 1;
+        },
+        'transaction missing field': (mutated) {
+          _transactionById(
+            mutated,
+            'receiver_delivery_claim',
+          ).remove('selectionOrder');
+        },
+        'duplicate record-write transaction': (mutated) {
+          _transactions(
+            mutated,
+          ).add(_clone(_transactionById(mutated, 'record_write')));
+        },
+        'duplicate receiver transaction': (mutated) {
+          _transactions(
+            mutated,
+          ).add(_clone(_transactionById(mutated, 'receiver_delivery_claim')));
+        },
+        'unknown extra transaction': (mutated) {
+          final extra = _clone(_transactionById(mutated, 'record_write'));
+          extra['id'] = 'arbitrary_transaction';
+          _transactions(mutated).add(extra);
+        },
+        'record-write mode': (mutated) {
+          _transactionById(mutated, 'record_write')['mode'] = 'long';
+        },
+        'record-write atomic': (mutated) {
+          _transactionById(mutated, 'record_write')['atomic'] = false;
+        },
+        'record-write operation order': (mutated) {
+          final ordered =
+              _transactionById(mutated, 'record_write')['orderedOperationIds']!
+                  as List<Object?>;
+          ordered.add(ordered.removeAt(0));
+        },
+        'record-write duplicate behavior': (mutated) {
+          _transactionById(
+            mutated,
+            'record_write',
+          )['duplicateOperationBehavior'] = 'continue_transaction';
+        },
+        'record-write max rows': (mutated) {
+          _transactionById(mutated, 'record_write')['maxAggregateRows'] = 2;
+        },
+        'record-write source binding': (mutated) {
+          final bindings =
+              _transactionById(mutated, 'record_write')['sameSourceBindings']!
+                  as List<Object?>;
+          _object(
+            _object(bindings.first, 'recordWrite.binding')['source'],
+            'recordWrite.binding.source',
+          )['parameter'] = 'business_date';
+        },
+        'record-write extra field': (mutated) {
+          _transactionById(mutated, 'record_write')['timeoutMillis'] = 1;
+        },
+        'record-write missing field': (mutated) {
+          _transactionById(
+            mutated,
+            'record_write',
+          ).remove('sameSourceBindings');
         },
       };
       final accepted = <String>[];
@@ -1666,6 +1835,16 @@ const _expectedRecordWriteBindings = <Map<String, Object>>[
   },
 ];
 
+const _expectedRecordWriteTransaction = <String, Object>{
+  'id': databaseContractRecordWriteTransactionId,
+  'mode': 'short',
+  'atomic': true,
+  'orderedOperationIds': ['register_record_operation', 'upsert_habit_record'],
+  'duplicateOperationBehavior': 'no_op_entire_transaction',
+  'maxAggregateRows': 1,
+  'sameSourceBindings': _expectedRecordWriteBindings,
+};
+
 Map<String, Object?> _decodeStrictJson(String source) {
   _DuplicateKeyScanner(source).scan();
   final decoded = jsonDecode(source);
@@ -1848,8 +2027,18 @@ void _validateContractShape(Map<String, Object?> value) {
           !operationIds.containsAll(kotlinGatewayAllowedOperationIds))) {
     throw StateError('Kotlin operation allowlist is not closed.');
   }
+  final transactions = _objects(gateway['transactions'], 'transactions');
+  final expectedTransactionIds = value['contractVersion'] == 3
+      ? {
+          databaseContractRecordWriteTransactionId,
+          databaseContractReceiverDeliveryClaimTransactionId,
+        }
+      : {databaseContractRecordWriteTransactionId};
+  if (transactions.length != expectedTransactionIds.length) {
+    throw StateError('Kotlin transaction count is not closed.');
+  }
   final transactionIds = <String>{};
-  for (final transaction in _objects(gateway['transactions'], 'transactions')) {
+  for (final transaction in transactions) {
     final transactionId = transaction['id'];
     if (transactionId is! String || !transactionIds.add(transactionId)) {
       throw StateError('Duplicate or invalid transaction id: $transactionId');
@@ -1858,41 +2047,12 @@ void _validateContractShape(Map<String, Object?> value) {
       _validateReceiverDeliveryTransaction(transaction);
       continue;
     }
-    _requireExactKeys(transaction, {
-      'id',
-      'mode',
-      'atomic',
-      'orderedOperationIds',
-      'duplicateOperationBehavior',
-      'maxAggregateRows',
-      'sameSourceBindings',
-    }, 'transaction');
-    for (final binding in _objects(
-      transaction['sameSourceBindings'],
-      '$transactionId.sameSourceBindings',
-    )) {
-      _requireExactKeys(binding, {'source', 'targets'}, 'sameSourceBinding');
-      _validateOperand(
-        _object(binding['source'], 'sameSourceBinding.source'),
-        'sameSourceBinding.source',
-      );
-      for (final target in _objects(
-        binding['targets'],
-        'sameSourceBinding.targets',
-      )) {
-        _requireExactKeys(target, {
-          'operationId',
-          'column',
-        }, 'sameSourceBinding.target');
-      }
+    if (transactionId == databaseContractRecordWriteTransactionId) {
+      _validateRecordWriteTransaction(transaction);
+      continue;
     }
+    throw StateError('Unknown transaction id: $transactionId');
   }
-  final expectedTransactionIds = value['contractVersion'] == 3
-      ? {
-          databaseContractRecordWriteTransactionId,
-          databaseContractReceiverDeliveryClaimTransactionId,
-        }
-      : {databaseContractRecordWriteTransactionId};
   if (transactionIds.length != expectedTransactionIds.length ||
       !transactionIds.containsAll(expectedTransactionIds)) {
     throw StateError('Kotlin transaction allowlist is not closed.');
@@ -1909,6 +2069,17 @@ void _validateContractShape(Map<String, Object?> value) {
   final denied = _strings(gateway['deniedCapabilities'], 'deniedCapabilities');
   if (denied.toSet().length != denied.length) {
     throw StateError('Duplicate denied capability.');
+  }
+}
+
+void _validateRecordWriteTransaction(Map<String, Object?> transaction) {
+  _requireExactKeys(
+    transaction,
+    _expectedRecordWriteTransaction.keys.toSet(),
+    databaseContractRecordWriteTransactionId,
+  );
+  if (!_deepEquals(transaction, _expectedRecordWriteTransaction)) {
+    throw StateError('record_write semantics are not closed.');
   }
 }
 
@@ -2090,7 +2261,7 @@ void _validateReceiverDeliveryTransaction(Map<String, Object?> transaction) {
       'not_due',
     ],
   };
-  if (jsonEncode(transaction) != jsonEncode(expected)) {
+  if (!_deepEquals(transaction, expected)) {
     throw StateError('receiver_delivery_claim semantics are not closed.');
   }
 }
@@ -2363,6 +2534,14 @@ Map<String, Object?> _assignmentByColumn(
   '${operation['id']}.assignments',
 ).singleWhere((assignment) => assignment['column'] == column);
 
+Map<String, Object?> _parameterByName(
+  Map<String, Object?> operation,
+  String name,
+) => _objects(
+  operation['parameters'],
+  '${operation['id']}.parameters',
+).singleWhere((parameter) => parameter['name'] == name);
+
 bool _runCatchingValidation(Map<String, Object?> contract) {
   try {
     _validateContractShape(contract);
@@ -2382,6 +2561,10 @@ Map<String, Object?> _transactionById(
     'transactions',
   ).singleWhere((transaction) => transaction['id'] == transactionId);
 }
+
+List<Object?> _transactions(Map<String, Object?> contract) =>
+    _object(contract['kotlinGateway'], 'kotlinGateway')['transactions']!
+        as List<Object?>;
 
 final class _DuplicateKeyScanner {
   _DuplicateKeyScanner(this.source);

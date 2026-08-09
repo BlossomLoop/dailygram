@@ -255,7 +255,7 @@ object DatabaseContract {
             expectedStatus = "fired",
             expectedReasons = null,
         )
-        verifyReceiverTransaction(gateway.requiredArray("transactions"))
+        verifyTransactions(gateway.requiredArray("transactions"))
     }
 
     fun parseSuppressionReason(value: String): ReminderSuppressionReason =
@@ -373,64 +373,17 @@ object DatabaseContract {
         requireContract(operation.requiredArray("updateColumns").isEmpty())
     }
 
-    private fun verifyReceiverTransaction(rawTransactions: List<Any?>) {
+    private fun verifyTransactions(rawTransactions: List<Any?>) {
         val transactions = rawTransactions.map { it.requiredObject() }
-        requireContract(
-            transactions.map { it.requiredString("id") }.toSet() ==
-                setOf("record_write", RECEIVER_TRANSACTION_ID),
-        )
-        val transaction = transactions.single { it.requiredString("id") == RECEIVER_TRANSACTION_ID }
-        transaction.requireExactFields(receiverTransactionFields)
-        requireContract(transaction.requiredString("mode") == "short")
-        requireContract(transaction.requiredBoolean("atomic"))
-        requireContract(
-            transaction.requiredArray("orderedOperationIds").map { it as? String } ==
-                receiverOrderedOperationIds,
-        )
-        requireContract(
-            transaction.requiredString("triggerOperationId") == receiverOrderedOperationIds[0],
-        )
-        requireContract(
-            transaction.requiredString("candidateOperationId") == receiverOrderedOperationIds[1],
-        )
-        requireContract(
-            transaction.requiredArray("terminalOperationIds").map { it as? String } ==
-                receiverOrderedOperationIds.drop(2),
-        )
-        requireContract(
-            transaction.requiredArray("sameGroupColumns").map { it as? String } ==
-                listOf("owner_type", "owner_id", "business_date"),
-        )
-        val selectionOrder = transaction.requiredArray("selectionOrder")
-            .map { it.requiredObject() }
-        requireContract(
-            selectionOrder == listOf(
-                mapOf("column" to "fire_at_utc", "direction" to "descending"),
-                mapOf("column" to "id", "direction" to "ascending"),
-            ),
-        )
-        requireContract(
-            transaction.requiredObject("staleWhen") == mapOf(
-                "column" to "expires_at_utc",
-                "operator" to "less_than_or_equal",
-                "operand" to mapOf("source" to "parameter", "parameter" to "now_utc"),
-            ),
-        )
-        requireContract(
-            transaction.requiredObject("terminalReasonByDisposition") == mapOf(
-                "stale" to "stale",
-                "superseded" to "superseded",
-            ),
-        )
-        requireContract(transaction.requiredLong("expectedAffectedRowsPerTerminalWrite") == 1L)
-        requireContract(
-            transaction.requiredString("payloadValidation") ==
-                "all_candidates_before_terminal_writes",
-        )
-        requireContract(
-            transaction.requiredArray("noOpTriggerConditions").map { it as? String } ==
-                listOf("missing", "status_not_scheduled", "revision_mismatch", "not_due"),
-        )
+        requireContract(transactions.size == transactionShapes.size)
+        val transactionIds = transactions.map { it.requiredString("id") }
+        requireContract(transactionIds.toSet().size == transactionIds.size)
+        requireContract(transactionIds.toSet() == transactionShapes.keys)
+        transactions.forEach { transaction ->
+            requireContract(
+                transaction == transactionShapes.getValue(transaction.requiredString("id")),
+            )
+        }
     }
 
     private fun requireContract(condition: Boolean) {
@@ -547,21 +500,54 @@ object DatabaseContract {
             ),
         ),
     )
-    private val receiverTransactionFields = setOf(
-        "id",
-        "mode",
-        "atomic",
-        "orderedOperationIds",
-        "triggerOperationId",
-        "candidateOperationId",
-        "terminalOperationIds",
-        "sameGroupColumns",
-        "selectionOrder",
-        "staleWhen",
-        "terminalReasonByDisposition",
-        "expectedAffectedRowsPerTerminalWrite",
-        "payloadValidation",
-        "noOpTriggerConditions",
+    private val transactionShapes = mapOf(
+        "record_write" to mapOf(
+            "id" to "record_write",
+            "mode" to "short",
+            "atomic" to true,
+            "orderedOperationIds" to listOf(
+                "register_record_operation",
+                "upsert_habit_record",
+            ),
+            "duplicateOperationBehavior" to "no_op_entire_transaction",
+            "maxAggregateRows" to 1L,
+            "sameSourceBindings" to listOf(
+                recordWriteBinding("habit_id"),
+                recordWriteBinding("business_date"),
+                recordWriteBinding("write_source"),
+            ),
+        ),
+        RECEIVER_TRANSACTION_ID to mapOf(
+            "id" to RECEIVER_TRANSACTION_ID,
+            "mode" to "short",
+            "atomic" to true,
+            "orderedOperationIds" to receiverOrderedOperationIds,
+            "triggerOperationId" to receiverOrderedOperationIds[0],
+            "candidateOperationId" to receiverOrderedOperationIds[1],
+            "terminalOperationIds" to receiverOrderedOperationIds.drop(2),
+            "sameGroupColumns" to listOf("owner_type", "owner_id", "business_date"),
+            "selectionOrder" to listOf(
+                mapOf("column" to "fire_at_utc", "direction" to "descending"),
+                mapOf("column" to "id", "direction" to "ascending"),
+            ),
+            "staleWhen" to mapOf(
+                "column" to "expires_at_utc",
+                "operator" to "less_than_or_equal",
+                "operand" to mapOf("source" to "parameter", "parameter" to "now_utc"),
+            ),
+            "terminalReasonByDisposition" to mapOf(
+                "stale" to "stale",
+                "superseded" to "superseded",
+            ),
+            "expectedAffectedRowsPerTerminalWrite" to 1L,
+            "payloadValidation" to "all_candidates_before_terminal_writes",
+            "noOpTriggerConditions" to listOf(
+                "missing",
+                "status_not_scheduled",
+                "revision_mismatch",
+                "not_due",
+            ),
+        ),
     )
 
     private fun predicate(
@@ -621,6 +607,14 @@ object DatabaseContract {
         column: String,
         value: Map<String, Any?>,
     ): Map<String, Any?> = mapOf("column" to column, "value" to value)
+
+    private fun recordWriteBinding(parameter: String): Map<String, Any?> = mapOf(
+        "source" to mapOf("source" to "parameter", "parameter" to parameter),
+        "targets" to listOf(
+            mapOf("operationId" to "register_record_operation", "column" to parameter),
+            mapOf("operationId" to "upsert_habit_record", "column" to parameter),
+        ),
+    )
 }
 
 internal object StrictJson {

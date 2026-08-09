@@ -111,7 +111,8 @@ class ReminderDatabaseGateway internal constructor(
         payloadVersion: Int,
         payloadJson: String,
         nowUtc: Long,
-    ): ReminderProjection? {
+        blockedReason: ReminderSuppressionReason? = null,
+    ): ReceiverDeliveryClaimResult {
         if (id.isBlank() || scheduleRevision <= 0 || fireAtUtc < 0 ||
             expiresAtUtc <= fireAtUtc || payloadVersion != 1
         ) {
@@ -131,7 +132,26 @@ class ReminderDatabaseGateway internal constructor(
                     trigger.payloadJson != payloadJson
                 ) {
                     database.setTransactionSuccessful()
-                    return@withValidatedDatabase null
+                    return@withValidatedDatabase ReceiverDeliveryClaimResult.NoOp
+                }
+                if (blockedReason != null) {
+                    val changed = updateReceiverSuppression(
+                        database = database,
+                        projection = trigger,
+                        reason = blockedReason.databaseValue,
+                        updatedAtUtc = nowUtc,
+                    )
+                    if (changed !in 0..1) {
+                        throw ReminderDatabaseException(
+                            ReminderDatabaseErrorCode.SCHEMA_CORRUPT,
+                        )
+                    }
+                    database.setTransactionSuccessful()
+                    return@withValidatedDatabase if (changed == 1) {
+                        ReceiverDeliveryClaimResult.Blocked
+                    } else {
+                        ReceiverDeliveryClaimResult.NoOp
+                    }
                 }
                 val candidates = database.rawQuery(
                     READ_RECEIVER_CANDIDATES_SQL,
@@ -154,11 +174,19 @@ class ReminderDatabaseGateway internal constructor(
                     }
                 }
                 suppressions.forEach { (candidate, reason) ->
-                    updateReceiverSuppression(database, candidate, reason, nowUtc)
+                    requireReceiverWrite(
+                        updateReceiverSuppression(
+                            database,
+                            candidate,
+                            reason.databaseValue,
+                            nowUtc,
+                        ),
+                    )
                 }
                 selected?.let { updateReceiverFired(database, it, nowUtc) }
                 database.setTransactionSuccessful()
-                selected
+                selected?.let { ReceiverDeliveryClaimResult.Selected(it) }
+                    ?: ReceiverDeliveryClaimResult.NoOp
             } finally {
                 database.endTransaction()
             }
@@ -200,21 +228,19 @@ class ReminderDatabaseGateway internal constructor(
     private fun updateReceiverSuppression(
         database: SQLiteDatabase,
         projection: ReminderProjection,
-        reason: ReceiverSuppressionReason,
+        reason: String,
         updatedAtUtc: Long,
-    ) {
+    ): Int {
         val values = ContentValues().apply {
             put("status", "suppressed")
-            put("terminal_reason", reason.databaseValue)
+            put("terminal_reason", reason)
             put("updated_at_utc", updatedAtUtc)
         }
-        requireReceiverWrite(
-            database.update(
-                DatabaseContract.SCHEDULED_NOTIFICATIONS_TABLE,
-                values,
-                RECEIVER_TERMINAL_PREDICATE,
-                arrayOf(projection.id, projection.scheduleRevision.toString()),
-            ),
+        return database.update(
+            DatabaseContract.SCHEDULED_NOTIFICATIONS_TABLE,
+            values,
+            RECEIVER_TERMINAL_PREDICATE,
+            arrayOf(projection.id, projection.scheduleRevision.toString()),
         )
     }
 

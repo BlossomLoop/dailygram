@@ -2,11 +2,13 @@ package com.dailygram.reminder.receiver
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.Manifest
 import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import android.test.InstrumentationTestCase
 import com.dailygram.reminder.notification.ReminderNotificationFactory
+import com.dailygram.reminder.notification.ReminderNotificationChannels
 import com.dailygram.reminder.scheduler.AlarmIdentity
 import com.dailygram.reminder.scheduler.AlarmScheduleMode
 import com.dailygram.reminder.scheduler.AndroidAlarmGateway
@@ -17,6 +19,8 @@ import com.dailygram.reminder.storage.ReminderDatabaseGateway
 import com.dailygram.reminder.storage.ReminderProjection
 import com.dailygram.reminder.storage.DatabaseLockService
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @Suppress("DEPRECATION")
 class ReminderAlarmReceiverTest : InstrumentationTestCase() {
@@ -139,7 +143,60 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertTrue(delivered.isEmpty())
     }
 
-    fun test06InvalidIntentAndInvalidCandidatePayloadFailBeforeTerminalWrites() {
+    fun test06BlockedDeliveryRequiresExactDueTriggerSnapshotAndAppliedCas() {
+        insertProjection(id = "blocked-valid")
+        assertEquals(
+            ReceiverProcessingCode.BLOCKED,
+            process(intent("blocked-valid"), capabilities = capabilities(permission = false)),
+        )
+        assertEquals(
+            ReceiverProcessingCode.NO_OP,
+            process(intent("blocked-valid"), capabilities = capabilities(permission = false)),
+        )
+
+        insertProjection(id = "blocked-future", fireAtUtc = NOW + 10_000)
+        insertProjection(id = "blocked-payload")
+        insertProjection(id = "blocked-fire")
+        insertProjection(id = "blocked-expires")
+        insertProjection(id = "blocked-revision", revision = 2)
+        insertProjection(id = "blocked-not-applied")
+        SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL(
+                "CREATE TRIGGER ignore_blocked_write BEFORE UPDATE ON scheduled_notifications " +
+                    "WHEN OLD.id = 'blocked-not-applied' BEGIN SELECT RAISE(IGNORE); END",
+            )
+        }
+        val mismatchedPayload = payload(
+            id = "blocked-payload",
+            ownerId = "habit-blocked-payload",
+            revision = 1,
+            businessDate = "2035-08-05",
+            kind = "primary",
+            habitName = "Different snapshot",
+        )
+        val blockedCases = linkedMapOf(
+            "blocked-future" to intent("blocked-future", fireAtUtc = NOW + 10_000),
+            "blocked-payload" to intent(
+                "blocked-payload",
+                payloadJsonOverride = mismatchedPayload,
+            ),
+            "blocked-fire" to intent("blocked-fire", fireAtUtc = NOW - 2),
+            "blocked-expires" to intent("blocked-expires", expiresAtUtc = NOW + 30_000),
+            "blocked-revision" to intent("blocked-revision", revision = 1),
+            "blocked-not-applied" to intent("blocked-not-applied"),
+        )
+        blockedCases.forEach { (id, blockedIntent) ->
+            assertEquals(
+                "$id must remain a no-op",
+                ReceiverProcessingCode.NO_OP,
+                process(blockedIntent, capabilities = capabilities(permission = false)),
+            )
+            assertEquals("$id must stay scheduled", "scheduled", value(id, "status"))
+        }
+        assertTrue(delivered.isEmpty())
+    }
+
+    fun test07InvalidIntentAndInvalidCandidatePayloadFailBeforeTerminalWrites() {
         insertProjection(id = "trigger")
         val invalidIntent = intent("trigger").apply { action = "arbitrary" }
         assertEquals(ReceiverProcessingCode.INVALID_INTENT, process(invalidIntent))
@@ -152,7 +209,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertTrue(delivered.isEmpty())
     }
 
-    fun test07ExpiresAtNowIsStaleAndNeverDisplayed() {
+    fun test08ExpiresAtNowIsStaleAndNeverDisplayed() {
         insertProjection(id = "expired", expiresAtUtc = NOW)
 
         assertEquals(ReceiverProcessingCode.NO_OP, process(intent("expired", expiresAtUtc = NOW)))
@@ -161,7 +218,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertTrue(delivered.isEmpty())
     }
 
-    fun test08SameHabitBusinessDayMergesByNewestThenStableIdAscending() {
+    fun test09SameHabitBusinessDayMergesByNewestThenStableIdAscending() {
         insertProjection(id = "later-b", fireAtUtc = NOW - 1)
         insertProjection(id = "later-a", ownerId = "habit-later-b", fireAtUtc = NOW - 1)
         insertProjection(id = "early", ownerId = "habit-later-b", fireAtUtc = NOW - 2)
@@ -182,7 +239,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertEquals("superseded", value("early", "terminal_reason"))
     }
 
-    fun test09DifferentOwnerAndBusinessDateRemainIndependent() {
+    fun test10DifferentOwnerAndBusinessDateRemainIndependent() {
         insertProjection(id = "anchor")
         insertProjection(id = "other-owner", ownerId = "other")
         insertProjection(id = "other-date", businessDate = "2035-08-06")
@@ -203,7 +260,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertEquals(listOf("anchor", "other-owner", "other-date"), delivered.map { it.id })
     }
 
-    fun test10NotificationManagerFailureDoesNotRollbackFiredClaim() {
+    fun test11NotificationManagerFailureDoesNotRollbackFiredClaim() {
         insertProjection(id = "notify-fails")
 
         val result = ReminderAlarmReceiver.process(
@@ -219,7 +276,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertEquals("fired", value("notify-fails", "status"))
     }
 
-    fun test11DatabaseBusyFailsClosedWithoutDisplay() {
+    fun test12DatabaseBusyFailsClosedWithoutDisplay() {
         insertProjection(id = "busy")
         ReminderDatabaseGateway(targetContext).verifyReady()
         val marker = File(targetContext.filesDir, "database-lock-ready")
@@ -242,7 +299,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertTrue(delivered.isEmpty())
     }
 
-    fun test12AnyMissingTerminalWriteRollsBackTheWholeClaim() {
+    fun test13AnyMissingTerminalWriteRollsBackTheWholeClaim() {
         insertProjection(id = "selected", fireAtUtc = NOW - 1)
         insertProjection(id = "suppressed", ownerId = "habit-selected", fireAtUtc = NOW - 2)
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use {
@@ -267,7 +324,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertTrue(delivered.isEmpty())
     }
 
-    fun test13ContentPendingIntentsKeepCollidingHashesIsolated() {
+    fun test14ContentPendingIntentsKeepCollidingHashesIsolated() {
         insertProjection(id = "dg1|Aa", revision = 7, ownerId = "habit-a")
         insertProjection(id = "dg1|BB", revision = 7, ownerId = "habit-b")
         val projections = ReminderDatabaseGateway(targetContext).readDue(NOW).associateBy { it.id }
@@ -301,6 +358,113 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         }
     }
 
+    fun test15BurstCapacityRetriesOverflowAndEventuallyFinishesEveryDelivery() {
+        grantNotificationPermission()
+        ReminderNotificationChannels(targetContext).ensureCreated()
+        val nowUtc = System.currentTimeMillis()
+        val id = "burst-overflow"
+        insertProjection(
+            id = id,
+            fireAtUtc = nowUtc - 1_000,
+            expiresAtUtc = nowUtc + 60_000,
+        )
+        val alarmGateway = AndroidAlarmGateway(targetContext)
+        val blocker = CountDownLatch(1)
+        try {
+            repeat(130) {
+                ReminderAlarmReceiver.executor.execute {
+                    blocker.await(30, TimeUnit.SECONDS)
+                }
+            }
+            awaitCondition("receiver executor did not reach its fixed capacity") {
+                ReminderAlarmReceiver.executor.activeCount == 2 &&
+                    ReminderAlarmReceiver.executor.queue.size == 128
+            }
+            targetContext.sendBroadcast(
+                intent(
+                    id = id,
+                    fireAtUtc = nowUtc - 1_000,
+                    expiresAtUtc = nowUtc + 60_000,
+                ).addFlags(android.content.Intent.FLAG_RECEIVER_FOREGROUND),
+            )
+            awaitCondition("executor overflow was not rescheduled", attempts = 50) {
+                alarmGateway.exists(AlarmIdentity(id, 1))
+            }
+        } finally {
+            blocker.countDown()
+        }
+        awaitCondition("receiver executor did not finish every accepted task") {
+            ReminderAlarmReceiver.executor.activeCount == 0 &&
+                ReminderAlarmReceiver.executor.queue.isEmpty()
+        }
+        awaitCondition("rescheduled overflow delivery did not converge") {
+            value(id, "status") == "fired"
+        }
+        alarmGateway.cancel(AlarmIdentity(id, 1))
+    }
+
+    fun test16RealAlarmManagerReachesManifestReceiverDatabaseAndActiveNotification() {
+        grantNotificationPermission()
+        val notificationManager = targetContext.getSystemService(NotificationManager::class.java)
+        ReminderNotificationChannels(targetContext).ensureCreated()
+        val nowUtc = System.currentTimeMillis()
+        val fireAtUtc = nowUtc + 2_000
+        val expiresAtUtc = nowUtc + 60_000
+        val id = "real-alarm-chain"
+        val ownerId = "habit-real-alarm-chain"
+        insertProjection(
+            id = id,
+            ownerId = ownerId,
+            habitName = "真实闹钟",
+            fireAtUtc = fireAtUtc,
+            expiresAtUtc = expiresAtUtc,
+        )
+        val request = ReminderScheduleRequest(
+            id = id,
+            revision = 1,
+            fireAtUtcMillis = fireAtUtc,
+            expiresAtUtcMillis = expiresAtUtc,
+            payloadVersion = 1,
+            payloadJson = payload(
+                id,
+                ownerId,
+                1,
+                "2035-08-05",
+                "primary",
+                "真实闹钟",
+            ),
+            preferredMode = AlarmScheduleMode.ORDINARY,
+        )
+        val identity = AlarmIdentity(id, 1)
+        val alarmGateway = AndroidAlarmGateway(targetContext)
+        try {
+            alarmGateway.scheduleOrdinary(identity, request)
+            awaitCondition("real AlarmManager delivery did not fire the database row") {
+                value(id, "status") == "fired"
+            }
+            awaitCondition("real AlarmManager delivery did not publish a notification") {
+                notificationManager.activeNotifications.any { it.tag == id }
+            }
+            val active = notificationManager.activeNotifications.single { it.tag == id }
+            assertEquals(Notification.CATEGORY_REMINDER, active.notification.category)
+            assertEquals(
+                "真实闹钟",
+                active.notification.extras.getString(Notification.EXTRA_TITLE),
+            )
+            assertEquals(
+                "该打卡了",
+                active.notification.extras.getString(Notification.EXTRA_TEXT),
+            )
+            assertNotNull(active.notification.contentIntent)
+            assertTrue(active.notification.contentIntent.isImmutable)
+            assertTrue(active.notification.contentIntent.isActivity)
+        } finally {
+            alarmGateway.cancel(identity)
+            notificationManager.cancel(id, 0)
+            notificationManager.deleteNotificationChannel(ReminderNotificationChannels.CHANNEL_ID)
+        }
+    }
+
     private fun process(
         intent: android.content.Intent,
         capabilities: ReminderCapabilities = capabilities(),
@@ -331,8 +495,10 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         businessDate: String = "2035-08-05",
         fireAtUtc: Long = NOW - 1,
         expiresAtUtc: Long = NOW + 60_000,
+        payloadJsonOverride: String? = null,
     ): android.content.Intent {
-        val payload = payload(id, ownerId, revision, businessDate, "primary", "Exercise")
+        val payload = payloadJsonOverride
+            ?: payload(id, ownerId, revision, businessDate, "primary", "Exercise")
         val request = ReminderScheduleRequest(
             id = id,
             revision = revision,
@@ -358,6 +524,28 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
             Thread.sleep(50)
         }
         fail("Database lock service did not reach expected state: $expectedExists")
+    }
+
+    private fun awaitCondition(
+        message: String,
+        attempts: Int = 600,
+        condition: () -> Boolean,
+    ) {
+        repeat(attempts) {
+            if (condition()) return
+            Thread.sleep(100)
+        }
+        fail(message)
+    }
+
+    private fun grantNotificationPermission() {
+        shell(
+            "pm grant ${targetContext.packageName} ${Manifest.permission.POST_NOTIFICATIONS}",
+        )
+    }
+
+    private fun shell(command: String) {
+        instrumentation.uiAutomation.executeShellCommand(command).close()
     }
 
     private fun insertProjection(

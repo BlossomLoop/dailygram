@@ -14,6 +14,7 @@ import com.dailygram.reminder.storage.ReminderContractException
 import com.dailygram.reminder.storage.ReminderDatabaseException
 import com.dailygram.reminder.storage.ReminderDatabaseGateway
 import com.dailygram.reminder.storage.ReminderProjection
+import com.dailygram.reminder.storage.ReceiverDeliveryClaimResult
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ThreadPoolExecutor
@@ -52,8 +53,20 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 }
             }
         } catch (_: RejectedExecutionException) {
-            Log.e(LOG_TAG, "receiver_executor_saturated")
-            pendingResult.finish()
+            try {
+                val nowUtc = System.currentTimeMillis()
+                val trigger = parseTrigger(intent)
+                if (trigger == null ||
+                    !ReceiverRetryScheduler(context.applicationContext)
+                        .schedule(intent, trigger, nowUtc)
+                ) {
+                    Log.e(LOG_TAG, "receiver_retry_schedule_failed")
+                }
+            } catch (_: RuntimeException) {
+                Log.e(LOG_TAG, "receiver_retry_schedule_failed")
+            } finally {
+                pendingResult.finish()
+            }
         }
     }
 
@@ -67,12 +80,12 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             AndroidAlarmGateway.EXTRA_PAYLOAD_VERSION,
             AndroidAlarmGateway.EXTRA_PAYLOAD_JSON,
         )
-        private val executor = ThreadPoolExecutor(
-            1,
+        internal val executor = ThreadPoolExecutor(
             2,
-            30,
+            2,
+            0,
             TimeUnit.SECONDS,
-            ArrayBlockingQueue(16),
+            ArrayBlockingQueue(128),
             { task -> Thread(task, "dailygram-reminder-receiver").apply { isDaemon = true } },
             ThreadPoolExecutor.AbortPolicy(),
         )
@@ -98,25 +111,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 !capabilities.channelEnabled -> "channel_blocked"
                 else -> null
             }
-            if (blockedReason != null) {
-                return try {
-                    gateway.suppress(
-                        id = trigger.id,
-                        scheduleRevision = trigger.revision,
-                        reason = com.dailygram.reminder.storage.DatabaseContract
-                            .parseSuppressionReason(blockedReason),
-                        updatedAtUtc = nowUtc,
-                    )
-                    ReceiverProcessingCode.BLOCKED
-                } catch (_: ReminderContractException) {
-                    Log.e(LOG_TAG, "receiver_contract_failed")
-                    ReceiverProcessingCode.CONTRACT_FAILED
-                } catch (_: ReminderDatabaseException) {
-                    Log.e(LOG_TAG, "receiver_database_failed")
-                    ReceiverProcessingCode.DATABASE_FAILED
-                }
-            }
-            val projection = try {
+            val claim = try {
                 gateway.claimReceiverDelivery(
                     id = trigger.id,
                     scheduleRevision = trigger.revision,
@@ -125,6 +120,9 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                     payloadVersion = trigger.payloadVersion,
                     payloadJson = trigger.payloadJson,
                     nowUtc = nowUtc,
+                    blockedReason = blockedReason?.let {
+                        com.dailygram.reminder.storage.DatabaseContract.parseSuppressionReason(it)
+                    },
                 )
             } catch (_: ReminderContractException) {
                 Log.e(LOG_TAG, "receiver_contract_failed")
@@ -133,7 +131,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 Log.e(LOG_TAG, "receiver_database_failed")
                 return ReceiverProcessingCode.DATABASE_FAILED
             }
-            if (projection == null) return ReceiverProcessingCode.NO_OP
+            val projection = when (claim) {
+                ReceiverDeliveryClaimResult.Blocked -> return ReceiverProcessingCode.BLOCKED
+                ReceiverDeliveryClaimResult.NoOp -> return ReceiverProcessingCode.NO_OP
+                is ReceiverDeliveryClaimResult.Selected -> claim.projection
+            }
             return try {
                 notificationPublisher(projection)
                 ReceiverProcessingCode.DELIVERED
@@ -197,7 +199,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     }
 }
 
-private data class ReceiverTrigger(
+internal data class ReceiverTrigger(
     val id: String,
     val revision: Long,
     val fireAtUtc: Long,

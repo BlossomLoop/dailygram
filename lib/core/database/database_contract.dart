@@ -42,6 +42,8 @@ const Set<String> kotlinGatewayAllowedNativeSuppressionReasons = {
 const Set<String> kotlinGatewayAllowedReceiverSuppressionReasons = {
   'stale',
   'superseded',
+  'permission_blocked',
+  'channel_blocked',
 };
 
 const Set<String> databaseContractRecordWriteSameSourceParameters = {

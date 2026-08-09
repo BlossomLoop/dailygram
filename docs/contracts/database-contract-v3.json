@@ -1436,7 +1436,9 @@
               "parameter": "terminal_reason",
               "allowedValues": [
                 "stale",
-                "superseded"
+                "superseded",
+                "permission_blocked",
+                "channel_blocked"
               ]
             }
           },
@@ -1857,7 +1859,9 @@
         },
         "terminalReasonByDisposition": {
           "stale": "stale",
-          "superseded": "superseded"
+          "superseded": "superseded",
+          "permission_blocked": "permission_blocked",
+          "channel_blocked": "channel_blocked"
         },
         "expectedAffectedRowsPerTerminalWrite": 1,
         "payloadValidation": "all_candidates_before_terminal_writes",

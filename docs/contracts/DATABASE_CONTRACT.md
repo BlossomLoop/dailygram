@@ -60,11 +60,14 @@ M4 原生提醒只有以下额外写能力：
 - `suppress_scheduled_notification` 使用相同前置条件；其 `assignments` 固定把 `status` 写为 literal `suppressed`，从参数写入 `updated_at_utc`，并把 `terminal_reason` 参数限制为 `permission_blocked` 或 `channel_blocked`；
 - `receiver_delivery_claim` 是固定 `short + atomic` 事务，顺序只能是触发锚点读取、同组候选读取、批量 suppression、唯一 fired。候选必须与锚点同 `owner_type + owner_id + business_date` 且 `fire_at_utc <= now_utc`；所有候选 payload 必须在任何终态写之前完成严格解析；
 - Receiver 将 `expires_at_utc <= now_utc` 的候选原子写为 `suppressed/stale`，将剩余有效项按 `fire_at_utc DESC, id ASC` 选出唯一项写为 `fired`，其余写为 `suppressed/superseded`。每次写仍须匹配稳定 ID、literal `scheduled` 和 revision，影响行数必须恰好为 `1`，否则整个事务回滚且不展示；
+- 通知权限、应用通知或渠道不可用时仍必须进入 `receiver_delivery_claim`，先按广播中的 ID、revision、fire/expires、payload version 和 payload 全量交叉验证已到期的 `scheduled` 锚点，再仅将该锚点写为 `suppressed/permission_blocked` 或 `suppressed/channel_blocked`；缺失、未到期、旧 revision、重复广播、快照不匹配或 CAS 未应用均为无写 `no-op`；
 - `update_reminder_runtime_state` 只匹配 singleton `1`，且必须满足 `requested_generation >= processed_generation`、`completed_generation = expected_completed_generation` 和 `completed_generation < processed_generation`；`completed_generation` assignment 必须直接绑定同一个 `processed_generation` 参数，调用方不能另传目标完成代。operation 只写脱敏结果码、恢复事件、诊断计数和本次处理代，`requested_generation` 由 SQLite trigger 独占写入。
 
 这些 operation ID 由网关映射到固定 SQL；调用方不能提供目标表、列、operator、状态 literal 或 SQL 片段。所有 `update_conditional` operation 都必须声明完整的 typed `parameters` 和 `assignments`；字段缺失、参数未声明、类型不匹配、列集合不闭合或不满足 `allowedValues` 时，网关必须拒绝加载契约。影响行数不满足契约时必须拒绝展示或更新。
 
 Receiver 广播必须同时匹配固定 action、data URI、稳定 ID、revision、fire/expires UTC、payload version 和 payload JSON extras；extras 只用于触发身份交叉验证，不得替代数据库 payload 快照。重复广播、旧 revision、`cancel_pending`、缺失锚点或尚未到期均为无展示 no-op。通知权限或 app overall 关闭时只允许对触发行执行既有 `permission_blocked` suppression；固定渠道关闭时只允许写 `channel_blocked`。数据库或 payload 契约错误不得展示；通知平台调用在 fired 提交后失败时不回滚、不补发，只记录不含通知正文或习惯名称的封闭错误码。
+
+Receiver 异步处理固定使用 2 个工作线程和容量 128 的有界队列。队列饱和时，仅对已通过严格广播校验且尚未过期的触发，以相同显式 action、component、data URI 和 extras 通过 `AlarmManager.setAndAllowWhileIdle` 短延迟重排；重排失败只记录封闭错误码，不引入 Worker。
 
 通知内容只取已提交的数据库 payload 快照。渠道固定为 `habit_reminders_v1`，category 固定为 `CATEGORY_REMINDER`，tag 使用完整稳定 ID；`habit_name = null` 时标题固定为“习惯提醒”，正文不得泄漏名称。普通提醒正文固定为“该打卡了”，follow-up 固定为“还没有完成，记得打卡”。content Intent 必须显式指向 `${applicationId}.MainActivity`，仅携带 `habitId`、`payloadVersion`、`stableId`、`revision`，使用 immutable flag，不接受任意 route 或完成动作。
 

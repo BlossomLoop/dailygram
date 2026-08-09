@@ -637,6 +637,8 @@ void main() {
       'terminalReasonByDisposition': {
         'stale': 'stale',
         'superseded': 'superseded',
+        'permission_blocked': 'permission_blocked',
+        'channel_blocked': 'channel_blocked',
       },
       'expectedAffectedRowsPerTerminalWrite': 1,
       'payloadValidation': 'all_candidates_before_terminal_writes',
@@ -677,7 +679,7 @@ void main() {
               'receiverSuppression.reason',
             )['allowedValues']!
             as List<Object?>)
-        .add('permission_blocked');
+        .add('payload_invalid');
     expect(() => _validateContractShape(openReason), throwsStateError);
   });
 
@@ -818,7 +820,7 @@ void main() {
                     'receiverSuppress.reason.value',
                   )['allowedValues']!
                   as List<Object?>)
-              .add('permission_blocked');
+              .add('payload_invalid');
         },
         'unknown operation id': (mutated) {
           _operationById(
@@ -1067,6 +1069,51 @@ void main() {
         () => _validateContractShape(withUnknownPredicateField),
         throwsStateError,
       );
+    },
+  );
+
+  test(
+    'column scalar grammar and fixed table shapes reject without digest',
+    () {
+      final mutations = <String, void Function(Map<String, Object?>)>{
+        'column type scalar': (mutated) {
+          _columnByName(mutated, 'habits', 'name')['type'] = 1;
+        },
+        'column nullable scalar': (mutated) {
+          _columnByName(mutated, 'habits', 'name')['nullable'] = 'false';
+        },
+        'primary key scalar': (mutated) {
+          _columnByName(mutated, 'habits', 'name')['primaryKeyPosition'] = '0';
+        },
+        'primary key negative': (mutated) {
+          _columnByName(mutated, 'habits', 'name')['primaryKeyPosition'] = -1;
+        },
+        'primary key overflow': (mutated) {
+          _columnByName(
+            mutated,
+            'schema_metadata',
+            'schema_version',
+          )['primaryKeyPosition'] = 4294967296;
+        },
+        'fixed metadata shape': (mutated) {
+          _columnByName(mutated, 'schema_metadata', 'migrated_at_utc')['type'] =
+              'TEXT';
+        },
+        'fixed notification shape': (mutated) {
+          _columnByName(
+            mutated,
+            'scheduled_notifications',
+            'source_time_id',
+          )['nullable'] = false;
+        },
+      };
+      final accepted = <String>[];
+      for (final mutation in mutations.entries) {
+        final mutated = _clone(contract);
+        mutation.value(mutated);
+        if (_runCatchingValidation(mutated)) accepted.add(mutation.key);
+      }
+      expect(accepted, isEmpty, reason: 'accepted column mutations: $accepted');
     },
   );
 }
@@ -1845,6 +1892,128 @@ const _expectedRecordWriteTransaction = <String, Object>{
   'sameSourceBindings': _expectedRecordWriteBindings,
 };
 
+const _fixedTableColumnShapes = <String, List<Map<String, Object>>>{
+  'schema_metadata': [
+    {
+      'name': 'singleton_id',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 1,
+    },
+    {
+      'name': 'schema_version',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'minimum_reader_version',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'migrated_at_utc',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+  ],
+  'scheduled_notifications': [
+    {'name': 'id', 'type': 'TEXT', 'nullable': false, 'primaryKeyPosition': 1},
+    {
+      'name': 'owner_type',
+      'type': 'TEXT',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'owner_id',
+      'type': 'TEXT',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'source_time_id',
+      'type': 'TEXT',
+      'nullable': true,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'business_date',
+      'type': 'TEXT',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'fire_at_utc',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'expires_at_utc',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'kind',
+      'type': 'TEXT',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'sequence',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'status',
+      'type': 'TEXT',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'schedule_revision',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'terminal_reason',
+      'type': 'TEXT',
+      'nullable': true,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'scheduled_mode',
+      'type': 'TEXT',
+      'nullable': true,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'payload_version',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'payload',
+      'type': 'TEXT',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+    {
+      'name': 'updated_at_utc',
+      'type': 'INTEGER',
+      'nullable': false,
+      'primaryKeyPosition': 0,
+    },
+  ],
+};
+
 Map<String, Object?> _decodeStrictJson(String source) {
   _DuplicateKeyScanner(source).scan();
   final decoded = jsonDecode(source);
@@ -1875,9 +2044,10 @@ void _validateContractShape(Map<String, Object?> value) {
     if (tableName is! String || !tableNames.add(tableName)) {
       throw StateError('Duplicate or invalid table name: $tableName');
     }
+    final columns = _objects(table['columns'], '$tableName.columns');
     final columnNames = <String>{};
     final columnsByName = <String, Map<String, Object?>>{};
-    for (final column in _objects(table['columns'], '$tableName.columns')) {
+    for (final column in columns) {
       _requireExactKeys(column, {
         'name',
         'type',
@@ -1888,7 +2058,37 @@ void _validateContractShape(Map<String, Object?> value) {
       if (columnName is! String || !columnNames.add(columnName)) {
         throw StateError('Duplicate or invalid column: $tableName.$columnName');
       }
+      if (column['type'] is! String ||
+          !const {'TEXT', 'INTEGER'}.contains(column['type']) ||
+          column['nullable'] is! bool ||
+          column['primaryKeyPosition'] is! int) {
+        throw StateError(
+          'Invalid column scalar grammar: $tableName.$columnName',
+        );
+      }
+      final primaryKeyPosition = column['primaryKeyPosition']! as int;
+      if (primaryKeyPosition < 0 || primaryKeyPosition > columns.length) {
+        throw StateError(
+          'Invalid primary key position: $tableName.$columnName',
+        );
+      }
       columnsByName[columnName] = column;
+    }
+    final primaryKeyPositions =
+        columns
+            .map((column) => column['primaryKeyPosition']! as int)
+            .where((position) => position > 0)
+            .toList()
+          ..sort();
+    if (!_deepEquals(
+      primaryKeyPositions,
+      List<int>.generate(primaryKeyPositions.length, (index) => index + 1),
+    )) {
+      throw StateError('Invalid primary key order: $tableName');
+    }
+    final fixedShape = _fixedTableColumnShapes[tableName];
+    if (fixedShape != null && !_deepEquals(columns, fixedShape)) {
+      throw StateError('$tableName column shape is not closed.');
     }
     tableColumnsByName[tableName] = columnsByName;
   }
@@ -2251,6 +2451,8 @@ void _validateReceiverDeliveryTransaction(Map<String, Object?> transaction) {
     'terminalReasonByDisposition': {
       'stale': 'stale',
       'superseded': 'superseded',
+      'permission_blocked': 'permission_blocked',
+      'channel_blocked': 'channel_blocked',
     },
     'expectedAffectedRowsPerTerminalWrite': 1,
     'payloadValidation': 'all_candidates_before_terminal_writes',
@@ -2303,7 +2505,12 @@ void _validateReceiverOperationExact(
             'value': {
               'source': 'parameter',
               'parameter': 'terminal_reason',
-              'allowedValues': ['stale', 'superseded'],
+              'allowedValues': [
+                'stale',
+                'superseded',
+                'permission_blocked',
+                'channel_blocked',
+              ],
             },
           },
           {
@@ -2541,6 +2748,21 @@ Map<String, Object?> _parameterByName(
   operation['parameters'],
   '${operation['id']}.parameters',
 ).singleWhere((parameter) => parameter['name'] == name);
+
+Map<String, Object?> _columnByName(
+  Map<String, Object?> contract,
+  String tableName,
+  String columnName,
+) {
+  final table = _objects(
+    contract['tables'],
+    'tables',
+  ).singleWhere((candidate) => candidate['name'] == tableName);
+  return _objects(
+    table['columns'],
+    '$tableName.columns',
+  ).singleWhere((column) => column['name'] == columnName);
+}
 
 bool _runCatchingValidation(Map<String, Object?> contract) {
   try {

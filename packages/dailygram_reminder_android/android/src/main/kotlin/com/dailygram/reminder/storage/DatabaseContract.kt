@@ -34,6 +34,8 @@ enum class ReminderSuppressionReason(val databaseValue: String) {
 internal enum class ReceiverSuppressionReason(val databaseValue: String) {
     STALE("stale"),
     SUPERSEDED("superseded"),
+    PERMISSION_BLOCKED("permission_blocked"),
+    CHANNEL_BLOCKED("channel_blocked"),
 }
 
 object DatabaseContract {
@@ -117,7 +119,7 @@ object DatabaseContract {
         "assignments",
     )
     private const val AUTHORITY_SHA256 =
-        "7fe5c9068ce23889ab867cfb6af3127c5feb9f1a6f09454c725d3fca7c317804"
+        "6a310ea15b2df426b5853c54bde778c058f900bf92fe79898139402d02db96d3"
     private val fixedTableShapes = mapOf(
         SCHEMA_METADATA_TABLE to listOf(
             ColumnShape("singleton_id", "INTEGER", nullable = false, primaryKeyPosition = 1),
@@ -179,13 +181,21 @@ object DatabaseContract {
                 if (!seenColumns.add(columnName)) {
                     throw ReminderContractException(ContractViolationCode.DUPLICATE_KEY)
                 }
+                val primaryKeyPosition = column.requiredLong("primaryKeyPosition")
+                requireContract(primaryKeyPosition in 0..Int.MAX_VALUE.toLong())
                 ColumnShape(
                     name = columnName,
                     type = column.requiredString("type"),
                     nullable = column.requiredBoolean("nullable"),
-                    primaryKeyPosition = column.requiredLong("primaryKeyPosition").toInt(),
+                    primaryKeyPosition = primaryKeyPosition.toInt(),
                 )
             }
+            val primaryKeyPositions = columns.map { it.primaryKeyPosition }
+                .filter { it > 0 }
+                .sorted()
+            requireContract(
+                primaryKeyPositions == (1..primaryKeyPositions.size).toList(),
+            )
             fixedTableShapes[tableName]?.let { expected ->
                 requireContract(columns == expected)
             }
@@ -479,7 +489,12 @@ object DatabaseContract {
                     mapOf(
                         "source" to "parameter",
                         "parameter" to "terminal_reason",
-                        "allowedValues" to listOf("stale", "superseded"),
+                        "allowedValues" to listOf(
+                            "stale",
+                            "superseded",
+                            "permission_blocked",
+                            "channel_blocked",
+                        ),
                     ),
                 ),
                 assignment("updated_at_utc", parameter("updated_at_utc")),
@@ -538,6 +553,8 @@ object DatabaseContract {
             "terminalReasonByDisposition" to mapOf(
                 "stale" to "stale",
                 "superseded" to "superseded",
+                "permission_blocked" to "permission_blocked",
+                "channel_blocked" to "channel_blocked",
             ),
             "expectedAffectedRowsPerTerminalWrite" to 1L,
             "payloadValidation" to "all_candidates_before_terminal_writes",

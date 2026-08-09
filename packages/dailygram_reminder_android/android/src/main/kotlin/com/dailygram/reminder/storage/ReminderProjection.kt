@@ -231,3 +231,9 @@ sealed interface ReminderProjectionMutationResult {
     data object Applied : ReminderProjectionMutationResult
     data object NotApplied : ReminderProjectionMutationResult
 }
+
+sealed interface ReceiverDeliveryClaimResult {
+    data class Selected(val projection: ReminderProjection) : ReceiverDeliveryClaimResult
+    data object Blocked : ReceiverDeliveryClaimResult
+    data object NoOp : ReceiverDeliveryClaimResult
+}

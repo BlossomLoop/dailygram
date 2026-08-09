@@ -10,6 +10,37 @@ object DatabaseContractTest {
 
         DatabaseContract.verifyAuthority(databaseAuthority)
         DatabaseContract.verifyStructure(databaseAuthority)
+        val authorityGateway = StrictJson.parseObject(databaseAuthority)
+            .requiredObject("kotlinGateway")
+        val receiverSuppressionReasons = authorityGateway.requiredArray("allowedOperations")
+            .map { it.requiredObject() }
+            .single { it.requiredString("id") == "receiver_suppress_scheduled_notification" }
+            .requiredArray("assignments")
+            .map { it.requiredObject() }
+            .single { it.requiredString("column") == "terminal_reason" }
+            .requiredObject("value")
+            .requiredArray("allowedValues")
+            .map { it as String }
+        check(
+            receiverSuppressionReasons == listOf(
+                "stale",
+                "superseded",
+                "permission_blocked",
+                "channel_blocked",
+            ),
+        )
+        val receiverDispositions = authorityGateway.requiredArray("transactions")
+            .map { it.requiredObject() }
+            .single { it.requiredString("id") == "receiver_delivery_claim" }
+            .requiredObject("terminalReasonByDisposition")
+        check(
+            receiverDispositions == mapOf(
+                "stale" to "stale",
+                "superseded" to "superseded",
+                "permission_blocked" to "permission_blocked",
+                "channel_blocked" to "channel_blocked",
+            ),
+        )
         val receiverStructureMutations = linkedMapOf(
             "terminal id operator" to
                 mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
@@ -73,7 +104,7 @@ object DatabaseContractTest {
             "reason allowlist" to
                 mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
                 it.assignment("terminal_reason").objectValue("value")
-                    .listValue("allowedValues").add("permission_blocked")
+                    .listValue("allowedValues").add("payload_invalid")
             },
             "unknown operation" to
                 mutateOperation(databaseAuthority, "read_receiver_trigger_scheduled_notification") {
@@ -179,6 +210,22 @@ object DatabaseContractTest {
         check(DatabaseContract.SCHEMA_VERSION == 3)
         check(DatabaseContract.MINIMUM_READER_VERSION == 3)
         check(DatabaseContract.BUSY_TIMEOUT_MILLIS == 3000)
+        val overflowingPrimaryKey = replaceWithinTable(
+            databaseAuthority,
+            tableName = "schema_metadata",
+            needle = "\"name\": \"migrated_at_utc\",\n" +
+                "          \"type\": \"INTEGER\",\n" +
+                "          \"nullable\": false,\n" +
+                "          \"primaryKeyPosition\": 0",
+            replacement = "\"name\": \"migrated_at_utc\",\n" +
+                "          \"type\": \"INTEGER\",\n" +
+                "          \"nullable\": false,\n" +
+                "          \"primaryKeyPosition\": 4294967296",
+        )
+        check(
+            runCatching { DatabaseContract.verifyStructure(overflowingPrimaryKey) }
+                .exceptionOrNull() is ReminderContractException,
+        )
 
         val sqliteHeader = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
         check(SQLiteFileHeaderValidator.isValid(ByteArrayInputStream(sqliteHeader)))

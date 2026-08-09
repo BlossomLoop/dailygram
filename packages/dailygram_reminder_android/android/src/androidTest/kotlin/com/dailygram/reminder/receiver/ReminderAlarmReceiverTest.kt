@@ -499,7 +499,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         }
     }
 
-    fun test17SetUpRemovesFixedAlarmsChannelAndActiveNotifications() {
+    fun test17FixedArtifactCleanupRemovesAlarmsChannelAndActiveNotifications() {
         val notificationManager = targetContext.getSystemService(NotificationManager::class.java)
         val alarmGateway = AndroidAlarmGateway(targetContext)
         try {
@@ -519,7 +519,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
             )
             assertTrue(notificationManager.activeNotifications.isNotEmpty())
 
-            setUp()
+            cleanFixedTestArtifacts()
 
             assertTrue(fixedTestAlarmIdentities.none(alarmGateway::exists))
             assertNull(

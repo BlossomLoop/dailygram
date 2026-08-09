@@ -2,8 +2,9 @@
 
 > 最后更新：2026-08-09
 > 当前远端基线：`main` / `origin/main` 均为 `778d4d2`；M4 基础代码提交为 `ecdda74`，
-> M4 计划与交付状态提交为 `7f623c2`，Task 2 开发检查点重置提交为 `778d4d2`。当前分支为
-> `codex/m4b-task2-alarm-scheduler`；Task 2 变更尚未 commit/push。
+> M4 计划与交付状态提交为 `7f623c2`，Task 2 开发检查点重置提交为 `778d4d2`。Task 2 已以
+> `f0feefe` 推送至远端任务分支；当前分支为 `codex/m4b-task3-receiver-notification`，Task 3
+> 代码、自动化、API 36 和独立复审已完成，下一执行门为 Task 4。
 > 状态事实来源：仓库代码、自动化测试、构建产物和设备验证记录。未经证据验证的能力不得标记为完成。
 
 需求与工作包的设计、执行计划和门禁归属见
@@ -34,14 +35,14 @@
 | M2B 持久化/事务 | 详细 | 完成 | 未接入生产页面 | 通过 | 不要求业务设备验收 | **完成** | `66096a9`；Repository、事务服务及真实数据库回滚测试 |
 | M2C 派生规则/契约 | 详细 | 完成 | 未接入生产页面 | 通过 | 不要求业务设备验收 | **完成** | `8669f0d`；目标测试 268/268、全仓测试 338/338、Debug APK 和 Release Manifest 门禁 |
 | M3 今日与习惯闭环 | 已冻结（M3A～M3C） | 完成 | 首次引导、设置、习惯管理、今天打卡和历史记录可达 | 通过（592/592） | API 36 模拟器通过 | **完成** | M3A～M3C 已闭环；提醒优先级、纪念日入口和统计图仍按 M4/M6/M7 交付 |
-| M4 本地提醒 | 已冻结（M4A～M4C） | M4A 完成；M4B Task 0～2 代码完成；M4C 未开始 | 不可达 | Task 2 全仓 837/837、native 18/18、独立双复审 GO | Task 0 headless、Task 1 数据库与 Task 2 Alarm/渠道 API 36 矩阵通过 | **进行中** | 已实现生产 MethodChannel 调度器、AlarmManager 普通/精确模式、固定渠道和四层能力查询；Receiver、通知展示、权限页、系统恢复和 Xiaomi 验证仍未实现 |
+| M4 本地提醒 | 已冻结（M4A～M4C） | M4A 完成；M4B Task 0～3 代码完成；M4C 未开始 | 不可达 | Task 3 全仓 840/840、native 35/35、独立双复审 GO | API 36 已验证 headless、数据库、Alarm/渠道、Receiver CAS 和真实通知链 | **进行中** | 已实现生产 MethodChannel 调度器、普通/精确 Alarm、原子 Receiver 合并和通知展示；系统恢复、通知导航、权限页、提醒页面和 Xiaomi 验证仍未实现 |
 | M5 Android 小组件 | 概要 | 仅数据库契约前置完成 | 不可达 | 仅契约测试通过 | 未验证 | **未开始** | 尚无 AppWidget、配置页、Kotlin 数据库网关和启动器验证 |
 | M6 纪念日 | 概要 | 未开始 | 不可达 | 未运行 | 未验证 | **未开始** | 尚无纪念日领域、持久化、页面和提醒实现 |
 | M7 日历与统计 | 概要 | 仅部分纯规则前置完成 | 不可达 | 规则测试通过 | 未验证 | **未开始** | 尚无月历、统计页面和趋势图；M2C 只提供部分计算前置 |
 | M8 隐私/应用锁/备份 | 概要 | 仅离线 Manifest 前置完成 | 不可达 | 部分门禁通过 | 未验证 | **未开始** | 尚无应用锁、通知隐私、加密导入导出和诊断页面 |
 | M9 Beta 硬化 | 概要 | 未开始 | 不可达 | 未运行 | 未验证 | **未开始** | Release APK、Xiaomi 14 天、iOS Simulator 和升级演练均未完成 |
 
-当前可交付结论：仓库完成了 Android 工程骨架、M2 数据/规则基础，以及 M3A～M3C 的数据库升级、生产组合根、本地设置、首次引导、习惯管理、今天打卡和历史记录闭环。用户可创建四种习惯，执行今天主动作，从卡片进入详情并编辑、归零或删除记录，也可完成排序、暂停、恢复、归档和永久删除。M4A 已完成 schema v3、提醒配置、Planner/Reconciler、可重建投影和真实数据库/性能门禁；M4B Task 0～2 已完成 Android headless、原生数据库网关、AlarmManager 普通/精确调度、固定通知渠道和能力查询，但 Task 3 的 Receiver 与通知展示、M4C 的提醒页面尚未实现，因此提醒仍对用户不可达。小组件、纪念日、日历、统计、备份和应用锁仍属于 M5～M9，当前安装包仍不是可用 Beta。
+当前可交付结论：仓库完成了 Android 工程骨架、M2 数据/规则基础，以及 M3A～M3C 的数据库升级、生产组合根、本地设置、首次引导、习惯管理、今天打卡和历史记录闭环。用户可创建四种习惯，执行今天主动作，从卡片进入详情并编辑、归零或删除记录，也可完成排序、暂停、恢复、归档和永久删除。M4A 已完成 schema v3、提醒配置、Planner/Reconciler、可重建投影和真实数据库/性能门禁；M4B Task 0～3 已完成 Android headless、原生数据库网关、AlarmManager 普通/精确调度、Receiver 原子终态与真实通知展示，但 Task 4～5 的系统恢复/通知导航及 M4C 的提醒页面尚未实现，因此提醒仍对用户不可配置、不可从页面完整使用。小组件、纪念日、日历、统计、备份和应用锁仍属于 M5～M9，当前安装包仍不是可用 Beta。
 
 ## 3. 功能需求追踪（59 条）
 
@@ -82,9 +83,9 @@
 | FR-REMINDER-001 | M4A/M4C | 部分完成 | schema、领域不变量、仓储和 Planner 已支持 1～3 个普通提醒；表单入口尚未实现 |
 | FR-REMINDER-002 | M4A/M4C | 部分完成 | Planner 已从实际最后普通提醒派生 0～3 次追提醒并处理跨业务日；页面入口尚未实现 |
 | FR-REMINDER-003 | M4A/M4C | 部分完成 | 默认 2 次与全局默认只种子新习惯已在创建事务中实现；页面配置尚未实现 |
-| FR-REMINDER-004 | M4A/M4B | 部分完成 | eligibility、trigger、Reconciler 与取消债务已覆盖达标取消、重开补偿和撤销仅恢复未来项；Task 2 已接入 Android 幂等 schedule/cancel，Receiver 终态处理与系统恢复仍待 Task 3～4 |
-| FR-REMINDER-005 | M4A/M4B | 部分完成 | 固定星期、周目标、暂停、跨周 eligibility、generation CAS 与协调状态机已实现；Task 0～2 已验证 WorkManager headless、原生投影 CAS、普通/精确平台调度与无丢唤醒重试，通知交付仍待 Task 3～6 |
-| FR-REMINDER-006 | M4B | 部分完成 | Task 0 已验证前台进程不存在、任务划除和重启后的 headless 补齐；TIME/TIMEZONE/精确能力 Receiver 与正式恢复仍待 Task 3～6 |
+| FR-REMINDER-004 | M4A/M4B | 部分完成 | eligibility、trigger、Reconciler、取消债务、Android 幂等 schedule/cancel 和 Receiver 原子 stale/superseded/fired 已完成；系统恢复仍待 Task 4 |
+| FR-REMINDER-005 | M4A/M4B | 部分完成 | 固定星期、周目标、暂停、跨周 eligibility、generation CAS、普通/精确平台调度、延迟合并和真实通知已验证；系统恢复与完整矩阵仍待 Task 4～6 |
+| FR-REMINDER-006 | M4B | 部分完成 | 前台进程不存在时的 headless 与真实 Alarm→Receiver→通知链已验证；TIME/TIMEZONE/BOOT/PACKAGE 与精确能力变化恢复仍待 Task 4～6 |
 | FR-REMINDER-007 | M4B/M4C | 未开始 | 保存配置但明确未生效、重新授权后协调已确认；尚未实现 |
 | FR-REMINDER-008 | M4B/M4C | 未开始 | Xiaomi 只诊断不绕过的边界已确认；真机尚未连接和验证 |
 | FR-WIDGET-001 | M5 | 前置完成 | schema 和绑定契约存在；两类 AppWidget 尚未实现 |
@@ -259,8 +260,22 @@ Debug/Release APK 与 Release AAR 构建和测试代码隔离检查通过；Rele
 `e3b31e56fe170617e77a58341d36b2745f1e36145e4aa3d0373b5aa698b49607`；Release APK 为
 64601693 bytes，SHA-256 `2d1cb4fe534ca8e96ec51be470233393a5e9d1f80e4eca0d7f3b2c04faeaa703`。
 最新 Debug APK 已覆盖安装到 API 36 AVD，并通过强停冷启动。独立规格与代码质量复审均为
-GO，无 P0/P1/P2。当前停在 C1 commit/push 确认门；Task 3 尚未开始。
-M4 用户入口、正式系统通知矩阵和 Xiaomi 真机验证尚未开始。
+GO，无 P0/P1/P2。Task 2 已以 `f0feefe` 推送至远端任务分支，C1 已关闭。
+
+M4B Task 3 已完成固定 Receiver 机器契约事务、完整 trigger 快照核验、stale/superseded/fired/
+blocked 原子 CAS、延迟合并、显式 immutable content Intent、固定通知内容和能力阻断。Receiver 在
+`goAsync` 前严格解析，两个 worker 使用 `SynchronousQueue` 零等待交接；忙时合法未过期触发
+立即以同一 Alarm identity 重排，避免 accepted `PendingResult` 超时。主代理独立验证为格式
+170/0、静态分析 0、Flutter 840/840、API 36 native 35/35、Kotlin JVM/契约任务通过，Debug/
+Release APK 与 Release AAR 构建和测试代码隔离通过。真实 AlarmManager 已进入 manifest Receiver、
+提交数据库 fired 并产生 active notification。Debug APK 189235551 bytes，SHA-256
+`d3d6134dd60c5345c70b6aa227638698d76ecfc3d742fab06e0d9219e4a4a5bc`；Release APK
+64618125 bytes，SHA-256 `3851f25a00ea9d906e905aebda1b8bb240c4a8249deb930909befbab5eacdbed`；
+Release AAR 129110 bytes，SHA-256 `d1cd5c4756e6380d1bbf360d002e101b4026317e576f485074122b08cdab1637`。
+最新 Debug APK 已覆盖安装至 API 36 AVD并强停冷启动成功。规格复审 GO（P0/P1/P2=0），
+质量复审 GO（P0/P1=0）；保留非阻断测试边界：若绕过 UTP 直接 ADB 运行，异步通知权限恢复需
+由 host 另行验证。当前执行门为 Task 4；M4 用户入口、系统恢复、通知导航和 Xiaomi 真机验证
+尚未完成。
 
 由于提醒、小组件、纪念日、统计、备份、应用锁、Xiaomi 真机与 iOS 环境仍未完成，
 安装包继续标记为“工程预览”，不能描述为可用 Beta。

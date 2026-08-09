@@ -15,12 +15,13 @@
 **Tech Stack:** Flutter/Dart、workmanager 0.9.0+3、AndroidX WorkManager、Kotlin/JVM 17、
 AlarmManager、NotificationManager、SQLiteDatabase、Android API 28～36。
 
-**计划状态：** G3 已冻结；Task 0～2 的代码、自动化、API 36 与独立复审已完成，当前停在 C1
-提交确认门；Task 3 尚未开始。
+**计划状态：** G3 已冻结；Task 0～3 的代码、自动化、API 36 与独立复审已完成，C1/C2
+均已关闭；当前执行门为 Task 4 系统事件、唯一 WorkManager 与恢复。
 
 **远端基线：** `main` 与 `origin/main` 均为 `778d4d2`；M4 基础代码位于 `ecdda74`，计划与
-交付状态位于 `7f623c2`，Task 2 开发检查点重置位于 `778d4d2`。当前任务分支为
-`codex/m4b-task2-alarm-scheduler`；Task 2 变更尚未 commit/push。
+交付状态位于 `7f623c2`，Task 2 开发检查点重置位于 `778d4d2`。Task 2 已以 `f0feefe`
+推送至 `origin/codex/m4b-task2-alarm-scheduler`；当前任务分支为
+`codex/m4b-task3-receiver-notification`，Task 3 代码与复审已形成干净检查点。
 
 **前置：** M4A 完成且 schema v3/contract v3/共享 fixture 已冻结；用户明确授权项目依赖下载
 后才能执行 Task 0。该授权和 Task 0 阻断门已关闭；Task 1～6 仍须按硬依赖链顺序实施，
@@ -205,7 +206,7 @@ Receiver、提醒页面或 Xiaomi 真机闭环。
 
 ### Task 2：实现 AlarmManager、固定渠道与能力适配器
 
-**状态：代码、自动化、API 36 与独立复审已完成；等待 C1 commit/push 确认。**
+**状态：已完成；`f0feefe` 已推送远端任务分支，C1 已关闭。**
 
 **Files:**
 - Modify: `lib/features/reminders/application/local_notification_scheduler.dart`
@@ -259,13 +260,13 @@ cd android
 ./gradlew :dailygram_reminder_android:testDebugUnitTest
 ```
 
-- [x] **Step 6：完成 Task 2 独立门禁并停在提交确认门**
+- [x] **Step 6：完成 Task 2 独立门禁并形成 C1 检查点**
 
 运行 Task 2 定向 Flutter/Kotlin 测试、`flutter analyze --no-pub`、Debug/Release 构建、正式
 APK/AAR 测试代码隔离检查和 `git diff --check`。使用 `superpowers:requesting-code-review`
 分别执行规格与代码质量复审；有 P0/P1 时不得进入 Task 3。刷新本计划、总计划、
 `DELIVERY_STATUS.md` 和必要的追踪矩阵后，展示拟提交文件与新鲜证据，等待用户明确确认
-commit/push。
+commit/push。该确认已完成，`f0feefe` 已推送至远端任务分支。
 
 **完成边界：** Dart 已以严格 MethodChannel 适配器接入生产 headless composition root，并从
 本地设置读取 `reminder_precision_mode`；Android 已实现显式 Alarm identity、普通/精确调度、
@@ -290,7 +291,7 @@ Release APK 为 64601693 bytes，SHA-256
 
 ### Task 3：实现 AlarmReceiver、批量延迟合并与通知展示
 
-**状态：未开始。**
+**状态：已完成（2026-08-09）；C2 已关闭。**
 
 **Files:**
 - Modify: `docs/contracts/database-contract-v3.json`
@@ -301,31 +302,53 @@ Release APK 为 64601693 bytes，SHA-256
 - Modify: `packages/dailygram_reminder_android/android/src/main/AndroidManifest.xml`
 - Create: `packages/dailygram_reminder_android/android/src/androidTest/kotlin/com/dailygram/reminder/receiver/ReminderAlarmReceiverTest.kt`
 
-- [ ] **Step 1：写 Receiver 失败矩阵**
+- [x] **Step 1：写 Receiver 失败矩阵**
 
 先用失败测试证明机器契约缺少 Receiver 批量选择事务，再显式加入固定 operation/transaction；
 禁止用未声明 SQL 绕过 allowlist。真实文件 DB 覆盖：合法单项、重复广播、旧 revision、
 cancel_pending、权限/渠道关闭、payload 非法、DB busy、过期、同习惯三项延迟合并、不同习惯
 独立展示、NotificationManager 异常。
 
-- [ ] **Step 2：实现单事务选择**
+- [x] **Step 2：实现单事务选择**
 
 Receiver 使用 `goAsync` 和有界 executor；事务中读取同 owner/businessDate 已到期 scheduled：
 expired→stale，选择最新有效→fired，其余→superseded。事务提交后只展示选中快照；DB 错误时
 不展示。上述 `stale/superseded/fired` 必须由 Task 3 新增的固定机器契约事务授权并原子执行；
 Receiver 不读取 habits/config/records，不执行 Planner。
 
-- [ ] **Step 3：实现通知内容与安全点击**
+- [x] **Step 3：实现通知内容与安全点击**
 
 通知只使用严格快照；隐私 true 时不含名称。content Intent 只携带 habitId/payloadVersion/
 stableId/revision，显式 MainActivity、immutable；无任意 route、无完成动作。
 
-- [ ] **Step 4：运行 instrumentation GREEN**
+- [x] **Step 4：运行 instrumentation GREEN**
 
 ```bash
 cd android
 ./gradlew :app:connectedDebugAndroidTest
 ```
+
+**完成边界：** Manifest 已注册 `exported=false` 的 `ReminderAlarmReceiver`。Receiver 在
+`goAsync` 前严格解析封闭 action/data/extras；两个 worker 使用 `SynchronousQueue` 零等待交接，
+忙时仅对未过期合法 trigger 以相同显式身份短延迟重排，避免持有 `PendingResult` 排队超时。
+原子 claim 在同一 SQLite 事务中核对完整锚点和 due 状态，按 `fire_at DESC, id ASC` 合并，
+所有 stale/superseded/fired/blocked 终态均要求 CAS 恰好写一行，否则全事务回滚。通知只使用
+提交后的数据库快照，固定渠道/category/中文文案；content Intent 为显式、immutable，data URI
+包含完整 stable ID 与 revision，不接受任意 route 或通知栏完成动作。未实现 Task 4 Worker/
+系统事件 Receiver 或 Task 5 导航。
+
+**TDD 与复审证据：** RED 覆盖缺失 Receiver 事务、PendingIntent 哈希碰撞、契约结构绕过、
+blocked 分支错误终态、executor rejected/accepted 丢交付以及真实 AlarmManager 链；最终格式
+170 个文件 0 变化、静态分析 0、Flutter 840/840、Kotlin JVM/契约任务通过，API 36 原生矩阵
+35/35。真实设备链验证 `AlarmManager → manifest Receiver → goAsync → SQLite fired →
+NotificationManager`，并覆盖权限/渠道阻断、重复/旧 revision、DB busy、延迟合并、CAS 回滚、
+worker 忙时重排和正式产物隔离。Debug APK 189235551 bytes，SHA-256
+`d3d6134dd60c5345c70b6aa227638698d76ecfc3d742fab06e0d9219e4a4a5bc`；Release APK
+64618125 bytes，SHA-256 `3851f25a00ea9d906e905aebda1b8bb240c4a8249deb930909befbab5eacdbed`；
+Release AAR 129110 bytes，SHA-256 `d1cd5c4756e6380d1bbf360d002e101b4026317e576f485074122b08cdab1637`。
+最新 Debug APK 已覆盖安装至 API 36 AVD并强停冷启动成功。规格复审 GO（P0/P1/P2=0）；质量
+复审 GO（P0/P1=0），保留一项非阻断测试边界：脱离 UTP 直接 ADB 运行时，runner 的异步权限
+恢复需由 host 另行验证；正式 connected/UTP 门禁结束后卸载测试包，无权限残留。
 
 ### Task 4：实现系统事件、唯一 WorkManager 与恢复
 

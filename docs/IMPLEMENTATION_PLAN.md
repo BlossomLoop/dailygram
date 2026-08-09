@@ -162,8 +162,9 @@ CAS、取消债务投影、封闭诊断码、fake Scheduler、真实文件数据
 阻断性验证；该任务已于 2026-08-06 通过 headless engine、本地 plugin、真实 schema v3
 数据库、WorkManager 重试状态机和 API 36 进程外矩阵。M4B Task 1 已于 2026-08-07 完成
 Kotlin 严格契约、schema gate、最小投影网关、条件 CAS 与非破坏性 corruption 处理。M4B Task 2
-已完成 AlarmManager 普通/精确调度、固定渠道、四层能力查询和生产 MethodChannel 接线，当前停在
-C1 commit/push 确认门。M4 的 Receiver/正式系统通知、页面和完整设备验收仍未完成。
+已完成 AlarmManager 普通/精确调度、固定渠道、四层能力查询和生产 MethodChannel 接线；Task 3
+已完成 Receiver 原子终态、延迟合并、真实通知展示与安全 content Intent。当前执行门为 Task 4
+系统事件与恢复；M4 的页面和完整设备验收仍未完成。
 
 **固定工作包（按顺序）：**
 
@@ -327,31 +328,29 @@ Skill 负责约束工作流和复审；具体 Flutter、SQLite、Kotlin 实现�
 总计划不维护阶段完成状态；实时状态和证据只查看
 [`DELIVERY_STATUS.md`](DELIVERY_STATUS.md)。
 
-当前执行门是 M4B Task 2 的 C1 commit/push 确认。G2 工程评审已通过且无未决项；M4A～M4C 三份详细计划已通过
+当前执行门是 M4B Task 4。G2 工程评审已通过且无未决项；M4A～M4C 三份详细计划已通过
 执行性和跨文档一致性复核并冻结。M4A Task 1～6 的代码、自动化、独立复审与主流程全量
-门禁已完成；M4B Task 0～2 的 headless、Kotlin contract/storage、AlarmManager/固定渠道、
-API 36 证据、独立规格复审和质量复审也已完成。Task 2 尚未 commit/push，Task 3 尚未开始。
-用户提醒入口、Receiver/正式通知展示、权限页面、系统恢复和 Xiaomi 验证仍未开始，后续 Android
-平台实现必须继续按 M4B Task 3～6 顺序推进。
+门禁已完成；M4B Task 0～3 的 headless、Kotlin contract/storage、AlarmManager/固定渠道、
+Receiver/CAS/真实通知、API 36 证据及独立双复审也已完成。用户提醒入口、系统恢复、通知导航、
+权限页面和 Xiaomi 验证仍未开始，后续 Android 平台实现继续按 M4B Task 4～6 顺序推进。
 
 ### 13.1 当前开发迭代与远端基线
 
 当前已推送代码基线为 `origin/main@778d4d2`，其中 `ecdda74` 包含 M4A Task 1～6 与 M4B
 Task 0～1 的代码，`7f623c2` 包含对应设计、执行计划和交付状态，`778d4d2` 重置 Task 2
-开发检查点。当前任务分支为 `codex/m4b-task2-alarm-scheduler`，Task 2 变更尚未 commit/push。
+开发检查点。Task 2 已以 `f0feefe` 推送至远端任务分支；当前分支为
+`codex/m4b-task3-receiver-notification`，Task 3 已完成并形成 C2 检查点。
 
-本轮开发目标只关闭 **M4B Task 2：AlarmManager、固定通知渠道与能力适配器**，不提前实现
-Receiver、页面或小组件。Task 2 的完成门为：Dart MethodChannel 契约、Alarm identity、普通/精确
-调度、权限竞态降级、固定渠道与三层能力查询全部通过 TDD；相关 Flutter/Kotlin 测试、静态分析、
-Debug/Release 构建和正式产物隔离通过；独立规格与质量复审无 P0/P1。代码与复审已完成，当前
-仅等待 C1 commit/push 明确确认。
+当前开发目标为 **M4B Task 4：系统事件、唯一 WorkManager 与恢复**，不提前实现 Task 5 导航、
+M4C 页面或小组件。进入条件 C2 已满足：Task 3 的机器契约事务、Receiver、通知展示、API 36
+instrumentation、正式产物隔离与独立双复审均通过。
 
 ### 13.2 后续交付检查点
 
 | 检查点 | 范围 | 进入条件 | 退出条件 |
 |---|---|---|---|
-| C1 | M4B Task 2：Alarm/渠道/能力 | 计划调整已推送；基线为 `778d4d2`；Task 1 已关闭 | 已满足；等待 commit/push 确认形成干净基线 |
-| C2 | M4B Task 3：Receiver/通知/CAS | C1 已验证并形成干净基线 | 机器契约事务、Receiver、通知展示及 instrumentation 通过 |
+| C1 | M4B Task 2：Alarm/渠道/能力 | 计划调整已推送；基线为 `778d4d2`；Task 1 已关闭 | 已关闭；`f0feefe` 已推送远端任务分支 |
+| C2 | M4B Task 3：Receiver/通知/CAS | C1 已验证并形成干净基线 | 已关闭；机器契约、真实 Receiver/通知链、35/35 instrumentation 与双复审通过 |
 | C3 | M4B Task 4～5：系统恢复/通知导航 | C2 已关闭 | BOOT/TIME/PACKAGE 恢复、WorkManager 链及冷/热启动通过 |
 | C4 | M4B Task 6：完整 Android 门禁 | C3 已关闭 | 全门禁、API 36 外路径、产物和状态刷新通过 |
 | C5 | M4C Task 1～6：页面与设备闭环 | M4B 全部完成 | 提醒页面、今天优先级、API 36 与 Xiaomi 矩阵全部通过 |

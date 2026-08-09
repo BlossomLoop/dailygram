@@ -13,8 +13,8 @@ SQLite trigger 先封锁旧投影。`ReminderEligibilityEvaluator` 与 `Reminder
 
 **Tech Stack:** Flutter 3.44.8、Dart 3.12.2、Drift 2.34、SQLite、timezone 0.11.1、flutter_test。
 
-**计划状态：** 已完成。Task 1～6 均通过实现、规格复审、代码质量复审和主流程质量门禁；
-下一执行门为 M4B Task 0，M4A 不包含 Android 系统通知、页面或设备验收。
+**计划状态：** 已完成。Task 1～6 均通过实现、规格复审、代码质量复审和主流程质量门禁，
+并已随 `ecdda74` 推送至 `origin/main`；M4A 不包含 Android 系统通知、页面或设备验收。
 
 **前置：** M3C 提交 `b95b5b3`；M4 设计 G2 已通过；用户已于 2026-08-03 确认按推荐方案推进。
 
@@ -378,8 +378,9 @@ bash tool/quality_gate.sh
 161 个 Dart 文件格式检查、静态分析、契约 21/21、迁移 15/15、集成 4/4、全仓 800/800、
 Debug APK 与 Release Manifest 离线门禁全部通过；`git diff --check` 和纯提醒领域禁用依赖
 扫描通过。Debug APK 为 189234619 bytes，SHA-256
-`83a0bf1448e5ad689d7bcd844d73030a9a49e04fd2926d2b6f021a7fdf7e26e4`。Step 4 仅表示已
-停在提交确认门，尚未执行 `git add`、`git commit` 或 push；无关 `.gstack/` 保持未跟踪。
+`83a0bf1448e5ad689d7bcd844d73030a9a49e04fd2926d2b6f021a7fdf7e26e4`。用户确认后，M4A 与
+M4B Task 0～1 的基础实现已统一进入 `ecdda74` 并推送至 `origin/main`；计划与状态随后进入
+`7f623c2`。该合并方式不改变 M4A 的独立验证边界。
 
 ## 4. M4A 完成条件
 

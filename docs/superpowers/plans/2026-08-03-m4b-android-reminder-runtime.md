@@ -17,6 +17,11 @@ AlarmManager、NotificationManager、SQLiteDatabase、Android API 28～36。
 
 **计划状态：** G3 已冻结；Task 0～1 已完成，当前执行门为 Task 2。
 
+**远端基线：** `main` 与 `origin/main` 均为 `7f623c2`；M4 基础代码位于 `ecdda74`，计划与
+交付状态位于 `7f623c2`。本次调整前工作区干净，当前差异仅为计划文档。计划变更收口后，
+先将计划提交推送并记录新的 `origin/main` 提交号，再从该干净基线创建
+`codex/m4b-task2-alarm-scheduler`；不得直接在 `main` 上编码。
+
 **前置：** M4A 完成且 schema v3/contract v3/共享 fixture 已冻结；用户明确授权项目依赖下载
 后才能执行 Task 0。该授权和 Task 0 阻断门已关闭；Task 1～6 仍须按硬依赖链顺序实施，
 M4C 继续等待 M4B 完成。
@@ -200,7 +205,7 @@ Receiver、提醒页面或 Xiaomi 真机闭环。
 
 ### Task 2：实现 AlarmManager、固定渠道与能力适配器
 
-**状态：未开始；Task 1 前置已通过，当前执行门。**
+**状态：未开始；Task 1 前置已通过，当前唯一开发迭代。**
 
 **Files:**
 - Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/scheduler/AlarmIdentity.kt`
@@ -236,6 +241,14 @@ app overall 和 channel importance。只更新渠道名称/说明，不新建绕
 cd android
 ./gradlew :dailygram_reminder_android:testDebugUnitTest
 ```
+
+- [ ] **Step 5：完成 Task 2 独立门禁并停在提交确认门**
+
+运行 Task 2 定向 Flutter/Kotlin 测试、`flutter analyze --no-pub`、Debug/Release 构建、正式
+APK/AAR 测试代码隔离检查和 `git diff --check`。使用 `superpowers:requesting-code-review`
+分别执行规格与代码质量复审；有 P0/P1 时不得进入 Task 3。刷新本计划、总计划、
+`DELIVERY_STATUS.md` 和必要的追踪矩阵后，展示拟提交文件与新鲜证据，等待用户明确确认
+commit/push。
 
 ### Task 3：实现 AlarmReceiver、批量延迟合并与通知展示
 
@@ -389,7 +402,8 @@ cd android
 
 - [ ] **Step 5：等待用户确认提交**
 
-未经明确确认不提交；获确认时 trailer 包含 `Co-authored-by: codex`，不暂存无关 `.gstack/`。
+该步骤只处理 Task 6/M4B 收口提交；若 C1～C3 已独立推送，不重复提交其历史。未经明确确认不提交；
+获确认时 trailer 包含 `Co-authored-by: codex`，不暂存构建目录或其他无关内容。
 
 ## 4. M4B 完成条件
 

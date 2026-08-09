@@ -334,5 +334,31 @@ Skill 负责约束工作流和复审；具体 Flutter、SQLite、Kotlin 实现�
 用户提醒入口、正式 Alarm/Receiver、权限/渠道和 Xiaomi 验证仍未开始，后续 Android 平台实现
 必须继续按 M4B Task 2～6 顺序推进。
 
+### 13.1 当前开发迭代与远端基线
+
+当前已推送代码基线为 `origin/main@7f623c2`，其中 `ecdda74` 包含 M4A Task 1～6 与 M4B
+Task 0～1 的代码，`7f623c2` 包含对应设计、执行计划和交付状态。本次调整前工作区干净，当前
+差异仅为计划文档；开始 Task 2 前必须先收口并推送这些计划变更、记录新的 `origin/main`
+提交号并恢复干净状态。禁止直接在 `main` 上实施功能代码，应从届时最新的干净远端基线建立
+`codex/` 前缀任务分支。
+
+本轮开发目标只关闭 **M4B Task 2：AlarmManager、固定通知渠道与能力适配器**，不提前实现
+Receiver、页面或小组件。Task 2 的完成门为：Dart MethodChannel 契约、Alarm identity、普通/精确
+调度、权限竞态降级、固定渠道与三层能力查询全部通过 TDD；相关 Flutter/Kotlin 测试、静态分析、
+Debug/Release 构建和正式产物隔离通过；独立规格与质量复审无 P0/P1。
+
+### 13.2 后续交付检查点
+
+| 检查点 | 范围 | 进入条件 | 退出条件 |
+|---|---|---|---|
+| C1 | M4B Task 2：Alarm/渠道/能力 | 计划调整已推送；基线包含 `7f623c2`；Task 1 已关闭 | Task 2 自动化、构建、API 适配复审通过 |
+| C2 | M4B Task 3：Receiver/通知/CAS | C1 已验证并形成干净基线 | 机器契约事务、Receiver、通知展示及 instrumentation 通过 |
+| C3 | M4B Task 4～5：系统恢复/通知导航 | C2 已关闭 | BOOT/TIME/PACKAGE 恢复、WorkManager 链及冷/热启动通过 |
+| C4 | M4B Task 6：完整 Android 门禁 | C3 已关闭 | 全门禁、API 36 外路径、产物和状态刷新通过 |
+| C5 | M4C Task 1～6：页面与设备闭环 | M4B 全部完成 | 提醒页面、今天优先级、API 36 与 Xiaomi 矩阵全部通过 |
+
+每个检查点先刷新对应计划和 `DELIVERY_STATUS.md`，再展示拟提交文件与新鲜验证证据；未经用户
+明确确认不得 commit/push。检查点之间禁止复用脏工作区或把后续任务代码提前混入当前提交。
+
 M5～M9 保持概要基线，只有轮到对应阶段时才进入 G1 设计；不得把概要范围描述为已完成
 方案或可执行任务。

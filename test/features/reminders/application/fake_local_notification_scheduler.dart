@@ -7,7 +7,8 @@ final class FakeLocalNotificationScheduler
   FakeLocalNotificationScheduler({
     this.reportedCapacity = 128,
     this.reportedCapabilities = const NotificationSchedulerCapabilities(
-      notificationsAllowed: true,
+      runtimePermissionGranted: true,
+      appNotificationsEnabled: true,
       channelEnabled: true,
       exactSchedulingAvailable: true,
     ),

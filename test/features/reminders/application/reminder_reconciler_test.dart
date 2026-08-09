@@ -78,7 +78,8 @@ void main() {
 
   test('exact preference degrades to ordinary when unavailable', () async {
     scheduler.reportedCapabilities = const NotificationSchedulerCapabilities(
-      notificationsAllowed: true,
+      runtimePermissionGranted: true,
+      appNotificationsEnabled: true,
       channelEnabled: true,
       exactSchedulingAvailable: false,
     );
@@ -107,7 +108,8 @@ void main() {
       for (final entry in [
         (
           const NotificationSchedulerCapabilities(
-            notificationsAllowed: false,
+            runtimePermissionGranted: false,
+            appNotificationsEnabled: true,
             channelEnabled: true,
             exactSchedulingAvailable: true,
           ),
@@ -115,7 +117,8 @@ void main() {
         ),
         (
           const NotificationSchedulerCapabilities(
-            notificationsAllowed: true,
+            runtimePermissionGranted: true,
+            appNotificationsEnabled: true,
             channelEnabled: false,
             exactSchedulingAvailable: true,
           ),
@@ -123,7 +126,17 @@ void main() {
         ),
         (
           const NotificationSchedulerCapabilities(
-            notificationsAllowed: false,
+            runtimePermissionGranted: true,
+            appNotificationsEnabled: false,
+            channelEnabled: true,
+            exactSchedulingAvailable: true,
+          ),
+          'permission_blocked',
+        ),
+        (
+          const NotificationSchedulerCapabilities(
+            runtimePermissionGranted: false,
+            appNotificationsEnabled: false,
             channelEnabled: false,
             exactSchedulingAvailable: true,
           ),
@@ -174,7 +187,8 @@ void main() {
         preferredMode: NotificationScheduleMode.ordinary,
       );
       scheduler.reportedCapabilities = const NotificationSchedulerCapabilities(
-        notificationsAllowed: false,
+        runtimePermissionGranted: false,
+        appNotificationsEnabled: true,
         channelEnabled: true,
         exactSchedulingAvailable: true,
       );

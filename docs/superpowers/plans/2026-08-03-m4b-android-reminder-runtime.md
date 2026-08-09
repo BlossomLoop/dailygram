@@ -15,12 +15,12 @@
 **Tech Stack:** Flutter/Dart、workmanager 0.9.0+3、AndroidX WorkManager、Kotlin/JVM 17、
 AlarmManager、NotificationManager、SQLiteDatabase、Android API 28～36。
 
-**计划状态：** G3 已冻结；Task 0～1 已完成，当前执行门为 Task 2。
+**计划状态：** G3 已冻结；Task 0～2 的代码、自动化、API 36 与独立复审已完成，当前停在 C1
+提交确认门；Task 3 尚未开始。
 
-**远端基线：** `main` 与 `origin/main` 均为 `7f623c2`；M4 基础代码位于 `ecdda74`，计划与
-交付状态位于 `7f623c2`。本次调整前工作区干净，当前差异仅为计划文档。计划变更收口后，
-先将计划提交推送并记录新的 `origin/main` 提交号，再从该干净基线创建
-`codex/m4b-task2-alarm-scheduler`；不得直接在 `main` 上编码。
+**远端基线：** `main` 与 `origin/main` 均为 `778d4d2`；M4 基础代码位于 `ecdda74`，计划与
+交付状态位于 `7f623c2`，Task 2 开发检查点重置位于 `778d4d2`。当前任务分支为
+`codex/m4b-task2-alarm-scheduler`；Task 2 变更尚未 commit/push。
 
 **前置：** M4A 完成且 schema v3/contract v3/共享 fixture 已冻结；用户明确授权项目依赖下载
 后才能执行 Task 0。该授权和 Task 0 阻断门已关闭；Task 1～6 仍须按硬依赖链顺序实施，
@@ -205,35 +205,52 @@ Receiver、提醒页面或 Xiaomi 真机闭环。
 
 ### Task 2：实现 AlarmManager、固定渠道与能力适配器
 
-**状态：未开始；Task 1 前置已通过，当前唯一开发迭代。**
+**状态：代码、自动化、API 36 与独立复审已完成；等待 C1 commit/push 确认。**
 
 **Files:**
+- Modify: `lib/features/reminders/application/local_notification_scheduler.dart`
+- Modify: `lib/features/reminders/application/reminder_headless_composition_root.dart`
 - Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/scheduler/AlarmIdentity.kt`
 - Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/scheduler/DailygramAlarmScheduler.kt`
+- Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/scheduler/ReminderScheduleArguments.kt`
 - Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/notification/ReminderNotificationChannels.kt`
 - Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/notification/ReminderCapabilities.kt`
+- Modify: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/DailygramReminderPlugin.kt`
+- Modify: `packages/dailygram_reminder_android/android/src/main/AndroidManifest.xml`
+- Modify: `packages/dailygram_reminder_android/android/build.gradle`
 - Create: `lib/features/reminders/data/method_channel_notification_scheduler.dart`
 - Create: `test/features/reminders/data/method_channel_notification_scheduler_test.dart`
 - Create: `packages/dailygram_reminder_android/android/src/test/kotlin/com/dailygram/reminder/scheduler/AlarmIdentityTest.kt`
+- Create: `packages/dailygram_reminder_android/android/src/androidTest/kotlin/com/dailygram/reminder/scheduler/DailygramAlarmSchedulerTest.kt`
 
-- [ ] **Step 1：写平台接口失败测试**
+- [x] **Step 1：写平台接口失败测试**
 
 覆盖完整 stable ID+revision data URI、immutable/update flags、通知 tag、128 capacity、普通/精确
-API、权限检查后 SecurityException 降级、actual mode、幂等 schedule/cancel、非法 payload 拒绝。
+API、运行时权限/应用整体开关/渠道三层状态、权限检查后 SecurityException 降级、actual mode、
+幂等 schedule/cancel、非法 payload 拒绝，以及 MethodChannel 未知字段/未知枚举/错误类型失败关闭。
 
-- [ ] **Step 2：实现普通与精确调度**
+- [x] **Step 2：实现普通与精确调度**
 
 普通使用 `setAndAllowWhileIdle(RTC_WAKEUP)`；exact_preferred 每项先检查
 `canScheduleExactAlarms()`，允许时 `setExactAndAllowWhileIdle`，竞态异常立即降级普通。取消必须
-使用同 action/class/data/revision 重建 PendingIntent。
+使用同 action/class/data/revision 重建 PendingIntent。Task 2 只固定未来 Receiver 的显式类名和
+PendingIntent 身份，不实现或注册 Receiver；Manifest 仅加入 `POST_NOTIFICATIONS` 与
+`SCHEDULE_EXACT_ALARM`，Receiver/BOOT 权限继续留在 Task 3～4。
 
-- [ ] **Step 3：实现固定渠道和三层能力**
+- [x] **Step 3：实现固定渠道和三层能力**
 
 创建 `habit_reminders_v1`、IMPORTANCE_DEFAULT、CATEGORY_REMINDER；查询 runtime permission、
 app overall 和 channel importance。只更新渠道名称/说明，不新建绕过渠道。测试通知使用同渠道
-独立 tag。
+独立 tag。扩展 `NotificationSchedulerCapabilities` 为四个明确事实：runtime permission、app
+overall、channel、exact；`canDisplay` 只在前三层同时允许时为 true。
 
-- [ ] **Step 4：运行 GREEN**
+- [x] **Step 4：接入前台/后台 MethodChannel 调度器**
+
+插件新增封闭的 `capabilities/schedule/cancel` 方法与严格参数/结果枚举；Dart adapter 实现
+`LocalNotificationScheduler`，并替换 headless composition root 中仅供 Task 0 使用的失败 stub。
+不得传递运行时 SQL、任意 Receiver 类名、任意 action 或任意 route。
+
+- [x] **Step 5：运行 GREEN**
 
 ```bash
 /Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter test --no-pub \
@@ -242,13 +259,34 @@ cd android
 ./gradlew :dailygram_reminder_android:testDebugUnitTest
 ```
 
-- [ ] **Step 5：完成 Task 2 独立门禁并停在提交确认门**
+- [x] **Step 6：完成 Task 2 独立门禁并停在提交确认门**
 
 运行 Task 2 定向 Flutter/Kotlin 测试、`flutter analyze --no-pub`、Debug/Release 构建、正式
 APK/AAR 测试代码隔离检查和 `git diff --check`。使用 `superpowers:requesting-code-review`
 分别执行规格与代码质量复审；有 P0/P1 时不得进入 Task 3。刷新本计划、总计划、
 `DELIVERY_STATUS.md` 和必要的追踪矩阵后，展示拟提交文件与新鲜证据，等待用户明确确认
 commit/push。
+
+**完成边界：** Dart 已以严格 MethodChannel 适配器接入生产 headless composition root，并从
+本地设置读取 `reminder_precision_mode`；Android 已实现显式 Alarm identity、普通/精确调度、
+`SecurityException` 降级、幂等更新/取消、固定渠道和四层能力查询。全局 128 容量由共享
+Planner/Reconciler 在调用平台前确定性截断，Android 不维护无法可靠与 AlarmManager 对账的本地
+计数器。PendingIntent data URI 包含完整 stable ID 与 revision；通知 tag 只使用完整 stable ID。
+Task 2 仅固定未来 Receiver 的显式身份，不注册 Receiver、不展示通知；完整系统交付属于 Task 3，
+系统恢复和通知导航属于 Task 4～5，完整 Android 矩阵属于 Task 6。
+
+**TDD 与复审证据：** Dart adapter、Kotlin Alarm identity 与 API 36 instrumentation 均先取得
+缺失实现的 RED；生产 headless 对 exact 设置的集成测试亦先以 ordinary 假绿失败，再完成接线。
+API 36 原生矩阵覆盖固定渠道、用户降级后的渠道不被抬高、四层真实能力、PendingIntent flags、
+显式身份、重复调度、存在性与取消。最终格式检查 170 个文件 0 变化，静态分析 0 问题，全仓
+Flutter 测试 837/837；Gradle/JVM/API 36/Release AAR fresh 门禁 91/91 任务实际执行，API 36
+18/18。Debug/Release APK 与 Release AAR 构建成功，正式产物未混入测试类、测试服务或 fixture；
+Release APK 不含 `INTERNET`、`USE_EXACT_ALARM` 或 Task 3 Receiver。最终 Debug APK 为
+189235492 bytes，SHA-256 `e3b31e56fe170617e77a58341d36b2745f1e36145e4aa3d0373b5aa698b49607`；
+Release APK 为 64601693 bytes，SHA-256
+`2d1cb4fe534ca8e96ec51be470233393a5e9d1f80e4eca0d7f3b2c04faeaa703`。最新 Debug APK 已覆盖安装
+至 API 36 AVD，强停后冷启动 `Status: ok`，`MainActivity` 为 top resumed。独立规格复审和代码
+质量复审均为 GO，无 P0/P1/P2。
 
 ### Task 3：实现 AlarmReceiver、批量延迟合并与通知展示
 

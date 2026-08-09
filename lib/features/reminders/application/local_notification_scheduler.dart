@@ -2,14 +2,19 @@ enum NotificationScheduleMode { ordinary, exact }
 
 final class NotificationSchedulerCapabilities {
   const NotificationSchedulerCapabilities({
-    required this.notificationsAllowed,
+    required this.runtimePermissionGranted,
+    required this.appNotificationsEnabled,
     required this.channelEnabled,
     required this.exactSchedulingAvailable,
   });
 
-  final bool notificationsAllowed;
+  final bool runtimePermissionGranted;
+  final bool appNotificationsEnabled;
   final bool channelEnabled;
   final bool exactSchedulingAvailable;
+
+  bool get notificationsAllowed =>
+      runtimePermissionGranted && appNotificationsEnabled;
 
   bool get canDisplay => notificationsAllowed && channelEnabled;
 }

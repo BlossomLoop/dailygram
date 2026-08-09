@@ -1,10 +1,14 @@
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/database/database_connection.dart';
+import 'package:dailygram/core/settings/app_preferences.dart';
+import 'package:dailygram/core/settings/drift_app_settings_repository.dart';
+import 'package:dailygram/core/time/business_date_calculator.dart';
 import 'package:dailygram/features/reminders/application/local_notification_scheduler.dart';
 import 'package:dailygram/features/reminders/application/reminder_generation.dart';
 import 'package:dailygram/features/reminders/application/reminder_reconciler.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_planning_repository.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_planning_snapshot_repository.dart';
+import 'package:dailygram/features/reminders/data/method_channel_notification_scheduler.dart';
 import 'package:dailygram/features/reminders/domain/reminder_planner.dart';
 import 'package:dailygram_reminder_android/dailygram_reminder_android.dart';
 import 'package:timezone/timezone.dart' as timezone;
@@ -29,11 +33,13 @@ final class ReminderHeadlessCompositionRoot {
   factory ReminderHeadlessCompositionRoot({
     required AppDatabase Function() databaseFactory,
     required ReminderHeadlessPlatform platform,
+    required LocalNotificationScheduler scheduler,
     DateTime Function()? nowUtc,
     bool closeDatabase = true,
   }) => ReminderHeadlessCompositionRoot._(
     databaseFactory,
     platform,
+    scheduler,
     nowUtc ?? _systemNowUtc,
     closeDatabase,
   );
@@ -41,6 +47,7 @@ final class ReminderHeadlessCompositionRoot {
   const ReminderHeadlessCompositionRoot._(
     this._databaseFactory,
     this._platform,
+    this._scheduler,
     this._nowUtc,
     this.closeDatabase,
   );
@@ -49,10 +56,12 @@ final class ReminderHeadlessCompositionRoot {
       ReminderHeadlessCompositionRoot(
         databaseFactory: AppDatabase.production,
         platform: const _DailygramReminderHeadlessPlatform(),
+        scheduler: const MethodChannelNotificationScheduler(),
       );
 
   final AppDatabase Function() _databaseFactory;
   final ReminderHeadlessPlatform _platform;
+  final LocalNotificationScheduler _scheduler;
   final DateTime Function() _nowUtc;
   final bool closeDatabase;
 
@@ -102,6 +111,13 @@ final class ReminderHeadlessCompositionRoot {
       }
 
       final probe = await _platform.probe();
+      initializeTimezoneData();
+      final timezoneId = probe.timezoneId.trim();
+      timezone.getLocation(timezoneId == 'UTC' ? 'Etc/UTC' : timezoneId);
+      final reportedCapacity = await _platform.capacity();
+      if (reportedCapacity < 0) {
+        return ReminderHeadlessRunResult.failure;
+      }
       final now = _nowUtc();
       if (!now.isUtc) {
         return ReminderHeadlessRunResult.failure;
@@ -110,24 +126,25 @@ final class ReminderHeadlessCompositionRoot {
           .load(
             capturedAtUtc: now,
             timezoneId: probe.timezoneId,
-            platformCapacity: 0,
+            platformCapacity: reportedCapacity,
           );
       final planning = const ReminderPlanner().plan(snapshot);
-      final reportedCapacity = await _platform.capacity();
-      if (reportedCapacity < 0) {
-        return ReminderHeadlessRunResult.failure;
-      }
+      final preferences = await DriftAppSettingsRepository(database).load();
+      final preferredMode = switch (preferences.reminderPrecisionMode) {
+        ReminderPrecisionMode.ordinary => NotificationScheduleMode.ordinary,
+        ReminderPrecisionMode.exactPreferred => NotificationScheduleMode.exact,
+      };
       await _platform.runCanary(generation: processedGeneration);
       final result =
           await ReminderReconciler(
             repository: repository,
-            scheduler: const _TaskZeroScheduler(),
+            scheduler: _scheduler,
             nowUtc: () => now,
           ).reconcile(
             generation: processedGeneration,
             expectedCompletedGeneration: expectedCompletedGeneration,
             planning: planning,
-            preferredMode: NotificationScheduleMode.ordinary,
+            preferredMode: preferredMode,
           );
       return result.retryableFailures == 0
           ? ReminderHeadlessRunResult.success
@@ -168,31 +185,4 @@ final class _DailygramReminderHeadlessPlatform
   @override
   Future<void> runCanary({required int generation}) =>
       _plugin.runCanary(generation: generation);
-}
-
-final class _TaskZeroScheduler implements LocalNotificationScheduler {
-  const _TaskZeroScheduler();
-
-  @override
-  Future<int> capacity() async => 0;
-
-  @override
-  Future<NotificationSchedulerCapabilities> capabilities() async =>
-      const NotificationSchedulerCapabilities(
-        notificationsAllowed: true,
-        channelEnabled: true,
-        exactSchedulingAvailable: false,
-      );
-
-  @override
-  Future<NotificationScheduleResult> schedule(
-    NotificationScheduleRequest request,
-  ) async =>
-      NotificationScheduleResult(code: ScheduleResultCode.platformFailure);
-
-  @override
-  Future<NotificationCancelResult> cancel(
-    NotificationCancelRequest request,
-  ) async =>
-      const NotificationCancelResult(code: CancelResultCode.platformFailure);
 }

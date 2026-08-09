@@ -110,7 +110,22 @@ def databaseContractJvmTest = tasks.register(
     }
 }
 
+def alarmIdentityJvmTest = tasks.register(
+    'alarmIdentityJvmTest',
+    JavaExec,
+) {
+    dependsOn 'compileDebugUnitTestKotlin'
+    mainClass = 'com.dailygram.reminder.scheduler.AlarmIdentityTest'
+    doFirst {
+        classpath = tasks.named('testDebugUnitTest').get().classpath
+    }
+}
+
 tasks.matching { it.name == 'testDebugUnitTest' }.configureEach {
     failOnNoDiscoveredTests = false
-    finalizedBy strictGenerationArgumentsTest, databaseContractJvmTest
+    finalizedBy(
+        strictGenerationArgumentsTest,
+        databaseContractJvmTest,
+        alarmIdentityJvmTest,
+    )
 }

@@ -6,6 +6,13 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.SystemClock
+import com.dailygram.reminder.notification.AndroidReminderCapabilitySource
+import com.dailygram.reminder.scheduler.AlarmCancelCode
+import com.dailygram.reminder.scheduler.AlarmScheduleCode
+import com.dailygram.reminder.scheduler.AlarmScheduleMode
+import com.dailygram.reminder.scheduler.AndroidAlarmGateway
+import com.dailygram.reminder.scheduler.DailygramAlarmScheduler
+import com.dailygram.reminder.scheduler.ReminderScheduleArguments
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -37,6 +44,9 @@ class DailygramReminderPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         when (call.method) {
             "probe" -> result.success(mapOf("timezoneId" to TimeZone.getDefault().id))
             "capacity" -> result.success(CAPACITY)
+            "capabilities" -> readCapabilities(context, result)
+            "schedule" -> schedule(context, call, result)
+            "cancel" -> cancel(context, call, result)
             "scheduleCanary" -> withGeneration(call, result) { generation ->
                 val alarmManager = context.getSystemService(AlarmManager::class.java)
                 alarmManager.setAndAllowWhileIdle(
@@ -54,6 +64,86 @@ class DailygramReminderPlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
             else -> result.notImplemented()
         }
     }
+
+    private fun readCapabilities(context: Context, result: MethodChannel.Result) {
+        try {
+            val capabilities = scheduler(context).capabilities()
+            result.success(
+                mapOf(
+                    "runtimePermissionGranted" to capabilities.runtimePermissionGranted,
+                    "appNotificationsEnabled" to capabilities.appNotificationsEnabled,
+                    "channelEnabled" to capabilities.channelEnabled,
+                    "exactSchedulingAvailable" to capabilities.exactSchedulingAvailable,
+                ),
+            )
+        } catch (error: RuntimeException) {
+            result.error("capabilities_failed", error.message, null)
+        }
+    }
+
+    private fun schedule(
+        context: Context,
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        val request = ReminderScheduleArguments.parseSchedule(call.arguments)
+        if (request == null) {
+            result.error(
+                "invalid_schedule_arguments",
+                "Schedule arguments do not match the closed reminder contract.",
+                null,
+            )
+            return
+        }
+        val outcome = scheduler(context).schedule(request)
+        val code = when (outcome.code) {
+            AlarmScheduleCode.SCHEDULED -> "scheduled"
+            AlarmScheduleCode.ALREADY_EXISTS -> "alreadyExists"
+            AlarmScheduleCode.PERMISSION_BLOCKED -> "permissionBlocked"
+            AlarmScheduleCode.CHANNEL_BLOCKED -> "channelBlocked"
+            AlarmScheduleCode.PAYLOAD_REJECTED -> "payloadRejected"
+            AlarmScheduleCode.PLATFORM_FAILURE -> "platformFailure"
+        }
+        val actualMode = when (outcome.actualMode) {
+            AlarmScheduleMode.ORDINARY -> "ordinary"
+            AlarmScheduleMode.EXACT -> "exact"
+            null -> null
+        }
+        result.success(
+            if (actualMode == null) {
+                mapOf("code" to code)
+            } else {
+                mapOf("code" to code, "actualMode" to actualMode)
+            },
+        )
+    }
+
+    private fun cancel(
+        context: Context,
+        call: MethodCall,
+        result: MethodChannel.Result,
+    ) {
+        val identity = ReminderScheduleArguments.parseCancel(call.arguments)
+        if (identity == null) {
+            result.error(
+                "invalid_cancel_arguments",
+                "Cancel arguments do not match the closed reminder contract.",
+                null,
+            )
+            return
+        }
+        val code = when (scheduler(context).cancel(identity.stableId, identity.revision)) {
+            AlarmCancelCode.CANCELLED -> "cancelled"
+            AlarmCancelCode.NOT_FOUND -> "notFound"
+            AlarmCancelCode.PLATFORM_FAILURE -> "platformFailure"
+        }
+        result.success(mapOf("code" to code))
+    }
+
+    private fun scheduler(context: Context) = DailygramAlarmScheduler(
+        gateway = AndroidAlarmGateway(context),
+        capabilitySource = { AndroidReminderCapabilitySource(context).read() },
+    )
 
     private fun withGeneration(
         call: MethodCall,

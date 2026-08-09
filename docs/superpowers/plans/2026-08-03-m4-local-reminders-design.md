@@ -1,6 +1,6 @@
 # M4 本地提醒设计
 
-> 状态：G1/G2/G3 已完成；M4A 已完成，下一执行门为 M4B Task 0  
+> 状态：G1/G2/G3 已完成；M4A 与 M4B Task 0～2 代码完成，当前为 Task 2 C1 提交确认门
 > 日期：2026-08-03  
 > 里程碑：M4 本地提醒  
 > 覆盖：FR-REMINDER-001～008、P-015、P-019 的提醒诊断部分，以及
@@ -492,7 +492,7 @@ M4 仅验证 iOS 调度接口和纯 Dart 可复用规则，不宣称 iOS 通知�
 | Android 后台限制导致补齐延迟 | 7 天候选窗口、128 个全局预算、多个恢复触发点和可见诊断 |
 | 大量习惯耗尽系统调度容量 | 每习惯最近一次公平保底、确定性排序和容量诊断 |
 | Kotlin 与 Dart 契约漂移 | 共享 fixture，只在 Kotlin 保留平台执行逻辑 |
-| 通知 ID 冲突或无法精确取消 | PendingIntent data URI 和通知 tag 使用完整稳定 ID + revision |
+| 通知 ID 冲突或无法精确取消 | PendingIntent data URI 使用完整稳定 ID + revision；通知 tag 仅使用完整稳定 ID |
 | 业务写入后协调前旧提醒触发 | 同事务 invalidation trigger 先转 `cancel_pending` |
 | 多 isolate/重复系统事件并发协调 | 唯一 WorkManager + generation 合并，不直接并行运行 Reconciler |
 | 时间/时区/换日变化导致旧提醒 | 系统事件触发全量协调，只保留未来项 |
@@ -801,8 +801,8 @@ Flutter test、Debug APK、Release merged manifest 和 APK 哈希。
 - M4A → M4B Task 0 → M4B 其余任务 → M4C 为硬依赖链，禁止并行修改共享 schema/契约；
 - M4B Task 0 未通过时，M4B 其余代码和 M4C 页面均不得开始；
 - 同一工作包内按 TDD 顺序串行实现；独立只读评审可并行，但修改必须由主执行线整合；
-- 当前远端基线已收口到 `origin/main@7f623c2`；本次计划调整前工作区干净，当前只允许保留
-  计划文档差异；后续每个交付检查点从该检查点的干净远端基线创建 `codex/` 前缀任务分支，
+- 当前远端基线已收口到 `origin/main@778d4d2`；Task 2 当前在
+  `codex/m4b-task2-alarm-scheduler` 分支等待 C1 提交确认；后续每个交付检查点从该检查点的干净远端基线创建 `codex/` 前缀任务分支，
   不直接在 `main` 上编码，也不跨检查点复用脏工作区；
 - 每个工作包独立运行目标测试和相关回归，M4C 最终运行全仓及设备门禁；
 - 未获明确确认，不执行 commit、push、全局安装、删除或其他高风险操作。
@@ -835,7 +835,7 @@ AlarmManager/Notification/WorkManager、页面可达性、测试、性能、安�
 14 天清理均有明确上限；不允许 N+1 或无限系统闹钟。
 
 **VERDICT:** CODEX + ENG CLEARED — G2 与 G3 已通过，M4A～M4C 三份详细计划已冻结；
-M4A Task 1～6 已通过规格、代码质量和主流程全量门禁，下一执行门为 M4B Task 0。
-Android 系统通知、页面和设备验收仍未开始，且当前 M4A 工作树尚未 Git commit。
+M4A Task 1～6 与 M4B Task 0～2 已通过各自规格、代码质量和主流程门禁，当前为 Task 2 C1
+commit/push 确认门。Receiver、Android 正式通知、页面和完整设备验收仍未开始。
 
 NO UNRESOLVED DECISIONS

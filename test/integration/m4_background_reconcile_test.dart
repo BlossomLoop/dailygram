@@ -2,12 +2,61 @@ import 'dart:io';
 
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/database/database_connection.dart';
+import 'package:dailygram/core/settings/app_preferences.dart';
+import 'package:dailygram/core/settings/drift_app_settings_repository.dart';
+import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/features/reminders/application/local_notification_scheduler.dart';
 import 'package:dailygram/features/reminders/application/reminder_headless_composition_root.dart';
+import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
+import 'package:dailygram/features/reminders/data/drift_reminder_planning_repository.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  for (final testCase in const [
+    (true, NotificationScheduleMode.exact, 'uses exact when available'),
+    (false, NotificationScheduleMode.ordinary, 'degrades when unavailable'),
+  ]) {
+    test('headless exact-preferred ${testCase.$3}', () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      final scheduler = _FakeNotificationScheduler(
+        exactSchedulingAvailable: testCase.$1,
+      );
+      final platform = _FakeHeadlessPlatform(scheduler: scheduler);
+      final nowUtc = DateTime.utc(2035, 8, 5, 1);
+      addTearDown(database.close);
+      await database.customSelect('SELECT 1').getSingle();
+      await _seedReminderHabit(database, nowUtc);
+      await DriftAppSettingsRepository(
+        database,
+      ).setReminderPrecisionMode(ReminderPrecisionMode.exactPreferred);
+      final generation = (await DriftReminderPlanningRepository(
+        database,
+      ).readRuntimeState()).requestedGeneration;
+      final root = ReminderHeadlessCompositionRoot(
+        databaseFactory: () => database,
+        closeDatabase: false,
+        platform: platform,
+        scheduler: scheduler,
+        nowUtc: () => nowUtc,
+      );
+
+      expect(
+        await root.run(generation: generation),
+        ReminderHeadlessRunResult.success,
+      );
+      expect(scheduler.scheduleCalls, isNotEmpty);
+      expect(
+        scheduler.scheduleCalls.every(
+          (request) => request.preferredMode == testCase.$2,
+        ),
+        isTrue,
+      );
+    });
+  }
+
   test('headless root reconciles a real schema v3 file exactly once', () async {
     final directory = await Directory.systemTemp.createTemp(
       'dailygram-headless-',
@@ -37,6 +86,7 @@ void main() {
     final root = ReminderHeadlessCompositionRoot(
       databaseFactory: openDatabase,
       platform: platform,
+      scheduler: platform.scheduler,
       nowUtc: () => nowUtc,
     );
 
@@ -84,6 +134,7 @@ void main() {
         databaseFactory: () => database,
         closeDatabase: false,
         platform: platform,
+        scheduler: platform.scheduler,
         nowUtc: () => DateTime.utc(2035, 8, 5, 1),
       );
 
@@ -144,6 +195,7 @@ void main() {
       final root = ReminderHeadlessCompositionRoot(
         databaseFactory: openDatabase,
         platform: platform,
+        scheduler: platform.scheduler,
         nowUtc: () => nowUtc,
       );
 
@@ -220,6 +272,7 @@ void main() {
         final root = ReminderHeadlessCompositionRoot(
           databaseFactory: openDatabase,
           platform: platform,
+          scheduler: platform.scheduler,
           nowUtc: () => DateTime.utc(2035, 8, 5, 1),
         );
 
@@ -291,6 +344,7 @@ void main() {
       final root = ReminderHeadlessCompositionRoot(
         databaseFactory: openDatabase,
         platform: platform,
+        scheduler: platform.scheduler,
         nowUtc: () => DateTime.utc(2035, 8, 5, 1),
       );
 
@@ -366,6 +420,7 @@ void main() {
         databaseFactory: () => database,
         closeDatabase: false,
         platform: platform,
+        scheduler: platform.scheduler,
         nowUtc: () => DateTime.utc(2035, 8, 5, 1),
       );
 
@@ -393,6 +448,7 @@ void main() {
       databaseFactory: () => database,
       closeDatabase: false,
       platform: platform,
+      scheduler: platform.scheduler,
       nowUtc: () => DateTime.utc(2035, 8, 5, 1),
     );
 
@@ -433,6 +489,7 @@ void main() {
         databaseFactory: () => database,
         closeDatabase: false,
         platform: platform,
+        scheduler: platform.scheduler,
         nowUtc: () => DateTime.utc(2035, 8, 5, 1),
       );
 
@@ -461,6 +518,7 @@ void main() {
       databaseFactory: () => database,
       closeDatabase: false,
       platform: platform,
+      scheduler: platform.scheduler,
       nowUtc: () => DateTime.utc(2035, 8, 5, 1),
     );
 
@@ -492,6 +550,7 @@ void main() {
       databaseFactory: () => database,
       closeDatabase: false,
       platform: platform,
+      scheduler: platform.scheduler,
       nowUtc: () => DateTime.utc(2035, 8, 5, 1),
     );
 
@@ -522,6 +581,7 @@ void main() {
         databaseFactory: () => database,
         closeDatabase: false,
         platform: platform,
+        scheduler: platform.scheduler,
         nowUtc: () => DateTime.utc(2035, 8, 5, 1),
       );
 
@@ -539,13 +599,15 @@ final class _FakeHeadlessPlatform implements ReminderHeadlessPlatform {
     this.canaryFailuresRemaining = 0,
     this.probeFailureCalls = const {},
     this.canaryFailureCalls = const {},
-  });
+    LocalNotificationScheduler? scheduler,
+  }) : scheduler = scheduler ?? _FakeNotificationScheduler();
 
   final String timezoneId;
   int probeFailuresRemaining;
   int canaryFailuresRemaining;
   final Set<int> probeFailureCalls;
   final Set<int> canaryFailureCalls;
+  final LocalNotificationScheduler scheduler;
   int probeCalls = 0;
   int capacityCalls = 0;
   final List<int> canaryCalls = [];
@@ -580,4 +642,88 @@ final class _FakeHeadlessPlatform implements ReminderHeadlessPlatform {
       throw StateError('Injected canary failure.');
     }
   }
+}
+
+final class _FakeNotificationScheduler implements LocalNotificationScheduler {
+  _FakeNotificationScheduler({this.exactSchedulingAvailable = true});
+
+  final bool exactSchedulingAvailable;
+  final List<NotificationScheduleRequest> scheduleCalls = [];
+
+  @override
+  Future<int> capacity() async => 128;
+
+  @override
+  Future<NotificationSchedulerCapabilities> capabilities() async =>
+      NotificationSchedulerCapabilities(
+        runtimePermissionGranted: true,
+        appNotificationsEnabled: true,
+        channelEnabled: true,
+        exactSchedulingAvailable: exactSchedulingAvailable,
+      );
+
+  @override
+  Future<NotificationScheduleResult> schedule(
+    NotificationScheduleRequest request,
+  ) async {
+    scheduleCalls.add(request);
+    return NotificationScheduleResult(
+      code: ScheduleResultCode.scheduled,
+      actualMode: request.preferredMode,
+    );
+  }
+
+  @override
+  Future<NotificationCancelResult> cancel(
+    NotificationCancelRequest request,
+  ) async =>
+      const NotificationCancelResult(code: CancelResultCode.platformFailure);
+}
+
+Future<void> _seedReminderHabit(AppDatabase database, DateTime nowUtc) async {
+  const habitId = 'headless-exact-habit';
+  final timestamp = nowUtc.millisecondsSinceEpoch;
+  await database
+      .into(database.habits)
+      .insert(
+        HabitsCompanion.insert(
+          id: habitId,
+          name: 'Headless exact habit',
+          recordType: 'boolean',
+          unit: 'done',
+          targetValueMilli: 1000,
+          widgetStepMilli: 1000,
+          colorToken: 'blue',
+          sortOrder: 0,
+          status: 'active',
+          startsOn: '2035-08-05',
+          createdAtUtc: timestamp,
+          updatedAtUtc: timestamp,
+        ),
+      );
+  await database
+      .into(database.habitScheduleVersions)
+      .insert(
+        HabitScheduleVersionsCompanion.insert(
+          id: '$habitId-schedule',
+          habitId: habitId,
+          kind: 'weekdays',
+          weekdaysMask: 0x7f,
+          weeklyTargetDays: 7,
+          dailyTargetValueMilli: 1000,
+          effectiveFrom: BusinessDate(2035, 8, 5).toString(),
+          createdAtUtc: timestamp,
+        ),
+      );
+  final config = ReminderConfig.create(
+    habitId: habitId,
+    enabled: true,
+    minuteOfDays: const [120],
+    followUpCount: 0,
+    followUpIntervalMinutes: 30,
+  );
+  await DriftReminderConfigRepository(
+    database,
+    nowUtc: () => nowUtc,
+  ).save((config as ReminderConfigSuccess).value);
 }

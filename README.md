@@ -9,8 +9,8 @@ DailyGram 是一个完全离线的日常打卡与纪念日应用方案，第一�
 - 支持 Android 与 iOS 之间的手动加密备份迁移。
 
 当前仓库已完成 Android 工程骨架、M2A～M2C 数据/规则基础，以及 M3A～M3C 的生产组合根、
-本地设置、首次引导、习惯管理、今天打卡和历史记录闭环，以及 M4A 提醒规则和 M4B Task 0～1
-后台运行、原生契约与数据库网关前置。Android 安装包已可创建四种习惯，
+本地设置、首次引导、习惯管理、今天打卡和历史记录闭环，以及 M4A 提醒规则和 M4B Task 0～2
+后台运行、原生契约、数据库网关、AlarmManager 与固定渠道前置。Android 安装包已可创建四种习惯，
 支持固定星期与每周目标，并可编辑、排序、暂停、恢复、归档、永久删除、打卡、撤销和历史改值。
 M1 因 iOS smoke build 未验证仍为部分完成；正式系统提醒和提醒页面尚不可达，桌面小组件、
 纪念日、日历、统计、备份和应用锁仍由 M4～M9 交付。当前仍是工程预览，不是可用 Beta。
@@ -41,7 +41,7 @@ M1 因 iOS smoke build 未验证仍为部分完成；正式系统提醒和提醒
 | M2B | 完成 | Repository、事务服务、精确一次记录语义和真实数据库回滚测试 |
 | M2C | 完成 | 派生规则、历史投影、共享数据库契约、迁移 fixture 和 10 年性能回归 |
 | M3 | 完成 | M3A～M3C 功能、完整门禁和 Android API 36 模拟器用户闭环均已完成 |
-| M4 | 进行中 | M4A 与 M4B Task 0～1 已完成；headless/plugin/Kotlin 数据库网关/API 36 前置通过，正式 Alarm/Receiver 和页面仍未实现 |
+| M4 | 进行中 | M4A 与 M4B Task 0～2 代码完成；headless/plugin/Kotlin 数据库网关/AlarmManager/固定渠道的 API 36 前置通过，Receiver、通知展示和页面仍未实现 |
 | M5～M9 | 未开始 | 小组件、纪念日、统计、备份、应用锁和 Beta 硬化均未形成用户闭环 |
 
 最近一次 M3 完整门禁记录：契约 10/10、迁移 11/11、集成测试 1/1、全仓测试 592/592、
@@ -51,7 +51,8 @@ M1 因 iOS smoke build 未验证仍为部分完成；正式系统提醒和提醒
 编辑与状态管理，以及覆盖安装和强停冷启动后的本地数据保持。完整证据、61 条 FR、19 个页面和状态刷新规则见
 [`docs/DELIVERY_STATUS.md`](docs/DELIVERY_STATUS.md)。
 
-最近一次 M4B Task 1 门禁记录：全仓测试 831/831、静态分析 0、Gradle/JVM/AndroidTest 89/89、
-API 36 原生数据库测试 13/13，Debug/Release APK 与 Release AAR 构建及隔离检查通过；严格契约、
-schema gate、最小投影 CAS 和非破坏性 corruption handler 已闭环。该证据不代表正式通知调度、
+最近一次 M4B Task 2 门禁记录：严格 MethodChannel adapter、生产 headless 调度接线、普通/精确
+AlarmManager、固定渠道和四层能力查询已实现；全仓测试 837/837、静态分析 0、Gradle fresh
+91/91、API 36 原生测试 18/18，Debug/Release APK 与 Release AAR 构建及隔离检查通过，独立规格
+与代码质量复审均为 GO。Task 2 当前等待 C1 commit/push 确认；该证据不代表 Receiver 通知展示、
 提醒页面或 Xiaomi 真机完成。

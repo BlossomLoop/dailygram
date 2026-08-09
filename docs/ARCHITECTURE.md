@@ -77,6 +77,8 @@ ios/
 - 状态管理：Riverpod，只负责依赖注入、异步状态和页面状态；
 - 领域模型保持普通 Dart 类型，不继承 Riverpod 类型；
 - 导航：声明式路由，深链只覆盖今天、习惯详情和纪念日详情；
+- 平台通知不得传入任意路由字符串，只传版本化目标类型和实体 ID；冷启动时由 Dart
+  暂存一次性启动目标，启动门完成本地状态检查后再构造并消费内部路由；
 - 表单未保存离开时需要确认；
 - 失败通过封闭的领域错误类型传递，不向 UI 暴露 SQLite/平台异常。
 
@@ -129,17 +131,113 @@ Android 官方把可勾选集合项归为集合/控制型小组件。DailyGram �
 
 ### 7.1 计划与执行分离
 
-- Dart `ReminderPlanner`：根据习惯、纪念日、业务日和权限生成未来提醒计划；
-- `scheduled_notifications`：可重建的本地投影；
-- Android Scheduler：把计划映射到 AlarmManager/本地通知，并在重启后恢复；
-- iOS Scheduler：把计划映射到 `UNUserNotificationCenter`；
-- Reconciler：比较期望计划与系统已安排项，幂等增删。
+实现状态边界：M4A 已落地以下 Dart/SQLite 部分并通过真实文件与性能门禁：提醒配置、
+`ReminderEligibilityEvaluator`、`ReminderPlanner`、`ReminderReconciler`、generation CAS、
+取消债务、invalidation trigger 和 fake Scheduler。下文 Android Scheduler、Receiver、
+WorkManager、权限/通知通道与系统恢复仍是 M4B 目标；页面和设备验收仍是 M4C 目标。
+
+- 用户配置由提醒配置表保存，是业务源数据；`scheduled_notifications` 只是可清空重建的
+  本地调度投影；
+- Dart `ReminderPlanner`：根据习惯、排期版本、暂停、记录、业务日和设备时间生成有界
+  的未来 7 个自然日候选计划；M6 再接入纪念日，不在 M4 提前实现；
+- Dart `ReminderReconciler`：比较期望计划与调度投影，按稳定 ID 幂等新增、取消和重试；
+- Dart `LocalNotificationScheduler`：封装调度、取消、权限、平台能力和诊断的跨平台接口；
+- Android Scheduler：通过 Kotlin 把具体计划映射到 AlarmManager 和 NotificationManager，
+  并响应重启、时间/时区和权限能力变化；
+- Android Receiver：只对提醒运行时投影执行受限读写；通过 `scheduled → fired` 条件更新
+  取得单次展示权，或在通知权限不可用时执行 `scheduled → suppressed`；不得修改习惯、
+  提醒配置或打卡记录等业务源数据；
+- iOS Scheduler：后续通过 Swift 把同一计划映射到 `UNUserNotificationCenter`。
+
+习惯达标时取消当前业务日所有未触发的普通提醒和追提醒；撤销达标时只恢复未来计划。
+追提醒只挂在当天最后一个普通提醒后，Planner 不允许追提醒跨业务日。相同业务输入产生
+相同稳定计划 ID，平台调用失败后由下一次协调继续收敛。
+
+业务写入不能等待系统 API，但必须先在同一 SQLite 事务中通过轻量 invalidation trigger 把
+受影响的 `scheduled` 投影转为 `cancel_pending` 并推进协调 generation。触发器不复制每周
+目标等业务规则，只负责立即封锁旧广播。Android 所有协调入口统一进入唯一 WorkManager
+任务；前台和后台不得各自直接运行 Reconciler。one-off work 使用锁定版插件的
+`ExistingWorkPolicy.update`，在 Android 映射到 `APPEND_OR_REPLACE`，避免 KEEP 在任务退出
+竞态中吞掉新请求。Worker 循环处理 generation，直至已完成 generation 追上已请求 generation；
+多余后继任务检测到无新 generation 后立即退出。
+
+Android Scheduler MethodChannel 由仓库内 Android-only 本地 Flutter plugin 提供，作为 path
+dependency 进入 GeneratedPluginRegistrant；因此前台 engine 与 WorkManager headless engine
+注册同一桥接。不得把提醒通道只挂在 `MainActivity`，否则后台 Dart 无法调用平台执行器。
+
+取消采用数据库优先的状态机：先提交 `scheduled → cancel_pending` 封锁展示权，再调用平台
+取消，成功后进入 `cancelled`，失败则重试。注册项在平台成功后才从 `planned` 进入
+`scheduled`。同一稳定 ID 重排时递增 `schedule_revision`；Receiver 必须同时匹配稳定 ID、
+`scheduled` 状态和 revision，防止取消并发或已经入队的旧广播误展示。
+
+通知载荷采用最小展示快照，只允许习惯 ID、最长 60 字名称、提醒类型、业务日期、载荷版本、
+调度 revision 和稳定标识所需字段；不接受任意路由、动作或完整习惯对象。Kotlin 只校验并
+展示快照，不读取业务规则。习惯名称、归档状态、应用语言或后续通知隐私策略变化时，Dart
+递增 revision 并重排未来项；删除后的残留广播因投影不存在而拒绝。
+
+提醒时间采用设备当前 IANA 时区的本地墙上时间。对业务日 `B`、换日分钟 `R` 和提醒分钟
+`M`，`M >= R` 时使用日历日期 `B`，否则使用 `B + 1`，但业务归属仍为 `B`。DST 缺失时间
+顺延到第一个有效时刻，重复时间只取较早 offset 的实例；追提醒按真实经过时长计算并重新
+核对业务日，跨业务日即抑制。时间、时区或换日变化只重排未来项，不补发过去项。
+
+每项计划的过期时间取同习惯同业务日下一项严格更晚提醒、本项后 120 分钟和业务日结束
+三者最早值；DST 顺延后处于同一 instant 的多项互不作为彼此的过期上界。
+DST 解析后若触发 instant 与业务日结束重合或不存在正展示窗口，只跳过该候选，不延长到
+业务日之外，也不影响其他候选继续规划。
+系统延迟造成多项同时到达时，Receiver 在单事务中只展示最新且未过期的一项；更早项进入
+`superseded`，过期项进入 `stale`。终态保留 14 天后清理，尚未完成平台取消的
+`cancel_pending` 不得清理。
+
+每周目标按候选业务日所在的周一至周日独立计算，并解析该日生效的 schedule version；
+本周达标只抑制本周余下项，下周从该周真实记录重新计数。今天页到期优先级必须复用共享
+`ReminderEligibilityEvaluator`，不得根据通知是否实际送达或在 UI 层复制周期规则。
+
+平台 Scheduler 必须报告可注册容量。Android M4 使用 128 个全局系统闹钟预算：先为每个
+启用提醒的习惯公平保留最近一次未来提醒，再按触发时间和稳定 ID 填满剩余预算；超额候选
+保留为 `planned`。若启用习惯本身超过预算，也必须确定性选择并显示容量诊断。后续 iOS
+通过同一容量接口使用自己的预算，不复制候选选择规则。
 
 Apple 的本地通知由系统在应用未运行时交付；任务完成后应按标识取消尚未触发请求。参考 [Scheduling a notification locally](https://developer.apple.com/documentation/usernotifications/scheduling-a-notification-locally-from-your-app)。
 
 ### 7.2 Android 准点策略
 
 默认采用普通本地提醒。只有用户明确选择“尽量准点”时才请求系统允许的精确闹钟能力；权限不可用时降级并显示状态。Android 官方说明精确闹钟受特殊权限和省电策略约束，权限变化后需重新安排。参考 [Android Schedule alarms](https://developer.android.com/develop/background-work/services/alarms)。
+
+Android minSdk 28 下，普通模式使用 `setAndAllowWhileIdle(RTC_WAKEUP, ...)`，精确模式在能力
+允许时使用 `setExactAndAllowWhileIdle(RTC_WAKEUP, ...)`。检查后若因权限竞态抛出
+`SecurityException`，单项降级为普通模式并记录实际 `scheduled_mode`，不终止整批协调。
+
+Android 使用可由用户授予和撤销的 `SCHEDULE_EXACT_ALARM`，不使用受发布政策限制更严的
+`USE_EXACT_ALARM`。每次安排精确闹钟前调用 `canScheduleExactAlarms()`：授权广播到达时
+立即协调；撤销权限会导致系统停止应用并取消未来精确闹钟，因此只能在用户下次启动或
+恢复应用时检测、降级并重建普通提醒，不承诺撤销瞬间自动恢复。
+
+通知权限只在用户首次主动开启提醒时请求。拒绝后继续保存用户配置，但不注册无法展示的
+正式通知；应用恢复前台并检测到权限重新可用后自动协调。通知点击只负责打开对应习惯
+详情，M4 不在广播接收器中直接写入打卡记录。
+
+若用户在系统已有闹钟后关闭通知权限，Receiver 触发时必须实时检查：匹配稳定 ID、
+`scheduled` 状态和 revision 后转为 `suppressed`，记录封闭原因 `permission_blocked`，不调用
+通知接口，并请求协调剩余未来项。权限恢复后只安排未来提醒，不补发过去项。`fired` 仅表示
+展示权已消费并把请求交给系统，不是送达或用户已读回执。
+
+Android 使用固定渠道 `habit_reminders_v1`，初始 `IMPORTANCE_DEFAULT`，类别
+`CATEGORY_REMINDER`。有效通知能力要求运行时权限、应用整体通知开关和渠道重要级别非
+`NONE` 同时成立；渠道关闭使用 `suppressed/channel_blocked`，并在设置页提供渠道级系统
+入口。测试提醒复用正式渠道但使用独立 ID。应用不得新建渠道绕过用户设置，只能更新渠道
+名称和说明。
+
+Android Receiver 打开数据库时必须通过 schema 与 minimum-reader gate，并沿用外键、WAL、
+3 秒 `busy_timeout` 和短事务。通知展示前执行同时带 `status = 'scheduled'` 与
+`schedule_revision` 前置条件的原子更新；只有影响 1 行才能展示。重复广播、待取消或已取消
+状态、旧 revision、数据库繁忙、版本不兼容或非法载荷均安全拒绝展示，等待后续
+Reconciler 收敛。
+
+闹钟 PendingIntent 以显式 Receiver、固定 action、完整稳定 ID 与 revision data URI 作为
+身份，extras 不参与匹配；使用 immutable flag。通知以完整稳定 ID 为 tag，因此 Android
+整数哈希不承担唯一身份。`BOOT_COMPLETED` 仅在凭据存储可用后恢复已确认的未来投影，
+`MY_PACKAGE_REPLACED`、时间/时区变化和 12 小时周期安全网统一请求唯一协调 Worker；原生
+Receiver 不执行 schema 迁移。
 
 不承诺绕过 Xiaomi 或其他厂商的后台限制。Beta 必须记录：
 
@@ -148,6 +246,7 @@ Apple 的本地通知由系统在应用未运行时交付；任务完成后应�
 - 省电策略提示是否完成；
 - 最近一次协调结果；
 - 最近一次系统恢复事件。
+- 当前已注册数量及等待容量数量。
 
 ### 7.3 iOS 有界调度
 
@@ -157,6 +256,10 @@ iOS 采用滚动窗口安排未来提醒，不一次展开无限重复：
 - 应用启动、恢复前台、数据变化和时区变化时补齐；
 - 提醒 ID 稳定，可精确取消；
 - 超出窗口的计划仍保留在数据库，可在后续协调时进入系统队列。
+
+M4 只交付共享 Dart 规则、Scheduler 抽象和 Android 实现，不宣称 iOS 通知已经交付。
+iOS 实现进入后续跨平台阶段时必须复用稳定 ID、达标取消和追提醒规则，不另写一套业务
+语义。
 
 ## 8. 备份与恢复
 

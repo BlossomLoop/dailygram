@@ -4,10 +4,19 @@
 [`DELIVERY_STATUS.md`](DELIVERY_STATUS.md)。本文件定义阶段范围与验收条件；
 `DELIVERY_STATUS.md` 是完成状态的唯一事实来源。
 
+需求到阶段设计、执行计划、自动化和设备门禁的归属统一记录在
+[`REQUIREMENTS_TRACEABILITY.md`](REQUIREMENTS_TRACEABILITY.md)。三份文档职责不得
+互换：本文件管路线，追踪矩阵管归属，交付状态管事实证据。
+
 ## 1. 执行约束
 
-- 按用户已确认的里程碑计划实施应用代码；
-- 每个里程碑开始前由用户确认；
+- 全局产品基线由 `PRD.md`、`PAGES.md`、`ARCHITECTURE.md` 和
+  `DATA_MODEL.md` 共同组成；阶段计划只能引用或修订基线，不能另起一套需求；
+- 每个里程碑固定经过 G0 基线覆盖、G1 设计批准、G2 工程评审、G3 执行计划冻结、
+  G4 TDD 与自动化、G5 设备与发布闭环；前一门禁未关闭不得进入后一门禁；
+- 每个阶段做一次设计和一次执行计划，不重新进行完整需求访谈；只有基线中未定义且
+  会改变用户行为的事项才逐项确认，并在同一文档变更中回写全局基线；
+- 大里程碑允许拆成 A/B/C 工作包，但每个工作包必须有独立产出、依赖和验证门槛；
 - 每个环节只使用确实匹配任务的 Skill，并提前说明用途；
 - 仅在用户明确要求并确认后创建 Git 分支或 commit；未经要求不 push；
 - 涉及 Flutter/Xcode/依赖安装时，先按高风险操作格式请求明确确认；
@@ -15,6 +24,28 @@
 - 只有概要计划的里程碑，在开始编码前必须先建立包含任务勾选、测试命令和
   验收证据的详细计划；
 - 每次交付必须同步详细计划勾选、`DELIVERY_STATUS.md`、README 和验证证据。
+
+阶段状态按以下顺序推进：
+
+```text
+概要基线 → 设计中 → 设计已批 → 工程评审中 → 计划已冻结
+        → 实施中 → 自动化通过 → 设备待验 → 完成
+```
+
+状态不得跨级。完整门禁、文档职责和工作包映射见
+[`REQUIREMENTS_TRACEABILITY.md`](REQUIREMENTS_TRACEABILITY.md)。
+
+### 1.1 路线依赖
+
+```text
+准入 → M1 → M2 → M3 → M4
+                    ├──→ M5 Android 小组件
+                    ├──→ M6 纪念日
+                    └──→ M7 日历与统计
+                         M5 + M6 + M7 → M8 → M9
+```
+
+当前按 M1～M9 顺序交付。依赖图用于防止后续阶段绕过前置契约，不表示已授权并行开发。
 
 ## 2. 准入阶段：工具链
 
@@ -117,7 +148,36 @@ P-018。FR-TODAY-001 的提醒优先级、FR-HABIT-002/003/005 的提醒部分�
 
 ## 6. M4：本地提醒
 
-**需求与页面覆盖：** FR-REMINDER-001～008；P-015，以及 P-019 的提醒诊断部分。
+**需求与页面覆盖：** FR-REMINDER-001～008、FR-TODAY-001 的提醒优先级、
+FR-HABIT-002/003/005 的提醒部分；P-003/004/005/014 的提醒部分、P-015，以及
+P-019 的提醒诊断部分。
+
+**阶段设计：**
+[`M4 本地提醒设计`](superpowers/plans/2026-08-03-m4-local-reminders-design.md)。
+产品行为和总体设计已逐段确认，G2 工程评审已通过且无未决决策；G3 已拆为三份详细执行
+计划并冻结。M4A Task 1～6 已完成 schema v3、迁移/数据库契约、提醒配置领域模型、设置扩展、
+Drift 仓储、新习惯默认值事务接线、eligibility、Planner、稳定 ID、Reconciler、generation
+CAS、取消债务投影、封闭诊断码、fake Scheduler、真实文件数据库闭环与 500 习惯/21,000
+候选性能门禁，并通过独立规格、代码质量及主流程全量门禁。M4B Task 0 原为后台 Dart 入口
+阻断性验证；该任务已于 2026-08-06 通过 headless engine、本地 plugin、真实 schema v3
+数据库、WorkManager 重试状态机和 API 36 进程外矩阵。M4B Task 1 已于 2026-08-07 完成
+Kotlin 严格契约、schema gate、最小投影网关、条件 CAS 与非破坏性 corruption 处理，当前执行门
+推进到 M4B Task 2 AlarmManager/固定渠道/能力适配器。M4 的正式系统通知、页面和完整设备验收
+仍未完成。
+
+**固定工作包（按顺序）：**
+
+1. **[M4A 提醒规则与 schema v3](superpowers/plans/2026-08-03-m4a-reminder-rules-schema-v3.md)**：
+   提醒配置、多个时间、追提醒、Planner、Reconciler、可重建投影、迁移和跨端 fixture；
+2. **[M4B Android 调度与恢复](superpowers/plans/2026-08-03-m4b-android-reminder-runtime.md)**：
+   普通/精确闹钟、权限、通知、系统事件、后台补齐、开机恢复和原生契约；
+3. **[M4C 页面、诊断与设备验收](superpowers/plans/2026-08-03-m4c-reminder-ui-device-acceptance.md)**：
+   习惯表单/详情、提醒与权限页、今天页提醒优先级、本地诊断、通知深链、模拟器和 Xiaomi
+   真机矩阵。
+
+M4A/M4B/M4C 的详细执行计划以已通过的 G2 结论为前置。后台 Dart 补齐、冷启动深链、
+原生 SQLite 状态写入、权限撤销、容量、revision、WorkManager generation 和延迟合并均已
+冻结，执行计划不得在编码时改写其语义。
 
 ### 交付
 
@@ -134,7 +194,7 @@ P-018。FR-TODAY-001 的提醒优先级、FR-HABIT-002/003/005 的提醒部分�
 - 应用被杀死后通知由系统交付；
 - 重启后计划恢复；
 - 权限拒绝和撤销均有明确状态；
-- iOS Simulator 完成调度接口验证，但不宣称真机可靠性。
+- iOS 仅验证 Scheduler 抽象和纯 Dart 规则可复用；本阶段不宣称 iOS 通知已实现。
 
 ## 7. M5：Android 小组件
 
@@ -262,19 +322,17 @@ P-001、P-014、P-016～P-017，以及 P-019 的数据库健康和脱敏导出�
 
 Skill 负责约束工作流和复审；具体 Flutter、SQLite、Kotlin 实现仍遵循仓库工程规范，不强行套用不相关能力。
 
-## 13. 当前状态与剩余阻断项
+## 13. 当前执行门
 
-| 阶段 | 当前状态 | 说明 |
-|---|---|---|
-| 准入工具链 | 部分完成 | Android 环境和 API 36 AVD 可用；Xcode、iOS Simulator、CocoaPods、Xiaomi 真机和 API 28 模拟器未完成 |
-| M1 | 部分完成 | Android 工程骨架与门禁完成；主计划要求的 iOS smoke build 仍未验证 |
-| M2A | 完成 | `c59d017`：领域模型、Drift schema v1、迁移和数据库约束 |
-| M2B | 完成 | `66096a9`：Repository、事务用例、真实数据库回滚与 Android 门禁 |
-| M2C | 完成 | `8669f0d`：派生规则、共享契约、迁移 fixture、338/338 全仓测试与 Android 门禁 |
-| M3 | 完成 | M3A～M3C 功能、592/592 全仓测试、集成测试、Android 构建与 API 36 模拟器闭环已完成 |
-| M4～M9 | 未开始 | 仅有概要范围，编码前需逐阶段建立详细执行计划 |
+总计划不维护阶段完成状态；实时状态和证据只查看
+[`DELIVERY_STATUS.md`](DELIVERY_STATUS.md)。
 
-当前安装包是工程预览，不是可用 Beta。M2 的习惯能力已通过 M3 接入生产页面；
-新增、修改、排序、暂停/恢复、归档/恢复、永久删除、今天打卡和历史记录编辑已形成用户可操作闭环。
-提醒、小组件、纪念日、统计、备份和应用锁仍未形成闭环。
-完整逐项状态和证据见 [`DELIVERY_STATUS.md`](DELIVERY_STATUS.md)。
+当前执行门是 M4B Task 2。G2 工程评审已通过且无未决项；M4A～M4C 三份详细计划已通过
+执行性和跨文档一致性复核并冻结。M4A Task 1～6 的代码、自动化、独立复审与主流程全量
+门禁已完成；M4B Task 0～1 的 headless、Kotlin contract/storage、API 36 证据、独立规格复审
+和质量复审也已完成。
+用户提醒入口、正式 Alarm/Receiver、权限/渠道和 Xiaomi 验证仍未开始，后续 Android 平台实现
+必须继续按 M4B Task 2～6 顺序推进。
+
+M5～M9 保持概要基线，只有轮到对应阶段时才进入 G1 设计；不得把概要范围描述为已完成
+方案或可执行任务。

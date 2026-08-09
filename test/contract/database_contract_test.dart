@@ -527,7 +527,11 @@ void main() {
     });
     expect(
       writeOperations.map((operation) => operation['transaction']).toSet(),
-      {databaseContractRecordWriteTransactionId, 'none'},
+      {
+        databaseContractRecordWriteTransactionId,
+        databaseContractReceiverDeliveryClaimTransactionId,
+        'none',
+      },
     );
   });
 
@@ -535,8 +539,12 @@ void main() {
     final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
     final transactions = _objects(gateway['transactions'], 'transactions');
 
-    expect(transactions, hasLength(1));
-    expect(transactions.single, {
+    expect(transactions, hasLength(2));
+    final recordWrite = transactions.singleWhere(
+      (transaction) =>
+          transaction['id'] == databaseContractRecordWriteTransactionId,
+    );
+    expect(recordWrite, {
       'id': databaseContractRecordWriteTransactionId,
       'mode': 'short',
       'atomic': true,
@@ -549,7 +557,7 @@ void main() {
       'sameSourceBindings': _expectedRecordWriteBindings,
     });
     final bindings = _objects(
-      transactions.single['sameSourceBindings'],
+      recordWrite['sameSourceBindings'],
       'record_write.sameSourceBindings',
     );
     expect({
@@ -596,6 +604,92 @@ void main() {
       'updated_at_utc',
       'write_source',
     ]);
+  });
+
+  test('receiver delivery claim is one closed short atomic transaction', () {
+    final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
+    final operations = {
+      for (final operation in _objects(
+        gateway['allowedOperations'],
+        'allowedOperations',
+      ))
+        operation['id']! as String: operation,
+    };
+    const orderedOperationIds = <String>[
+      'read_receiver_trigger_scheduled_notification',
+      'read_receiver_delivery_candidates',
+      'receiver_suppress_scheduled_notification',
+      'receiver_mark_scheduled_notification_fired',
+    ];
+    expect(operations.keys, containsAll(orderedOperationIds));
+
+    final transaction = _objects(
+      gateway['transactions'],
+      'transactions',
+    ).singleWhere((candidate) => candidate['id'] == 'receiver_delivery_claim');
+    expect(transaction, {
+      'id': 'receiver_delivery_claim',
+      'mode': 'short',
+      'atomic': true,
+      'orderedOperationIds': orderedOperationIds,
+      'triggerOperationId': orderedOperationIds[0],
+      'candidateOperationId': orderedOperationIds[1],
+      'terminalOperationIds': orderedOperationIds.sublist(2),
+      'sameGroupColumns': ['owner_type', 'owner_id', 'business_date'],
+      'selectionOrder': [
+        {'column': 'fire_at_utc', 'direction': 'descending'},
+        {'column': 'id', 'direction': 'ascending'},
+      ],
+      'staleWhen': {
+        'column': 'expires_at_utc',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'now_utc'},
+      },
+      'terminalReasonByDisposition': {
+        'stale': 'stale',
+        'superseded': 'superseded',
+      },
+      'expectedAffectedRowsPerTerminalWrite': 1,
+      'payloadValidation': 'all_candidates_before_terminal_writes',
+      'noOpTriggerConditions': [
+        'missing',
+        'status_not_scheduled',
+        'revision_mismatch',
+        'not_due',
+      ],
+    });
+
+    final nonAtomic = _clone(contract);
+    _transactionById(nonAtomic, 'receiver_delivery_claim')['atomic'] = false;
+    expect(() => _validateContractShape(nonAtomic), throwsStateError);
+
+    final wrongOrder = _clone(contract);
+    final ordered =
+        _transactionById(
+              wrongOrder,
+              'receiver_delivery_claim',
+            )['orderedOperationIds']!
+            as List<Object?>;
+    final first = ordered.removeAt(0);
+    ordered.add(first);
+    expect(() => _validateContractShape(wrongOrder), throwsStateError);
+
+    final openReason = _clone(contract);
+    final receiverSuppression = _operationById(
+      openReason,
+      'receiver_suppress_scheduled_notification',
+    );
+    final reasonAssignment = _objects(
+      receiverSuppression['assignments'],
+      'receiverSuppression.assignments',
+    ).singleWhere((assignment) => assignment['column'] == 'terminal_reason');
+    (_object(
+              reasonAssignment['value'],
+              'receiverSuppression.reason',
+            )['allowedValues']!
+            as List<Object?>)
+        .add('permission_blocked');
+    expect(() => _validateContractShape(openReason), throwsStateError);
   });
 
   test('denied capabilities close every non-whitelisted write path', () {
@@ -1158,6 +1252,157 @@ const _expectedOperations = <String, _ExpectedOperation>{
     resultCardinality: 'zero_or_one',
     updateColumns: ['status', 'terminal_reason', 'updated_at_utc'],
   ),
+  'read_receiver_trigger_scheduled_notification': (
+    action: 'select',
+    table: 'scheduled_notifications',
+    transaction: 'receiver_delivery_claim',
+    columns: [
+      'id',
+      'owner_type',
+      'owner_id',
+      'source_time_id',
+      'business_date',
+      'fire_at_utc',
+      'expires_at_utc',
+      'kind',
+      'sequence',
+      'status',
+      'schedule_revision',
+      'scheduled_mode',
+      'payload_version',
+      'payload',
+    ],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'schedule_revision',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'schedule_revision'},
+      },
+      {
+        'column': 'fire_at_utc',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'now_utc'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'read_receiver_delivery_candidates': (
+    action: 'select',
+    table: 'scheduled_notifications',
+    transaction: 'receiver_delivery_claim',
+    columns: [
+      'id',
+      'owner_type',
+      'owner_id',
+      'source_time_id',
+      'business_date',
+      'fire_at_utc',
+      'expires_at_utc',
+      'kind',
+      'sequence',
+      'status',
+      'schedule_revision',
+      'scheduled_mode',
+      'payload_version',
+      'payload',
+    ],
+    predicates: [
+      {
+        'column': 'owner_type',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'habit'},
+      },
+      {
+        'column': 'owner_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'owner_id'},
+      },
+      {
+        'column': 'business_date',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'fire_at_utc',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'now_utc'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'receiver_suppress_scheduled_notification': (
+    action: 'update_conditional',
+    table: 'scheduled_notifications',
+    transaction: 'receiver_delivery_claim',
+    columns: [
+      'id',
+      'status',
+      'schedule_revision',
+      'terminal_reason',
+      'updated_at_utc',
+    ],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'schedule_revision',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'schedule_revision'},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: ['status', 'terminal_reason', 'updated_at_utc'],
+  ),
+  'receiver_mark_scheduled_notification_fired': (
+    action: 'update_conditional',
+    table: 'scheduled_notifications',
+    transaction: 'receiver_delivery_claim',
+    columns: ['id', 'status', 'schedule_revision', 'updated_at_utc'],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'schedule_revision',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'schedule_revision'},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: ['status', 'updated_at_utc'],
+  ),
   'read_reminder_runtime_state': (
     action: 'select',
     table: 'reminder_runtime_state',
@@ -1433,6 +1678,8 @@ void _validateContractShape(Map<String, Object?> value) {
       if (const {
         'mark_scheduled_notification_fired',
         'suppress_scheduled_notification',
+        'receiver_suppress_scheduled_notification',
+        'receiver_mark_scheduled_notification_fired',
       }.contains(operationId)) {
         _validateTerminalBusinessAssignments(operationId, operation);
       }
@@ -1443,6 +1690,14 @@ void _validateContractShape(Map<String, Object?> value) {
   }
   final transactionIds = <String>{};
   for (final transaction in _objects(gateway['transactions'], 'transactions')) {
+    final transactionId = transaction['id'];
+    if (transactionId is! String || !transactionIds.add(transactionId)) {
+      throw StateError('Duplicate or invalid transaction id: $transactionId');
+    }
+    if (transactionId == databaseContractReceiverDeliveryClaimTransactionId) {
+      _validateReceiverDeliveryTransaction(transaction);
+      continue;
+    }
     _requireExactKeys(transaction, {
       'id',
       'mode',
@@ -1452,10 +1707,6 @@ void _validateContractShape(Map<String, Object?> value) {
       'maxAggregateRows',
       'sameSourceBindings',
     }, 'transaction');
-    final transactionId = transaction['id'];
-    if (transactionId is! String || !transactionIds.add(transactionId)) {
-      throw StateError('Duplicate or invalid transaction id: $transactionId');
-    }
     for (final binding in _objects(
       transaction['sameSourceBindings'],
       '$transactionId.sameSourceBindings',
@@ -1474,6 +1725,25 @@ void _validateContractShape(Map<String, Object?> value) {
           'column',
         }, 'sameSourceBinding.target');
       }
+    }
+  }
+  final expectedTransactionIds = value['contractVersion'] == 3
+      ? {
+          databaseContractRecordWriteTransactionId,
+          databaseContractReceiverDeliveryClaimTransactionId,
+        }
+      : {databaseContractRecordWriteTransactionId};
+  if (transactionIds.length != expectedTransactionIds.length ||
+      !transactionIds.containsAll(expectedTransactionIds)) {
+    throw StateError('Kotlin transaction allowlist is not closed.');
+  }
+  for (final operation in _objects(
+    gateway['allowedOperations'],
+    'allowedOperations',
+  )) {
+    final transactionId = operation['transaction'];
+    if (transactionId != 'none' && !transactionIds.contains(transactionId)) {
+      throw StateError('${operation['id']} references an unknown transaction.');
     }
   }
   final denied = _strings(gateway['deniedCapabilities'], 'deniedCapabilities');
@@ -1578,24 +1848,90 @@ void _validateTerminalBusinessAssignments(
         '$operationId.assignment.value',
       ),
   };
-  final expectedStatus = operationId == 'mark_scheduled_notification_fired'
+  final expectedStatus =
+      const {
+        'mark_scheduled_notification_fired',
+        'receiver_mark_scheduled_notification_fired',
+      }.contains(operationId)
       ? 'fired'
       : 'suppressed';
   final status = assignments['status'];
   if (status?['source'] != 'literal' || status?['value'] != expectedStatus) {
     throw StateError('$operationId has an invalid terminal status literal.');
   }
-  if (operationId == 'suppress_scheduled_notification') {
+  if (const {
+    'suppress_scheduled_notification',
+    'receiver_suppress_scheduled_notification',
+  }.contains(operationId)) {
     final reasonValues = assignments['terminal_reason']?['allowedValues'];
+    final expectedReasons = operationId == 'suppress_scheduled_notification'
+        ? kotlinGatewayAllowedNativeSuppressionReasons
+        : kotlinGatewayAllowedReceiverSuppressionReasons;
     if (reasonValues is! List<Object?> ||
         reasonValues.toSet().length != reasonValues.length ||
-        reasonValues.toSet().length !=
-            kotlinGatewayAllowedNativeSuppressionReasons.length ||
-        !reasonValues.toSet().containsAll(
-          kotlinGatewayAllowedNativeSuppressionReasons,
-        )) {
+        reasonValues.toSet().length != expectedReasons.length ||
+        !reasonValues.toSet().containsAll(expectedReasons)) {
       throw StateError('$operationId has invalid suppression reasons.');
     }
+  }
+}
+
+void _validateReceiverDeliveryTransaction(Map<String, Object?> transaction) {
+  _requireExactKeys(transaction, {
+    'id',
+    'mode',
+    'atomic',
+    'orderedOperationIds',
+    'triggerOperationId',
+    'candidateOperationId',
+    'terminalOperationIds',
+    'sameGroupColumns',
+    'selectionOrder',
+    'staleWhen',
+    'terminalReasonByDisposition',
+    'expectedAffectedRowsPerTerminalWrite',
+    'payloadValidation',
+    'noOpTriggerConditions',
+  }, 'receiver_delivery_claim');
+  const orderedOperationIds = <String>[
+    'read_receiver_trigger_scheduled_notification',
+    'read_receiver_delivery_candidates',
+    'receiver_suppress_scheduled_notification',
+    'receiver_mark_scheduled_notification_fired',
+  ];
+  final expected = <String, Object>{
+    'id': databaseContractReceiverDeliveryClaimTransactionId,
+    'mode': 'short',
+    'atomic': true,
+    'orderedOperationIds': orderedOperationIds,
+    'triggerOperationId': orderedOperationIds[0],
+    'candidateOperationId': orderedOperationIds[1],
+    'terminalOperationIds': orderedOperationIds.sublist(2),
+    'sameGroupColumns': ['owner_type', 'owner_id', 'business_date'],
+    'selectionOrder': [
+      {'column': 'fire_at_utc', 'direction': 'descending'},
+      {'column': 'id', 'direction': 'ascending'},
+    ],
+    'staleWhen': {
+      'column': 'expires_at_utc',
+      'operator': 'less_than_or_equal',
+      'operand': {'source': 'parameter', 'parameter': 'now_utc'},
+    },
+    'terminalReasonByDisposition': {
+      'stale': 'stale',
+      'superseded': 'superseded',
+    },
+    'expectedAffectedRowsPerTerminalWrite': 1,
+    'payloadValidation': 'all_candidates_before_terminal_writes',
+    'noOpTriggerConditions': [
+      'missing',
+      'status_not_scheduled',
+      'revision_mismatch',
+      'not_due',
+    ],
+  };
+  if (jsonEncode(transaction) != jsonEncode(expected)) {
+    throw StateError('receiver_delivery_claim semantics are not closed.');
   }
 }
 
@@ -1761,6 +2097,17 @@ Map<String, Object?> _operationById(
     gateway['allowedOperations'],
     'allowedOperations',
   ).singleWhere((operation) => operation['id'] == operationId);
+}
+
+Map<String, Object?> _transactionById(
+  Map<String, Object?> contract,
+  String transactionId,
+) {
+  final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
+  return _objects(
+    gateway['transactions'],
+    'transactions',
+  ).singleWhere((transaction) => transaction['id'] == transactionId);
 }
 
 final class _DuplicateKeyScanner {

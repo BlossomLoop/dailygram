@@ -103,7 +103,12 @@ def databaseContractJvmTest = tasks.register(
     'databaseContractJvmTest',
     JavaExec,
 ) {
-    dependsOn 'compileDebugUnitTestKotlin', copyReminderContractTestResources
+    dependsOn(
+        'bundleLibRuntimeToJarDebug',
+        'compileDebugUnitTestKotlin',
+        'processDebugUnitTestJavaRes',
+        copyReminderContractTestResources,
+    )
     mainClass = 'com.dailygram.reminder.storage.DatabaseContractTest'
     doFirst {
         classpath = tasks.named('testDebugUnitTest').get().classpath

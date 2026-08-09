@@ -1232,6 +1232,300 @@
         ]
       },
       {
+        "id": "read_receiver_trigger_scheduled_notification",
+        "action": "select",
+        "transaction": "receiver_delivery_claim",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "owner_type",
+          "owner_id",
+          "source_time_id",
+          "business_date",
+          "fire_at_utc",
+          "expires_at_utc",
+          "kind",
+          "sequence",
+          "status",
+          "schedule_revision",
+          "scheduled_mode",
+          "payload_version",
+          "payload"
+        ],
+        "predicates": [
+          {
+            "column": "id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "id"
+            }
+          },
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "schedule_revision",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "schedule_revision"
+            }
+          },
+          {
+            "column": "fire_at_utc",
+            "operator": "less_than_or_equal",
+            "operand": {
+              "source": "parameter",
+              "parameter": "now_utc"
+            }
+          }
+        ],
+        "resultCardinality": "zero_or_one",
+        "updateColumns": []
+      },
+      {
+        "id": "read_receiver_delivery_candidates",
+        "action": "select",
+        "transaction": "receiver_delivery_claim",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "owner_type",
+          "owner_id",
+          "source_time_id",
+          "business_date",
+          "fire_at_utc",
+          "expires_at_utc",
+          "kind",
+          "sequence",
+          "status",
+          "schedule_revision",
+          "scheduled_mode",
+          "payload_version",
+          "payload"
+        ],
+        "predicates": [
+          {
+            "column": "owner_type",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "habit"
+            }
+          },
+          {
+            "column": "owner_id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "owner_id"
+            }
+          },
+          {
+            "column": "business_date",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "business_date"
+            }
+          },
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "fire_at_utc",
+            "operator": "less_than_or_equal",
+            "operand": {
+              "source": "parameter",
+              "parameter": "now_utc"
+            }
+          }
+        ],
+        "resultCardinality": "many",
+        "updateColumns": []
+      },
+      {
+        "id": "receiver_suppress_scheduled_notification",
+        "action": "update_conditional",
+        "transaction": "receiver_delivery_claim",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "status",
+          "schedule_revision",
+          "terminal_reason",
+          "updated_at_utc"
+        ],
+        "predicates": [
+          {
+            "column": "id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "id"
+            }
+          },
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "schedule_revision",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "schedule_revision"
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": [
+          "status",
+          "terminal_reason",
+          "updated_at_utc"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "type": "TEXT",
+            "nullable": false
+          },
+          {
+            "name": "schedule_revision",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "terminal_reason",
+            "type": "TEXT",
+            "nullable": false
+          },
+          {
+            "name": "updated_at_utc",
+            "type": "INTEGER",
+            "nullable": false
+          }
+        ],
+        "assignments": [
+          {
+            "column": "status",
+            "value": {
+              "source": "literal",
+              "value": "suppressed"
+            }
+          },
+          {
+            "column": "terminal_reason",
+            "value": {
+              "source": "parameter",
+              "parameter": "terminal_reason",
+              "allowedValues": [
+                "stale",
+                "superseded"
+              ]
+            }
+          },
+          {
+            "column": "updated_at_utc",
+            "value": {
+              "source": "parameter",
+              "parameter": "updated_at_utc"
+            }
+          }
+        ]
+      },
+      {
+        "id": "receiver_mark_scheduled_notification_fired",
+        "action": "update_conditional",
+        "transaction": "receiver_delivery_claim",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "status",
+          "schedule_revision",
+          "updated_at_utc"
+        ],
+        "predicates": [
+          {
+            "column": "id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "id"
+            }
+          },
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "schedule_revision",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "schedule_revision"
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": [
+          "status",
+          "updated_at_utc"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "type": "TEXT",
+            "nullable": false
+          },
+          {
+            "name": "schedule_revision",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "updated_at_utc",
+            "type": "INTEGER",
+            "nullable": false
+          }
+        ],
+        "assignments": [
+          {
+            "column": "status",
+            "value": {
+              "source": "literal",
+              "value": "fired"
+            }
+          },
+          {
+            "column": "updated_at_utc",
+            "value": {
+              "source": "parameter",
+              "parameter": "updated_at_utc"
+            }
+          }
+        ]
+      },
+      {
         "id": "read_reminder_runtime_state",
         "action": "select",
         "transaction": "none",
@@ -1520,6 +1814,58 @@
               }
             ]
           }
+        ]
+      },
+      {
+        "id": "receiver_delivery_claim",
+        "mode": "short",
+        "atomic": true,
+        "orderedOperationIds": [
+          "read_receiver_trigger_scheduled_notification",
+          "read_receiver_delivery_candidates",
+          "receiver_suppress_scheduled_notification",
+          "receiver_mark_scheduled_notification_fired"
+        ],
+        "triggerOperationId": "read_receiver_trigger_scheduled_notification",
+        "candidateOperationId": "read_receiver_delivery_candidates",
+        "terminalOperationIds": [
+          "receiver_suppress_scheduled_notification",
+          "receiver_mark_scheduled_notification_fired"
+        ],
+        "sameGroupColumns": [
+          "owner_type",
+          "owner_id",
+          "business_date"
+        ],
+        "selectionOrder": [
+          {
+            "column": "fire_at_utc",
+            "direction": "descending"
+          },
+          {
+            "column": "id",
+            "direction": "ascending"
+          }
+        ],
+        "staleWhen": {
+          "column": "expires_at_utc",
+          "operator": "less_than_or_equal",
+          "operand": {
+            "source": "parameter",
+            "parameter": "now_utc"
+          }
+        },
+        "terminalReasonByDisposition": {
+          "stale": "stale",
+          "superseded": "superseded"
+        },
+        "expectedAffectedRowsPerTerminalWrite": 1,
+        "payloadValidation": "all_candidates_before_terminal_writes",
+        "noOpTriggerConditions": [
+          "missing",
+          "status_not_scheduled",
+          "revision_mismatch",
+          "not_due"
         ]
       }
     ],

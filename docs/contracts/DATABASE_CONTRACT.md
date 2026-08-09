@@ -27,6 +27,7 @@ Kotlin 只能执行 JSON `allowedOperations` 中 action、table、columns、pred
 - 按 `platform_widget_id` 读取对应 widget binding；
 - 按 singleton `1` 读取 schema metadata。
 - 按固定 `scheduled` 状态与 UTC 边界读取到期或未来提醒投影；
+- Receiver 仅在 `receiver_delivery_claim` 短事务中，按触发稳定 ID/revision 读取锚点，并按同一 `owner_type + owner_id + business_date` 读取已经到期的 `scheduled` 候选；
 - 按 singleton `1` 读取脱敏 reminder runtime 状态。
 
 `equals`、`in`、`less_than`、`less_than_or_equal`、`greater_than_or_equal`、`is_null_or_greater_than` 和 `is_null_or_greater_than_or_equal` 是封闭的 predicate operator 集合。`less_than` 用于 `completed_generation < processed_generation` 的单调完成门；后两个 nullable operator 分别表达上界的“为空或严格大于”和“为空或大于等于”，对应 schedule 结束日不含、pause 结束日包含。`many`、`zero_or_one`、`exactly_one` 是封闭的结果基数集合；写操作的结果基数表示该步骤实际执行时允许影响的行数。
@@ -57,9 +58,15 @@ M4 原生提醒只有以下额外写能力：
 
 - `mark_scheduled_notification_fired` 必须同时匹配稳定 ID、literal `scheduled` 和 revision；其 `assignments` 固定把 `status` 写为 literal `fired`，并从参数写入 `updated_at_utc`；
 - `suppress_scheduled_notification` 使用相同前置条件；其 `assignments` 固定把 `status` 写为 literal `suppressed`，从参数写入 `updated_at_utc`，并把 `terminal_reason` 参数限制为 `permission_blocked` 或 `channel_blocked`；
+- `receiver_delivery_claim` 是固定 `short + atomic` 事务，顺序只能是触发锚点读取、同组候选读取、批量 suppression、唯一 fired。候选必须与锚点同 `owner_type + owner_id + business_date` 且 `fire_at_utc <= now_utc`；所有候选 payload 必须在任何终态写之前完成严格解析；
+- Receiver 将 `expires_at_utc <= now_utc` 的候选原子写为 `suppressed/stale`，将剩余有效项按 `fire_at_utc DESC, id ASC` 选出唯一项写为 `fired`，其余写为 `suppressed/superseded`。每次写仍须匹配稳定 ID、literal `scheduled` 和 revision，影响行数必须恰好为 `1`，否则整个事务回滚且不展示；
 - `update_reminder_runtime_state` 只匹配 singleton `1`，且必须满足 `requested_generation >= processed_generation`、`completed_generation = expected_completed_generation` 和 `completed_generation < processed_generation`；`completed_generation` assignment 必须直接绑定同一个 `processed_generation` 参数，调用方不能另传目标完成代。operation 只写脱敏结果码、恢复事件、诊断计数和本次处理代，`requested_generation` 由 SQLite trigger 独占写入。
 
 这些 operation ID 由网关映射到固定 SQL；调用方不能提供目标表、列、operator、状态 literal 或 SQL 片段。所有 `update_conditional` operation 都必须声明完整的 typed `parameters` 和 `assignments`；字段缺失、参数未声明、类型不匹配、列集合不闭合或不满足 `allowedValues` 时，网关必须拒绝加载契约。影响行数不满足契约时必须拒绝展示或更新。
+
+Receiver 广播必须同时匹配固定 action、data URI、稳定 ID、revision、fire/expires UTC、payload version 和 payload JSON extras；extras 只用于触发身份交叉验证，不得替代数据库 payload 快照。重复广播、旧 revision、`cancel_pending`、缺失锚点或尚未到期均为无展示 no-op。通知权限或 app overall 关闭时只允许对触发行执行既有 `permission_blocked` suppression；固定渠道关闭时只允许写 `channel_blocked`。数据库或 payload 契约错误不得展示；通知平台调用在 fired 提交后失败时不回滚、不补发，只记录不含通知正文或习惯名称的封闭错误码。
+
+通知内容只取已提交的数据库 payload 快照。渠道固定为 `habit_reminders_v1`，category 固定为 `CATEGORY_REMINDER`，tag 使用完整稳定 ID；`habit_name = null` 时标题固定为“习惯提醒”，正文不得泄漏名称。普通提醒正文固定为“该打卡了”，follow-up 固定为“还没有完成，记得打卡”。content Intent 必须显式指向 `${applicationId}.MainActivity`，仅携带 `habitId`、`payloadVersion`、`stableId`、`revision`，使用 immutable flag，不接受任意 route 或完成动作。
 
 ## 明确禁止
 

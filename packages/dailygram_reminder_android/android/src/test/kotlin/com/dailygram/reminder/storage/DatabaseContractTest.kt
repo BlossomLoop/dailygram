@@ -63,6 +63,16 @@ object DatabaseContractTest {
         }
         expectViolation(ContractViolationCode.CONTRACT_MISMATCH) {
             DatabaseContract.verifyAuthority(
+                replaceWithinOperation(
+                    databaseAuthority,
+                    operationId = "read_receiver_delivery_candidates",
+                    needle = "\"value\": \"habit\"",
+                    replacement = "\"value\": \"anniversary\"",
+                ),
+            )
+        }
+        expectViolation(ContractViolationCode.CONTRACT_MISMATCH) {
+            DatabaseContract.verifyAuthority(
                 replaceWithinTable(
                     databaseAuthority,
                     tableName = "scheduled_notifications",
@@ -105,6 +115,36 @@ object DatabaseContractTest {
                     replaceWithinRelevantOperation(databaseAuthority, needle, replacement),
                 )
             }
+        }
+        expectViolation(ContractViolationCode.CONTRACT_MISMATCH) {
+            DatabaseContract.verifyAuthority(
+                replaceWithinTransaction(
+                    databaseAuthority,
+                    transactionId = "receiver_delivery_claim",
+                    needle = "\"atomic\": true",
+                    replacement = "\"atomic\": false",
+                ),
+            )
+        }
+        expectViolation(ContractViolationCode.CONTRACT_MISMATCH) {
+            DatabaseContract.verifyAuthority(
+                replaceWithinTransaction(
+                    databaseAuthority,
+                    transactionId = "receiver_delivery_claim",
+                    needle = "\"payloadValidation\": \"all_candidates_before_terminal_writes\"",
+                    replacement = "\"payloadValidation\": \"after_first_write\"",
+                ),
+            )
+        }
+        expectViolation(ContractViolationCode.CONTRACT_MISMATCH) {
+            DatabaseContract.verifyAuthority(
+                replaceWithinOperation(
+                    databaseAuthority,
+                    operationId = "receiver_suppress_scheduled_notification",
+                    needle = "\"stale\"",
+                    replacement = "\"permission_blocked\"",
+                ),
+            )
         }
 
         val fixture = StrictJson.parseObject(reminderAuthority)
@@ -283,6 +323,21 @@ object DatabaseContractTest {
         val needleStart = authority.indexOf(needle, tableStart)
         val nextTable = authority.indexOf("\n    {\n      \"name\":", tableStart + 1)
         check(needleStart >= 0 && (nextTable < 0 || needleStart < nextTable))
+        return authority.replaceRange(needleStart, needleStart + needle.length, replacement)
+    }
+
+    private fun replaceWithinTransaction(
+        authority: String,
+        transactionId: String,
+        needle: String,
+        replacement: String,
+    ): String {
+        val transactionsStart = authority.indexOf("\"transactions\":")
+        val transactionStart = authority.indexOf("\"id\": \"$transactionId\"", transactionsStart)
+        check(transactionStart >= 0)
+        val needleStart = authority.indexOf(needle, transactionStart)
+        val nextTransaction = authority.indexOf("\n      {\n        \"id\":", transactionStart + 1)
+        check(needleStart >= 0 && (nextTransaction < 0 || needleStart < nextTransaction))
         return authority.replaceRange(needleStart, needleStart + needle.length, replacement)
     }
 

@@ -31,6 +31,11 @@ enum class ReminderSuppressionReason(val databaseValue: String) {
     CHANNEL_BLOCKED("channel_blocked"),
 }
 
+internal enum class ReceiverSuppressionReason(val databaseValue: String) {
+    STALE("stale"),
+    SUPERSEDED("superseded"),
+}
+
 object DatabaseContract {
     const val DATABASE_FILE_NAME = "dailygram.sqlite"
     const val SCHEMA_VERSION = 3
@@ -72,6 +77,10 @@ object DatabaseContract {
         "read_future_scheduled_notifications",
         "mark_scheduled_notification_fired",
         "suppress_scheduled_notification",
+        "read_receiver_trigger_scheduled_notification",
+        "read_receiver_delivery_candidates",
+        "receiver_suppress_scheduled_notification",
+        "receiver_mark_scheduled_notification_fired",
         "read_reminder_runtime_state",
         "update_reminder_runtime_state",
     )
@@ -108,7 +117,7 @@ object DatabaseContract {
         "assignments",
     )
     private const val AUTHORITY_SHA256 =
-        "5dd67af65e9048f91dd6e8809da7642e39be682b18011bd2942d91c1379ce19b"
+        "7fe5c9068ce23889ab867cfb6af3127c5feb9f1a6f09454c725d3fca7c317804"
     private val fixedTableShapes = mapOf(
         SCHEMA_METADATA_TABLE to listOf(
             ColumnShape("singleton_id", "INTEGER", nullable = false, primaryKeyPosition = 1),
@@ -183,6 +192,10 @@ object DatabaseContract {
         requireContract(gateway.requiredString("schemaMismatchBehavior") == "reject")
         val seenOperations = linkedSetOf<String>()
         var suppressOperation: Map<String, Any?>? = null
+        var receiverTriggerOperation: Map<String, Any?>? = null
+        var receiverCandidatesOperation: Map<String, Any?>? = null
+        var receiverSuppressOperation: Map<String, Any?>? = null
+        var receiverFiredOperation: Map<String, Any?>? = null
         gateway.requiredArray("allowedOperations").forEach { rawOperation ->
             val operation = rawOperation.requiredObject()
             operation.requireAllowedFields(operationFields)
@@ -196,9 +209,44 @@ object DatabaseContract {
             if (id == "suppress_scheduled_notification") {
                 suppressOperation = operation
             }
+            if (id == "receiver_suppress_scheduled_notification") {
+                receiverSuppressOperation = operation
+            }
+            if (id == "read_receiver_trigger_scheduled_notification") {
+                receiverTriggerOperation = operation
+            }
+            if (id == "read_receiver_delivery_candidates") {
+                receiverCandidatesOperation = operation
+            }
+            if (id == "receiver_mark_scheduled_notification_fired") {
+                receiverFiredOperation = operation
+            }
         }
         requireContract(seenOperations == operationIds)
         verifySuppressionAllowlist(checkNotNull(suppressOperation))
+        verifyReceiverSelectOperation(
+            operation = checkNotNull(receiverTriggerOperation),
+            expectedPredicates = receiverTriggerPredicates,
+            expectedCardinality = "zero_or_one",
+        )
+        verifyReceiverSelectOperation(
+            operation = checkNotNull(receiverCandidatesOperation),
+            expectedPredicates = receiverCandidatePredicates,
+            expectedCardinality = "many",
+        )
+        verifyReceiverTerminalOperation(
+            operation = checkNotNull(receiverSuppressOperation),
+            expectedStatus = "suppressed",
+            expectedReasons = ReceiverSuppressionReason.entries
+                .map { it.databaseValue }
+                .toSet(),
+        )
+        verifyReceiverTerminalOperation(
+            operation = checkNotNull(receiverFiredOperation),
+            expectedStatus = "fired",
+            expectedReasons = null,
+        )
+        verifyReceiverTransaction(gateway.requiredArray("transactions"))
         requireContract(sha256(json) == AUTHORITY_SHA256)
     }
 
@@ -218,6 +266,161 @@ object DatabaseContract {
         requireContract(values == ReminderSuppressionReason.entries.map { it.databaseValue }.toSet())
     }
 
+    private fun verifyReceiverTerminalOperation(
+        operation: Map<String, Any?>,
+        expectedStatus: String,
+        expectedReasons: Set<String>?,
+    ) {
+        requireContract(operation.requiredString("action") == "update_conditional")
+        requireContract(operation.requiredString("transaction") == RECEIVER_TRANSACTION_ID)
+        requireContract(operation.requiredString("table") == SCHEDULED_NOTIFICATIONS_TABLE)
+        requireContract(operation.requiredString("resultCardinality") == "exactly_one")
+        val predicates = operation.requiredArray("predicates").map { it.requiredObject() }
+        requireContract(predicates.size == 3)
+        requireContract(
+            predicates.map { it.requiredString("column") } ==
+                listOf("id", "status", "schedule_revision"),
+        )
+        val statusPredicate = predicates[1]
+        requireContract(statusPredicate.requiredString("operator") == "equals")
+        val statusOperand = statusPredicate.requiredObject("operand")
+        requireContract(statusOperand.requiredString("source") == "literal")
+        requireContract(statusOperand.requiredString("value") == "scheduled")
+        val assignments = operation.requiredArray("assignments")
+            .map { it.requiredObject() }
+        val status = assignments.singleOrNull { it.requiredString("column") == "status" }
+            ?.requiredObject("value")
+            ?: throw ReminderContractException(ContractViolationCode.CONTRACT_MISMATCH)
+        requireContract(status.requiredString("source") == "literal")
+        requireContract(status.requiredString("value") == expectedStatus)
+        val updatedAt = assignments.singleOrNull {
+            it.requiredString("column") == "updated_at_utc"
+        }?.requiredObject("value")
+            ?: throw ReminderContractException(ContractViolationCode.CONTRACT_MISMATCH)
+        requireContract(updatedAt.requiredString("source") == "parameter")
+        requireContract(updatedAt.requiredString("parameter") == "updated_at_utc")
+        val reason = assignments.singleOrNull {
+            it.requiredString("column") == "terminal_reason"
+        }
+        if (expectedReasons == null) {
+            requireContract(reason == null)
+            requireContract(assignments.size == 2)
+            requireContract(
+                operation.requiredArray("parameters") == listOf(
+                    parameterShape("id", "TEXT"),
+                    parameterShape("schedule_revision", "INTEGER"),
+                    parameterShape("updated_at_utc", "INTEGER"),
+                ),
+            )
+            requireContract(
+                operation.requiredArray("updateColumns").map { it as? String } ==
+                    listOf("status", "updated_at_utc"),
+            )
+        } else {
+            requireContract(assignments.size == 3)
+            val reasonValue = reason?.requiredObject("value")
+                ?: throw ReminderContractException(ContractViolationCode.CONTRACT_MISMATCH)
+            requireContract(reasonValue.requiredString("source") == "parameter")
+            requireContract(reasonValue.requiredString("parameter") == "terminal_reason")
+            val values = reasonValue
+                .requiredArray("allowedValues")
+                .map {
+                    it as? String
+                        ?: throw ReminderContractException(ContractViolationCode.FIELD_TYPE)
+                }
+                .toSet()
+            requireContract(values == expectedReasons)
+            requireContract(
+                operation.requiredArray("parameters") == listOf(
+                    parameterShape("id", "TEXT"),
+                    parameterShape("schedule_revision", "INTEGER"),
+                    parameterShape("terminal_reason", "TEXT"),
+                    parameterShape("updated_at_utc", "INTEGER"),
+                ),
+            )
+            requireContract(
+                operation.requiredArray("updateColumns").map { it as? String } ==
+                    listOf("status", "terminal_reason", "updated_at_utc"),
+            )
+        }
+    }
+
+    private fun verifyReceiverSelectOperation(
+        operation: Map<String, Any?>,
+        expectedPredicates: List<Map<String, Any?>>,
+        expectedCardinality: String,
+    ) {
+        requireContract(operation.requiredString("action") == "select")
+        requireContract(operation.requiredString("transaction") == RECEIVER_TRANSACTION_ID)
+        requireContract(operation.requiredString("table") == SCHEDULED_NOTIFICATIONS_TABLE)
+        requireContract(
+            operation.requiredArray("columns").map { it as? String } == receiverProjectionColumns,
+        )
+        requireContract(operation.requiredArray("predicates") == expectedPredicates)
+        requireContract(operation.requiredString("resultCardinality") == expectedCardinality)
+        requireContract(operation.requiredArray("updateColumns").isEmpty())
+    }
+
+    private fun verifyReceiverTransaction(rawTransactions: List<Any?>) {
+        val transactions = rawTransactions.map { it.requiredObject() }
+        requireContract(
+            transactions.map { it.requiredString("id") }.toSet() ==
+                setOf("record_write", RECEIVER_TRANSACTION_ID),
+        )
+        val transaction = transactions.single { it.requiredString("id") == RECEIVER_TRANSACTION_ID }
+        transaction.requireExactFields(receiverTransactionFields)
+        requireContract(transaction.requiredString("mode") == "short")
+        requireContract(transaction.requiredBoolean("atomic"))
+        requireContract(
+            transaction.requiredArray("orderedOperationIds").map { it as? String } ==
+                receiverOrderedOperationIds,
+        )
+        requireContract(
+            transaction.requiredString("triggerOperationId") == receiverOrderedOperationIds[0],
+        )
+        requireContract(
+            transaction.requiredString("candidateOperationId") == receiverOrderedOperationIds[1],
+        )
+        requireContract(
+            transaction.requiredArray("terminalOperationIds").map { it as? String } ==
+                receiverOrderedOperationIds.drop(2),
+        )
+        requireContract(
+            transaction.requiredArray("sameGroupColumns").map { it as? String } ==
+                listOf("owner_type", "owner_id", "business_date"),
+        )
+        val selectionOrder = transaction.requiredArray("selectionOrder")
+            .map { it.requiredObject() }
+        requireContract(
+            selectionOrder == listOf(
+                mapOf("column" to "fire_at_utc", "direction" to "descending"),
+                mapOf("column" to "id", "direction" to "ascending"),
+            ),
+        )
+        requireContract(
+            transaction.requiredObject("staleWhen") == mapOf(
+                "column" to "expires_at_utc",
+                "operator" to "less_than_or_equal",
+                "operand" to mapOf("source" to "parameter", "parameter" to "now_utc"),
+            ),
+        )
+        requireContract(
+            transaction.requiredObject("terminalReasonByDisposition") == mapOf(
+                "stale" to "stale",
+                "superseded" to "superseded",
+            ),
+        )
+        requireContract(transaction.requiredLong("expectedAffectedRowsPerTerminalWrite") == 1L)
+        requireContract(
+            transaction.requiredString("payloadValidation") ==
+                "all_candidates_before_terminal_writes",
+        )
+        requireContract(
+            transaction.requiredArray("noOpTriggerConditions").map { it as? String } ==
+                listOf("missing", "status_not_scheduled", "revision_mismatch", "not_due"),
+        )
+    }
+
     private fun requireContract(condition: Boolean) {
         if (!condition) {
             throw ReminderContractException(ContractViolationCode.CONTRACT_MISMATCH)
@@ -235,6 +438,78 @@ object DatabaseContract {
         val nullable: Boolean,
         val primaryKeyPosition: Int,
     )
+
+    private const val RECEIVER_TRANSACTION_ID = "receiver_delivery_claim"
+    private val receiverOrderedOperationIds = listOf(
+        "read_receiver_trigger_scheduled_notification",
+        "read_receiver_delivery_candidates",
+        "receiver_suppress_scheduled_notification",
+        "receiver_mark_scheduled_notification_fired",
+    )
+    private val receiverProjectionColumns = listOf(
+        "id",
+        "owner_type",
+        "owner_id",
+        "source_time_id",
+        "business_date",
+        "fire_at_utc",
+        "expires_at_utc",
+        "kind",
+        "sequence",
+        "status",
+        "schedule_revision",
+        "scheduled_mode",
+        "payload_version",
+        "payload",
+    )
+    private val receiverTriggerPredicates = listOf(
+        predicate("id", "equals", parameter("id")),
+        predicate("status", "equals", literal("scheduled")),
+        predicate("schedule_revision", "equals", parameter("schedule_revision")),
+        predicate("fire_at_utc", "less_than_or_equal", parameter("now_utc")),
+    )
+    private val receiverCandidatePredicates = listOf(
+        predicate("owner_type", "equals", literal("habit")),
+        predicate("owner_id", "equals", parameter("owner_id")),
+        predicate("business_date", "equals", parameter("business_date")),
+        predicate("status", "equals", literal("scheduled")),
+        predicate("fire_at_utc", "less_than_or_equal", parameter("now_utc")),
+    )
+    private val receiverTransactionFields = setOf(
+        "id",
+        "mode",
+        "atomic",
+        "orderedOperationIds",
+        "triggerOperationId",
+        "candidateOperationId",
+        "terminalOperationIds",
+        "sameGroupColumns",
+        "selectionOrder",
+        "staleWhen",
+        "terminalReasonByDisposition",
+        "expectedAffectedRowsPerTerminalWrite",
+        "payloadValidation",
+        "noOpTriggerConditions",
+    )
+
+    private fun predicate(
+        column: String,
+        operator: String,
+        operand: Map<String, Any?>,
+    ): Map<String, Any?> = mapOf(
+        "column" to column,
+        "operator" to operator,
+        "operand" to operand,
+    )
+
+    private fun parameter(name: String): Map<String, Any?> =
+        mapOf("source" to "parameter", "parameter" to name)
+
+    private fun literal(value: String): Map<String, Any?> =
+        mapOf("source" to "literal", "value" to value)
+
+    private fun parameterShape(name: String, type: String): Map<String, Any?> =
+        mapOf("name" to name, "type" to type, "nullable" to false)
 }
 
 internal object StrictJson {

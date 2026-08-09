@@ -103,6 +103,68 @@ class ReminderDatabaseGateway internal constructor(
         return executeConditionalUpdate(id, scheduleRevision, values)
     }
 
+    fun claimReceiverDelivery(
+        id: String,
+        scheduleRevision: Long,
+        fireAtUtc: Long,
+        expiresAtUtc: Long,
+        payloadVersion: Int,
+        payloadJson: String,
+        nowUtc: Long,
+    ): ReminderProjection? {
+        if (id.isBlank() || scheduleRevision <= 0 || fireAtUtc < 0 ||
+            expiresAtUtc <= fireAtUtc || payloadVersion != 1
+        ) {
+            throw ReminderContractException(ContractViolationCode.INVALID_VALUE)
+        }
+        requireNonNegative(nowUtc)
+        return withValidatedDatabase { database, _ ->
+            database.beginTransactionNonExclusive()
+            try {
+                val trigger = database.rawQuery(
+                    READ_RECEIVER_TRIGGER_SQL,
+                    arrayOf(id, scheduleRevision.toString(), nowUtc.toString()),
+                ).use { cursor -> cursor.readProjections().singleOrNull() }
+                if (trigger == null || trigger.fireAtUtc != fireAtUtc ||
+                    trigger.expiresAtUtc != expiresAtUtc ||
+                    trigger.payloadVersion != payloadVersion ||
+                    trigger.payloadJson != payloadJson
+                ) {
+                    database.setTransactionSuccessful()
+                    return@withValidatedDatabase null
+                }
+                val candidates = database.rawQuery(
+                    READ_RECEIVER_CANDIDATES_SQL,
+                    arrayOf(trigger.ownerId, trigger.businessDate, nowUtc.toString()),
+                ).use { cursor -> cursor.readProjections() }
+                val liveCandidates = candidates
+                    .filter { it.expiresAtUtc > nowUtc }
+                    .sortedWith(
+                        compareByDescending<ReminderProjection> { it.fireAtUtc }
+                            .thenBy { it.id },
+                    )
+                val selected = liveCandidates.firstOrNull()
+                val suppressions = candidates.mapNotNull { candidate ->
+                    when {
+                        candidate.expiresAtUtc <= nowUtc ->
+                            candidate to ReceiverSuppressionReason.STALE
+                        candidate.id != selected?.id ->
+                            candidate to ReceiverSuppressionReason.SUPERSEDED
+                        else -> null
+                    }
+                }
+                suppressions.forEach { (candidate, reason) ->
+                    updateReceiverSuppression(database, candidate, reason, nowUtc)
+                }
+                selected?.let { updateReceiverFired(database, it, nowUtc) }
+                database.setTransactionSuccessful()
+                selected
+            } finally {
+                database.endTransaction()
+            }
+        }
+    }
+
     private fun validateMutation(
         id: String,
         scheduleRevision: Long,
@@ -132,6 +194,52 @@ class ReminderDatabaseGateway internal constructor(
             ReminderProjectionMutationResult.Applied
         } else {
             ReminderProjectionMutationResult.NotApplied
+        }
+    }
+
+    private fun updateReceiverSuppression(
+        database: SQLiteDatabase,
+        projection: ReminderProjection,
+        reason: ReceiverSuppressionReason,
+        updatedAtUtc: Long,
+    ) {
+        val values = ContentValues().apply {
+            put("status", "suppressed")
+            put("terminal_reason", reason.databaseValue)
+            put("updated_at_utc", updatedAtUtc)
+        }
+        requireReceiverWrite(
+            database.update(
+                DatabaseContract.SCHEDULED_NOTIFICATIONS_TABLE,
+                values,
+                RECEIVER_TERMINAL_PREDICATE,
+                arrayOf(projection.id, projection.scheduleRevision.toString()),
+            ),
+        )
+    }
+
+    private fun updateReceiverFired(
+        database: SQLiteDatabase,
+        projection: ReminderProjection,
+        updatedAtUtc: Long,
+    ) {
+        val values = ContentValues().apply {
+            put("status", "fired")
+            put("updated_at_utc", updatedAtUtc)
+        }
+        requireReceiverWrite(
+            database.update(
+                DatabaseContract.SCHEDULED_NOTIFICATIONS_TABLE,
+                values,
+                RECEIVER_TERMINAL_PREDICATE,
+                arrayOf(projection.id, projection.scheduleRevision.toString()),
+            ),
+        )
+    }
+
+    private fun requireReceiverWrite(changed: Int) {
+        if (changed != 1) {
+            throw ReminderDatabaseException(ReminderDatabaseErrorCode.DATABASE_FAILURE)
         }
     }
 
@@ -359,6 +467,20 @@ class ReminderDatabaseGateway internal constructor(
                 "scheduled_mode, payload_version, payload " +
                 "FROM scheduled_notifications " +
                 "WHERE status = 'scheduled' AND fire_at_utc >= ?"
+        const val READ_RECEIVER_TRIGGER_SQL =
+            "SELECT id, owner_type, owner_id, source_time_id, business_date, " +
+                "fire_at_utc, expires_at_utc, kind, sequence, status, " +
+                "schedule_revision, scheduled_mode, payload_version, payload " +
+                "FROM scheduled_notifications WHERE id = ? AND status = 'scheduled' " +
+                "AND schedule_revision = ? AND fire_at_utc <= ?"
+        const val READ_RECEIVER_CANDIDATES_SQL =
+            "SELECT id, owner_type, owner_id, source_time_id, business_date, " +
+                "fire_at_utc, expires_at_utc, kind, sequence, status, " +
+                "schedule_revision, scheduled_mode, payload_version, payload " +
+                "FROM scheduled_notifications WHERE owner_type = 'habit' AND owner_id = ? " +
+                "AND business_date = ? AND status = 'scheduled' AND fire_at_utc <= ?"
+        const val RECEIVER_TERMINAL_PREDICATE =
+            "id = ? AND status = 'scheduled' AND schedule_revision = ?"
     }
 }
 

@@ -12,6 +12,8 @@ const databaseContractBusyTimeout = Duration(milliseconds: 3000);
 const databaseContractRolloverSettingKey = 'rollover_minute';
 
 const databaseContractRecordWriteTransactionId = 'record_write';
+const databaseContractReceiverDeliveryClaimTransactionId =
+    'receiver_delivery_claim';
 
 /// Closed grammar used by structured Kotlin gateway predicates.
 const Set<String> kotlinGatewayAllowedPredicateOperators = {
@@ -37,6 +39,11 @@ const Set<String> kotlinGatewayAllowedNativeSuppressionReasons = {
   'channel_blocked',
 };
 
+const Set<String> kotlinGatewayAllowedReceiverSuppressionReasons = {
+  'stale',
+  'superseded',
+};
+
 const Set<String> databaseContractRecordWriteSameSourceParameters = {
   'habit_id',
   'business_date',
@@ -59,6 +66,10 @@ const Set<String> kotlinGatewayAllowedOperationIds = {
   'read_future_scheduled_notifications',
   'mark_scheduled_notification_fired',
   'suppress_scheduled_notification',
+  'read_receiver_trigger_scheduled_notification',
+  'read_receiver_delivery_candidates',
+  'receiver_suppress_scheduled_notification',
+  'receiver_mark_scheduled_notification_fired',
   'read_reminder_runtime_state',
   'update_reminder_runtime_state',
 };

@@ -15,8 +15,8 @@ import com.dailygram.reminder.storage.ReminderDatabaseException
 import com.dailygram.reminder.storage.ReminderDatabaseGateway
 import com.dailygram.reminder.storage.ReminderProjection
 import com.dailygram.reminder.storage.ReceiverDeliveryClaimResult
-import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
@@ -32,13 +32,14 @@ enum class ReceiverProcessingCode {
 
 class ReminderAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        val trigger = parseTrigger(intent) ?: return
         val pendingResult = goAsync()
         try {
             executor.execute {
                 try {
-                    process(
+                    processValidated(
                         context = context.applicationContext,
-                        intent = intent,
+                        trigger = trigger,
                         nowUtc = System.currentTimeMillis(),
                         capabilitySource = {
                             AndroidReminderCapabilitySource(context.applicationContext).read()
@@ -55,9 +56,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
         } catch (_: RejectedExecutionException) {
             try {
                 val nowUtc = System.currentTimeMillis()
-                val trigger = parseTrigger(intent)
-                if (trigger == null ||
-                    !ReceiverRetryScheduler(context.applicationContext)
+                if (!ReceiverRetryScheduler(context.applicationContext)
                         .schedule(intent, trigger, nowUtc)
                 ) {
                     Log.e(LOG_TAG, "receiver_retry_schedule_failed")
@@ -85,7 +84,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             2,
             0,
             TimeUnit.SECONDS,
-            ArrayBlockingQueue(128),
+            SynchronousQueue(),
             { task -> Thread(task, "dailygram-reminder-receiver").apply { isDaemon = true } },
             ThreadPoolExecutor.AbortPolicy(),
         )
@@ -99,6 +98,24 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
             notificationPublisher: (ReminderProjection) -> Unit,
         ): ReceiverProcessingCode {
             val trigger = parseTrigger(intent) ?: return ReceiverProcessingCode.INVALID_INTENT
+            return processValidated(
+                context = context,
+                trigger = trigger,
+                nowUtc = nowUtc,
+                capabilitySource = capabilitySource,
+                gateway = gateway,
+                notificationPublisher = notificationPublisher,
+            )
+        }
+
+        private fun processValidated(
+            context: Context,
+            trigger: ReceiverTrigger,
+            nowUtc: Long,
+            capabilitySource: () -> ReminderCapabilities,
+            gateway: ReminderDatabaseGateway,
+            notificationPublisher: (ReminderProjection) -> Unit,
+        ): ReceiverProcessingCode {
             val capabilities = try {
                 capabilitySource()
             } catch (_: RuntimeException) {

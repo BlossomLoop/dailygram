@@ -27,7 +27,8 @@ android {
 
     defaultConfig {
         minSdk = 28
-        testInstrumentationRunner = 'android.test.InstrumentationTestRunner'
+        testInstrumentationRunner =
+            'com.dailygram.reminder.receiver.PermissionIsolatingInstrumentationTestRunner'
     }
 
     sourceSets {

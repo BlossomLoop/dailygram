@@ -67,7 +67,7 @@ M4 原生提醒只有以下额外写能力：
 
 Receiver 广播必须同时匹配固定 action、data URI、稳定 ID、revision、fire/expires UTC、payload version 和 payload JSON extras；extras 只用于触发身份交叉验证，不得替代数据库 payload 快照。重复广播、旧 revision、`cancel_pending`、缺失锚点或尚未到期均为无展示 no-op。通知权限或 app overall 关闭时只允许对触发行执行既有 `permission_blocked` suppression；固定渠道关闭时只允许写 `channel_blocked`。数据库或 payload 契约错误不得展示；通知平台调用在 fired 提交后失败时不回滚、不补发，只记录不含通知正文或习惯名称的封闭错误码。
 
-Receiver 异步处理固定使用 2 个工作线程和容量 128 的有界队列。队列饱和时，仅对已通过严格广播校验且尚未过期的触发，以相同显式 action、component、data URI 和 extras 通过 `AlarmManager.setAndAllowWhileIdle` 短延迟重排；重排失败只记录封闭错误码，不引入 Worker。
+Receiver 必须在调用 `goAsync` 前完成严格广播解析。异步处理固定使用 2 个工作线程和零等待交接队列；仅当任务能立即开始时才接收，工作线程均忙时立刻对尚未过期的触发，以相同显式 action、component、data URI 和 extras 通过 `AlarmManager.setAndAllowWhileIdle` 短延迟重排并结束当前广播。重排失败只记录封闭错误码，不引入 Worker。
 
 通知内容只取已提交的数据库 payload 快照。渠道固定为 `habit_reminders_v1`，category 固定为 `CATEGORY_REMINDER`，tag 使用完整稳定 ID；`habit_name = null` 时标题固定为“习惯提醒”，正文不得泄漏名称。普通提醒正文固定为“该打卡了”，follow-up 固定为“还没有完成，记得打卡”。content Intent 必须显式指向 `${applicationId}.MainActivity`，仅携带 `habitId`、`payloadVersion`、`stableId`、`revision`，使用 immutable flag，不接受任意 route 或完成动作。
 

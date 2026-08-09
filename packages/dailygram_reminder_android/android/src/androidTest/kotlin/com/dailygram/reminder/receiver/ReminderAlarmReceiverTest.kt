@@ -27,18 +27,25 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
     private val targetContext get() = instrumentation.targetContext
     private val databaseFile get() = targetContext.getDatabasePath(DatabaseContract.DATABASE_FILE_NAME)
     private val delivered = mutableListOf<ReminderProjection>()
+    private var notificationPermissionAtSetUp = false
 
     override fun setUp() {
         super.setUp()
+        notificationPermissionAtSetUp = notificationPermissionGranted()
+        cleanFixedTestArtifacts()
         deleteDatabaseAndSidecars()
         installFixture()
         delivered.clear()
     }
 
     override fun tearDown() {
-        targetContext.getSystemService(NotificationManager::class.java).cancelAll()
-        deleteDatabaseAndSidecars()
-        super.tearDown()
+        try {
+            cleanFixedTestArtifacts()
+            deleteDatabaseAndSidecars()
+            assertEquals(notificationPermissionAtSetUp, notificationPermissionGranted())
+        } finally {
+            super.tearDown()
+        }
     }
 
     fun test01ManifestReceiverIsPrivateAndNotificationUsesClosedSnapshot() {
@@ -358,28 +365,29 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         }
     }
 
-    fun test15BurstCapacityRetriesOverflowAndEventuallyFinishesEveryDelivery() {
-        grantNotificationPermission()
-        ReminderNotificationChannels(targetContext).ensureCreated()
+    fun test15BusyWorkersImmediatelyRetryInsteadOfHoldingAcceptedPendingResult() {
         val nowUtc = System.currentTimeMillis()
         val id = "burst-overflow"
-        insertProjection(
-            id = id,
-            fireAtUtc = nowUtc - 1_000,
-            expiresAtUtc = nowUtc + 60_000,
-        )
+        val identity = AlarmIdentity(id, 1)
         val alarmGateway = AndroidAlarmGateway(targetContext)
+        val notificationManager = targetContext.getSystemService(NotificationManager::class.java)
         val blocker = CountDownLatch(1)
+        val workersStarted = CountDownLatch(2)
         try {
-            repeat(130) {
+            grantNotificationPermission()
+            ReminderNotificationChannels(targetContext).ensureCreated()
+            insertProjection(
+                id = id,
+                fireAtUtc = nowUtc - 1_000,
+                expiresAtUtc = nowUtc + 60_000,
+            )
+            repeat(2) {
                 ReminderAlarmReceiver.executor.execute {
+                    workersStarted.countDown()
                     blocker.await(30, TimeUnit.SECONDS)
                 }
             }
-            awaitCondition("receiver executor did not reach its fixed capacity") {
-                ReminderAlarmReceiver.executor.activeCount == 2 &&
-                    ReminderAlarmReceiver.executor.queue.size == 128
-            }
+            assertTrue("receiver workers did not start", workersStarted.await(5, TimeUnit.SECONDS))
             targetContext.sendBroadcast(
                 intent(
                     id = id,
@@ -387,20 +395,39 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
                     expiresAtUtc = nowUtc + 60_000,
                 ).addFlags(android.content.Intent.FLAG_RECEIVER_FOREGROUND),
             )
-            awaitCondition("executor overflow was not rescheduled", attempts = 50) {
+            awaitCondition("busy receiver workers did not reschedule immediately", attempts = 50) {
                 alarmGateway.exists(AlarmIdentity(id, 1))
+            }
+            assertTrue(
+                "receiver must not retain an accepted delivery queue",
+                ReminderAlarmReceiver.executor.queue.isEmpty(),
+            )
+            blocker.countDown()
+            awaitCondition("receiver executor did not release every worker") {
+                ReminderAlarmReceiver.executor.activeCount == 0 &&
+                    ReminderAlarmReceiver.executor.queue.isEmpty()
+            }
+            awaitCondition("rescheduled overflow delivery did not converge") {
+                value(id, "status") == "fired"
             }
         } finally {
             blocker.countDown()
+            alarmGateway.cancel(identity)
+            notificationManager.cancel(id, 0)
+            notificationManager.deleteNotificationChannel(ReminderNotificationChannels.CHANNEL_ID)
+            awaitCondition("receiver executor leaked a worker during cleanup") {
+                ReminderAlarmReceiver.executor.activeCount == 0 &&
+                    ReminderAlarmReceiver.executor.queue.isEmpty()
+            }
+            alarmGateway.cancel(identity)
+            assertFalse(alarmGateway.exists(identity))
+            assertTrue(notificationManager.activeNotifications.none { it.tag == id })
+            assertNull(
+                notificationManager.getNotificationChannel(
+                    ReminderNotificationChannels.CHANNEL_ID,
+                ),
+            )
         }
-        awaitCondition("receiver executor did not finish every accepted task") {
-            ReminderAlarmReceiver.executor.activeCount == 0 &&
-                ReminderAlarmReceiver.executor.queue.isEmpty()
-        }
-        awaitCondition("rescheduled overflow delivery did not converge") {
-            value(id, "status") == "fired"
-        }
-        alarmGateway.cancel(AlarmIdentity(id, 1))
     }
 
     fun test16RealAlarmManagerReachesManifestReceiverDatabaseAndActiveNotification() {
@@ -461,6 +488,49 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         } finally {
             alarmGateway.cancel(identity)
             notificationManager.cancel(id, 0)
+            notificationManager.deleteNotificationChannel(ReminderNotificationChannels.CHANNEL_ID)
+            assertFalse(alarmGateway.exists(identity))
+            assertTrue(notificationManager.activeNotifications.none { it.tag == id })
+            assertNull(
+                notificationManager.getNotificationChannel(
+                    ReminderNotificationChannels.CHANNEL_ID,
+                ),
+            )
+        }
+    }
+
+    fun test17SetUpRemovesFixedAlarmsChannelAndActiveNotifications() {
+        val notificationManager = targetContext.getSystemService(NotificationManager::class.java)
+        val alarmGateway = AndroidAlarmGateway(targetContext)
+        try {
+            grantNotificationPermission()
+            ReminderNotificationChannels(targetContext).ensureCreated()
+            insertProjection(id = "setup-isolation-notification")
+            ReminderNotificationFactory(targetContext).show(
+                ReminderDatabaseGateway(targetContext).readDue(NOW)
+                    .single { it.id == "setup-isolation-notification" },
+            )
+            fixedTestAlarmIdentities.forEach(::scheduleFutureTestAlarm)
+            assertTrue(fixedTestAlarmIdentities.all(alarmGateway::exists))
+            assertNotNull(
+                notificationManager.getNotificationChannel(
+                    ReminderNotificationChannels.CHANNEL_ID,
+                ),
+            )
+            assertTrue(notificationManager.activeNotifications.isNotEmpty())
+
+            setUp()
+
+            assertTrue(fixedTestAlarmIdentities.none(alarmGateway::exists))
+            assertNull(
+                notificationManager.getNotificationChannel(
+                    ReminderNotificationChannels.CHANNEL_ID,
+                ),
+            )
+            assertTrue(notificationManager.activeNotifications.isEmpty())
+        } finally {
+            fixedTestAlarmIdentities.forEach(alarmGateway::cancel)
+            notificationManager.cancelAll()
             notificationManager.deleteNotificationChannel(ReminderNotificationChannels.CHANNEL_ID)
         }
     }
@@ -539,9 +609,35 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
     }
 
     private fun grantNotificationPermission() {
-        shell(
-            "pm grant ${targetContext.packageName} ${Manifest.permission.POST_NOTIFICATIONS}",
+        shell("pm grant ${targetContext.packageName} ${Manifest.permission.POST_NOTIFICATIONS}")
+        assertTrue(notificationPermissionGranted())
+    }
+
+    private fun notificationPermissionGranted(): Boolean =
+        targetContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+
+    private fun scheduleFutureTestAlarm(identity: AlarmIdentity) {
+        val nowUtc = System.currentTimeMillis()
+        val request = ReminderScheduleRequest(
+            id = identity.stableId,
+            revision = identity.revision,
+            fireAtUtcMillis = nowUtc + 60_000,
+            expiresAtUtcMillis = nowUtc + 120_000,
+            payloadVersion = 1,
+            payloadJson = "{}",
+            preferredMode = AlarmScheduleMode.ORDINARY,
         )
+        AndroidAlarmGateway(targetContext).scheduleOrdinary(identity, request)
+    }
+
+    private fun cleanFixedTestArtifacts() {
+        val alarmGateway = AndroidAlarmGateway(targetContext)
+        fixedTestAlarmIdentities.forEach(alarmGateway::cancel)
+        targetContext.getSystemService(NotificationManager::class.java).apply {
+            cancelAll()
+            deleteNotificationChannel(ReminderNotificationChannels.CHANNEL_ID)
+        }
     }
 
     private fun shell(command: String) {
@@ -622,5 +718,9 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
 
     private companion object {
         const val NOW = 2070003600000L
+        val fixedTestAlarmIdentities = listOf(
+            AlarmIdentity("burst-overflow", 1),
+            AlarmIdentity("real-alarm-chain", 1),
+        )
     }
 }

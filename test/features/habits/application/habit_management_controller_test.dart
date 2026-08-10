@@ -310,15 +310,23 @@ final class _HabitManagementCommandsFake implements HabitManagementCommands {
   var deleteCalls = 0;
 
   @override
-  Future<void> create(CreateHabitRequest request) async {
+  Future<HabitReminderWriteMetadata> create(CreateHabitRequest request) async {
     createCalls += 1;
     if (createError case final error?) throw error;
     await createResult;
+    return const HabitReminderWriteMetadata(
+      shouldRequestNotificationPermission: false,
+      generation: 0,
+    );
   }
 
   @override
-  Future<void> edit(EditHabitRequest request) async {
+  Future<HabitReminderWriteMetadata> edit(EditHabitRequest request) async {
     combinedEditCalls += 1;
+    return const HabitReminderWriteMetadata(
+      shouldRequestNotificationPermission: false,
+      generation: 0,
+    );
   }
 
   @override

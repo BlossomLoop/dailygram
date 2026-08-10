@@ -1,8 +1,10 @@
 import 'dart:collection';
 
 import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
+import 'package:dailygram/features/reminders/application/reminder_form_draft.dart';
 
 enum HabitScheduleDraftKind { weekdays, weeklyQuota }
 
@@ -26,12 +28,14 @@ final class HabitFormDraft {
     required this.weekdaysMask,
     required this.weeklyTargetDays,
     required this.startsOn,
+    this.reminder = const ReminderFormDraft.disabled(),
   });
 
   factory HabitFormDraft.defaults({
     required RecordType recordType,
     required String unit,
     required BusinessDate startsOn,
+    FollowUpDefault followUpDefault = FollowUpDefault.defaults,
   }) {
     final defaults = switch (recordType) {
       RecordType.boolean => (target: 1000, step: 1000),
@@ -50,6 +54,7 @@ final class HabitFormDraft {
       weekdaysMask: 0x7f,
       weeklyTargetDays: 7,
       startsOn: startsOn,
+      reminder: ReminderFormDraft.defaults(followUpDefault: followUpDefault),
     );
   }
 
@@ -63,6 +68,7 @@ final class HabitFormDraft {
   final int weekdaysMask;
   final int weeklyTargetDays;
   final BusinessDate startsOn;
+  final ReminderFormDraft reminder;
 
   HabitFormDraft copyWith({
     String? name,
@@ -75,6 +81,7 @@ final class HabitFormDraft {
     int? weekdaysMask,
     int? weeklyTargetDays,
     BusinessDate? startsOn,
+    ReminderFormDraft? reminder,
   }) {
     return HabitFormDraft(
       name: name ?? this.name,
@@ -87,6 +94,7 @@ final class HabitFormDraft {
       weekdaysMask: weekdaysMask ?? this.weekdaysMask,
       weeklyTargetDays: weeklyTargetDays ?? this.weeklyTargetDays,
       startsOn: startsOn ?? this.startsOn,
+      reminder: reminder ?? this.reminder,
     );
   }
 
@@ -175,6 +183,7 @@ final class HabitFormDraft {
       sortOrder: sortOrder,
       startsOn: startsOn,
       initialSchedule: schedule,
+      reminder: reminder,
     );
   }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dailygram/app/app.dart';
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/reminder_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
 import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
@@ -14,6 +15,8 @@ import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/domain/schedule_repository.dart';
 import 'package:dailygram/features/habits/presentation/habit_form_page.dart';
+import 'package:dailygram/features/reminders/application/reminder_form_draft.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -150,7 +153,61 @@ void main() {
     await tester.tap(find.text('每周目标'));
     await tester.pump();
     expect(find.text('每周完成天数'), findsOneWidget);
-    expect(find.text('提醒'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('提醒'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('提醒'), findsOneWidget);
+  });
+
+  testWidgets('create only submits a reminder after first time confirmation', (
+    tester,
+  ) async {
+    final commands = _CommandsFake();
+    await tester.pumpWidget(_form(commands: commands));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(HabitFormPage.nameFieldKey), '晚间阅读');
+    await tester.scrollUntilVisible(
+      find.text('提醒'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    await tester.tap(find.text('提醒'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('确定'));
+    await tester.pumpAndSettle();
+    await _tapSave(tester);
+    await tester.pumpAndSettle();
+
+    final reminder = commands.created.single.reminder;
+    expect(reminder, isNotNull);
+    expect(reminder!.enabled, isTrue);
+    expect(reminder.minuteOfDays, [20 * 60]);
+  });
+
+  testWidgets('create draft uses the current global follow-up default', (
+    tester,
+  ) async {
+    final commands = _CommandsFake();
+    final reminder = ReminderFormDraft.defaults(
+      followUpDefault: const FollowUpDefault(
+        enabled: true,
+        intervalMinutes: 120,
+        count: 3,
+      ),
+    );
+    await tester.pumpWidget(_form(commands: commands, newReminder: reminder));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(HabitFormPage.nameFieldKey), '全局默认');
+
+    await _tapSave(tester);
+    await tester.pumpAndSettle();
+
+    expect(commands.created.single.reminder?.enabled, isFalse);
+    expect(commands.created.single.reminder?.followUpCount, 3);
+    expect(commands.created.single.reminder?.followUpIntervalMinutes, 120);
   });
 
   for (final recordTypeCase in [
@@ -787,6 +844,43 @@ void main() {
     expect(commands.edits.single.scheduleReplacement, isNull);
   });
 
+  testWidgets('edit loads and resubmits the habit reminder unchanged', (
+    tester,
+  ) async {
+    final commands = _CommandsFake();
+    final reminder = _reminderConfig(
+      'habit-1',
+      enabled: true,
+      minuteOfDays: const [8 * 60, 18 * 60],
+      followUpCount: 1,
+      followUpIntervalMinutes: 120,
+    );
+    await tester.pumpWidget(
+      _form(
+        habitId: 'habit-1',
+        habit: _habit(),
+        commands: commands,
+        reminder: reminder,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('08:00'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('08:00'), findsOneWidget);
+    expect(find.text('18:00'), findsOneWidget);
+    await _tapSave(tester);
+    await tester.pumpAndSettle();
+
+    expect(
+      commands.edits.single.reminder!.toConfig(habitId: 'habit-1'),
+      reminder,
+    );
+  });
+
   testWidgets('combined edit failure is reported without false success', (
     tester,
   ) async {
@@ -1029,6 +1123,8 @@ Widget _form({
   HabitManagementController? controller,
   List<Habit> habits = const [],
   String? missingHabitId,
+  ReminderConfig? reminder,
+  ReminderFormDraft? newReminder,
   TextScaler textScaler = TextScaler.noScaling,
 }) {
   return _scope(
@@ -1040,6 +1136,8 @@ Widget _form({
     controller: controller,
     habits: habits,
     missingHabitId: missingHabitId,
+    reminder: reminder,
+    newReminder: newReminder,
     child: MaterialApp(
       locale: const Locale('zh'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -1090,6 +1188,8 @@ Widget _scope({
   HabitManagementController? controller,
   List<Habit> habits = const [],
   String? missingHabitId,
+  ReminderConfig? reminder,
+  ReminderFormDraft? newReminder,
 }) {
   final overrides = [
     todayItemsProvider.overrideWith((ref) async => const []),
@@ -1099,6 +1199,8 @@ Widget _scope({
     currentBusinessDateProvider.overrideWith(
       (ref) async => BusinessDate.parse('2026-08-02'),
     ),
+    if (newReminder != null)
+      newHabitReminderDraftProvider.overrideWith((ref) async => newReminder),
     allHabitsProvider.overrideWith((ref) async => habits),
     if (habit != null)
       habitByIdProvider(habit.id).overrideWith((ref) async => habit),
@@ -1106,17 +1208,26 @@ Widget _scope({
       habitScheduleForEditProvider(
         habit.id,
       ).overrideWith((ref) async => schedule ?? _schedule(habit.id)),
+    if (habit != null)
+      habitReminderConfigProvider(
+        habit.id,
+      ).overrideWith((ref) async => reminder ?? _reminderConfig(habit.id)),
     if (missingHabitId != null)
       habitByIdProvider(missingHabitId).overrideWith((ref) async => null),
     if (missingHabitId != null)
       habitScheduleForEditProvider(
         missingHabitId,
       ).overrideWith((ref) async => null),
+    if (missingHabitId != null)
+      habitReminderConfigProvider(
+        missingHabitId,
+      ).overrideWith((ref) async => _reminderConfig(missingHabitId)),
     habitManagementCommandsProvider.overrideWithValue(
       commands ?? _CommandsFake(),
     ),
     if (controller != null)
       habitManagementControllerProvider.overrideWith((ref) => controller),
+    reminderGenerationEnqueueProvider.overrideWithValue((_) async {}),
     if (effectiveDate != null)
       habitScheduleEffectiveDateProvider(
         habit!.id,
@@ -1155,6 +1266,23 @@ HabitScheduleVersion _schedule(String habitId) => HabitScheduleVersion(
   createdAtUtc: DateTime.parse('2026-07-27T00:00:00Z'),
 );
 
+ReminderConfig _reminderConfig(
+  String habitId, {
+  bool enabled = false,
+  List<int> minuteOfDays = const [],
+  int followUpCount = 2,
+  int followUpIntervalMinutes = 30,
+}) {
+  final result = ReminderConfig.create(
+    habitId: habitId,
+    enabled: enabled,
+    minuteOfDays: minuteOfDays,
+    followUpCount: followUpCount,
+    followUpIntervalMinutes: followUpIntervalMinutes,
+  );
+  return (result as ReminderConfigSuccess).value;
+}
+
 final class _CommandsFake implements HabitManagementCommands {
   Future<void>? createResult;
   Future<void>? editResult;
@@ -1167,19 +1295,27 @@ final class _CommandsFake implements HabitManagementCommands {
   final edits = <EditHabitRequest>[];
 
   @override
-  Future<void> create(CreateHabitRequest request) async {
+  Future<HabitReminderWriteMetadata> create(CreateHabitRequest request) async {
     createCalls += 1;
     created.add(request);
     if (createError case final error?) throw error;
     await (createResult ?? Future<void>.value());
+    return HabitReminderWriteMetadata(
+      shouldRequestNotificationPermission: request.reminder?.enabled ?? false,
+      generation: 0,
+    );
   }
 
   @override
-  Future<void> edit(EditHabitRequest request) async {
+  Future<HabitReminderWriteMetadata> edit(EditHabitRequest request) async {
     combinedEditCalls += 1;
     edits.add(request);
     if (replaceError case final error?) throw error;
     await (editResult ?? Future<void>.value());
+    return HabitReminderWriteMetadata(
+      shouldRequestNotificationPermission: request.reminder?.enabled ?? false,
+      generation: 0,
+    );
   }
 
   @override

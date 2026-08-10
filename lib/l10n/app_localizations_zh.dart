@@ -486,4 +486,66 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notificationLaunchUnavailableMessage => '无法打开这条提醒，已返回今天。';
+
+  @override
+  String get reminderFormTitle => '提醒';
+
+  @override
+  String get reminderEnabledLabel => '已开启';
+
+  @override
+  String get reminderDisabledLabel => '未开启';
+
+  @override
+  String get reminderAddTimeAction => '添加普通提醒时间';
+
+  @override
+  String get reminderTimeLimitHint => '最多添加 3 个普通提醒时间';
+
+  @override
+  String get reminderFollowUpStartHint => '从最后一次普通提醒后开始';
+
+  @override
+  String get reminderFollowUpCountLabel => '追提醒次数';
+
+  @override
+  String reminderFollowUpCountValue(int count) {
+    return '$count 次';
+  }
+
+  @override
+  String get reminderFollowUpIntervalLabel => '追提醒间隔';
+
+  @override
+  String reminderMinuteValue(int minutes) {
+    return '$minutes 分钟';
+  }
+
+  @override
+  String get reminderTimePickerHelp => '选择提醒时间';
+
+  @override
+  String reminderDeleteTimeTooltip(String time) {
+    return '删除 $time';
+  }
+
+  @override
+  String get reminderClosedAnnouncement => '已关闭提醒';
+
+  @override
+  String get reminderDuplicateTimeMessage => '这个时间已经添加';
+
+  @override
+  String get reminderInvalidTimeMessage => '提醒时间无效，请重试';
+
+  @override
+  String get habitDetailReminder => '提醒';
+
+  @override
+  String get habitReminderDisabledSummary => '提醒未开启';
+
+  @override
+  String habitReminderEnabledSummary(String times, int count, int minutes) {
+    return '$times · 追提醒 $count 次，每 $minutes 分钟';
+  }
 }

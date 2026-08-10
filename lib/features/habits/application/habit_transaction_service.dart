@@ -65,8 +65,12 @@ final class HabitTransactionService {
   final String Function() _nextId;
   final TransactionFailureMapper _failureMapper;
 
-  Future<void> createHabit(CreateHabitRequest request) async {
-    final followUpDefault = (await _settingsRepository.load()).followUpDefault;
+  Future<HabitReminderWriteMetadata> createHabit(
+    CreateHabitRequest request,
+  ) async {
+    final followUpDefault = request.reminder == null
+        ? (await _settingsRepository.load()).followUpDefault
+        : null;
     return _runTransaction(() async {
       final createdAtUtc = _nowUtc();
       final habitId = _nextId();
@@ -122,9 +126,20 @@ final class HabitTransactionService {
       await _scheduleRepository.create(
         schedule_repository.CreateScheduleCommand(schedule: schedule),
       );
-      await _reminderConfigRepository.initializeForNewHabit(
-        habitId: habitId,
-        followUpDefault: followUpDefault,
+      final reminder = request.reminder;
+      if (reminder == null) {
+        await _reminderConfigRepository.initializeForNewHabit(
+          habitId: habitId,
+          followUpDefault: followUpDefault!,
+        );
+      } else {
+        await _reminderConfigRepository.save(
+          reminder.toConfig(habitId: habitId),
+        );
+      }
+      return HabitReminderWriteMetadata(
+        shouldRequestNotificationPermission: reminder?.enabled ?? false,
+        generation: await _requestedGeneration(),
       );
     });
   }
@@ -133,7 +148,7 @@ final class HabitTransactionService {
     return _runTransaction(() => _editHabitDetails(request));
   }
 
-  Future<void> editHabit(EditHabitRequest request) {
+  Future<HabitReminderWriteMetadata> editHabit(EditHabitRequest request) {
     return _runTransaction(() async {
       final scheduleReplacement = request.scheduleReplacement;
       if (scheduleReplacement != null &&
@@ -150,6 +165,23 @@ final class HabitTransactionService {
           scheduleReplacement,
         ),
       };
+      final reminder = request.reminder;
+      var shouldRequestNotificationPermission = false;
+      if (reminder != null) {
+        final previous = await _reminderConfigRepository.load(
+          request.details.habitId,
+        );
+        shouldRequestNotificationPermission =
+            !previous.enabled && reminder.enabled;
+        await _reminderConfigRepository.save(
+          reminder.toConfig(habitId: request.details.habitId),
+        );
+      }
+      return HabitReminderWriteMetadata(
+        shouldRequestNotificationPermission:
+            shouldRequestNotificationPermission,
+        generation: await _requestedGeneration(),
+      );
     });
   }
 
@@ -551,6 +583,16 @@ final class HabitTransactionService {
     } on SqliteException catch (error) {
       throw await _failureMapper(TransactionFailure.storage(cause: error));
     }
+  }
+
+  Future<int> _requestedGeneration() {
+    return _database
+        .customSelect(
+          'SELECT requested_generation FROM reminder_runtime_state '
+          'WHERE singleton_id = 1',
+        )
+        .map((row) => row.read<int>('requested_generation'))
+        .getSingle();
   }
 
   bool _isScheduled(HabitScheduleVersion schedule, BusinessDate businessDate) {

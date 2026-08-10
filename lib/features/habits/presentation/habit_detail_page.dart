@@ -1,8 +1,10 @@
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/reminder_providers.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,9 +27,10 @@ class _HabitDetailPageState extends ConsumerState<HabitDetailPage> {
     final l10n = AppLocalizations.of(context);
     final habit = ref.watch(habitByIdProvider(widget.habitId));
     final schedule = ref.watch(habitScheduleForEditProvider(widget.habitId));
+    final reminder = ref.watch(habitReminderConfigProvider(widget.habitId));
     return Scaffold(
       appBar: AppBar(title: Text(l10n.habitDetailTitle)),
-      body: _buildBody(l10n, habit, schedule),
+      body: _buildBody(l10n, habit, schedule, reminder),
     );
   }
 
@@ -35,15 +38,17 @@ class _HabitDetailPageState extends ConsumerState<HabitDetailPage> {
     AppLocalizations l10n,
     AsyncValue<Habit?> habit,
     AsyncValue<HabitScheduleVersion?> schedule,
+    AsyncValue<ReminderConfig> reminder,
   ) {
-    if (habit.isLoading || schedule.isLoading) {
+    if (habit.isLoading || schedule.isLoading || reminder.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (habit.hasError || schedule.hasError) {
+    if (habit.hasError || schedule.hasError || reminder.hasError) {
       return _ReadFailure(
         onRetry: () {
           ref.invalidate(habitByIdProvider(widget.habitId));
           ref.invalidate(habitScheduleForEditProvider(widget.habitId));
+          ref.invalidate(habitReminderConfigProvider(widget.habitId));
         },
       );
     }
@@ -56,13 +61,14 @@ class _HabitDetailPageState extends ConsumerState<HabitDetailPage> {
             ref.invalidate(habitScheduleForEditProvider(widget.habitId)),
       );
     }
-    return _buildDetail(l10n, habitValue, scheduleValue);
+    return _buildDetail(l10n, habitValue, scheduleValue, reminder.requireValue);
   }
 
   Widget _buildDetail(
     AppLocalizations l10n,
     Habit habit,
     HabitScheduleVersion schedule,
+    ReminderConfig reminder,
   ) {
     return SafeArea(
       child: ListView(
@@ -91,6 +97,10 @@ class _HabitDetailPageState extends ConsumerState<HabitDetailPage> {
           _DetailRow(
             label: l10n.habitDetailStatus,
             value: _status(l10n, habit.status),
+          ),
+          _DetailRow(
+            label: l10n.habitDetailReminder,
+            value: _reminderSummary(l10n, reminder),
           ),
           const SizedBox(height: 20),
           FilledButton.tonalIcon(
@@ -400,6 +410,23 @@ String _schedule(AppLocalizations l10n, HabitScheduleVersion value) {
   return l10n.habitScheduleWeekdaysSummary(
     selected.join(l10n.habitWeekdaySeparator),
   );
+}
+
+String _reminderSummary(AppLocalizations l10n, ReminderConfig value) {
+  if (!value.enabled) return l10n.habitReminderDisabledSummary;
+  final times = value.minuteOfDays.map(_formatReminderMinute).join('、');
+  return l10n.habitReminderEnabledSummary(
+    times,
+    value.followUpCount,
+    value.followUpIntervalMinutes,
+  );
+}
+
+String _formatReminderMinute(int minuteOfDay) {
+  final hour = minuteOfDay ~/ 60;
+  final minute = minuteOfDay % 60;
+  return '${hour.toString().padLeft(2, '0')}:'
+      '${minute.toString().padLeft(2, '0')}';
 }
 
 String _formatMilli(int value) {

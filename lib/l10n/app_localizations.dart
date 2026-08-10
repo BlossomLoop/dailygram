@@ -1011,6 +1011,114 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'无法打开这条提醒，已返回今天。'**
   String get notificationLaunchUnavailableMessage;
+
+  /// No description provided for @reminderFormTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒'**
+  String get reminderFormTitle;
+
+  /// No description provided for @reminderEnabledLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启'**
+  String get reminderEnabledLabel;
+
+  /// No description provided for @reminderDisabledLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'未开启'**
+  String get reminderDisabledLabel;
+
+  /// No description provided for @reminderAddTimeAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加普通提醒时间'**
+  String get reminderAddTimeAction;
+
+  /// No description provided for @reminderTimeLimitHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多添加 3 个普通提醒时间'**
+  String get reminderTimeLimitHint;
+
+  /// No description provided for @reminderFollowUpStartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'从最后一次普通提醒后开始'**
+  String get reminderFollowUpStartHint;
+
+  /// No description provided for @reminderFollowUpCountLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'追提醒次数'**
+  String get reminderFollowUpCountLabel;
+
+  /// No description provided for @reminderFollowUpCountValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 次'**
+  String reminderFollowUpCountValue(int count);
+
+  /// No description provided for @reminderFollowUpIntervalLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'追提醒间隔'**
+  String get reminderFollowUpIntervalLabel;
+
+  /// No description provided for @reminderMinuteValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{minutes} 分钟'**
+  String reminderMinuteValue(int minutes);
+
+  /// No description provided for @reminderTimePickerHelp.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择提醒时间'**
+  String get reminderTimePickerHelp;
+
+  /// No description provided for @reminderDeleteTimeTooltip.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除 {time}'**
+  String reminderDeleteTimeTooltip(String time);
+
+  /// No description provided for @reminderClosedAnnouncement.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭提醒'**
+  String get reminderClosedAnnouncement;
+
+  /// No description provided for @reminderDuplicateTimeMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个时间已经添加'**
+  String get reminderDuplicateTimeMessage;
+
+  /// No description provided for @reminderInvalidTimeMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒时间无效，请重试'**
+  String get reminderInvalidTimeMessage;
+
+  /// No description provided for @habitDetailReminder.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒'**
+  String get habitDetailReminder;
+
+  /// No description provided for @habitReminderDisabledSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒未开启'**
+  String get habitReminderDisabledSummary;
+
+  /// No description provided for @habitReminderEnabledSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'{times} · 追提醒 {count} 次，每 {minutes} 分钟'**
+  String habitReminderEnabledSummary(String times, int count, int minutes);
 }
 
 class _AppLocalizationsDelegate

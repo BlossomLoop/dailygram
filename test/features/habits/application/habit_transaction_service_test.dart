@@ -9,6 +9,8 @@ import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/drift_app_settings_repository.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
+import 'package:dailygram/features/habits/application/habit_form_draft.dart';
+import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
 import 'package:dailygram/features/habits/data/drift_habit_repository.dart';
 import 'package:dailygram/features/habits/data/drift_pause_repository.dart';
@@ -25,6 +27,7 @@ import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/habits/domain/schedule_repository.dart'
     as schedule_repository;
 import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
+import 'package:dailygram/features/reminders/application/reminder_form_draft.dart';
 import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:drift/drift.dart' show Variable, driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -117,6 +120,102 @@ void main() {
       expect(config.followUpIntervalMinutes, 120);
     },
   );
+
+  test(
+    'create atomically saves explicit reminder times and returns final generation',
+    () async {
+      final result = await service.createHabit(
+        _createRequest(startsOn: today, reminder: _enabledReminderDraft()),
+      );
+
+      expect(
+        await reminderConfigRepository.load('habit-1'),
+        _enabledReminderDraft().toConfig(habitId: 'habit-1'),
+      );
+      expect(result.shouldRequestNotificationPermission, isTrue);
+      expect(result.generation, await _requestedGeneration(database));
+      expect(result.generation, greaterThan(0));
+    },
+  );
+
+  test('reminder time SQL failure rolls habit and schedule back', () async {
+    await database.customStatement('''
+      CREATE TRIGGER fail_new_habit_reminder_time
+      BEFORE INSERT ON habit_reminder_times
+      BEGIN
+        SELECT RAISE(ABORT, 'forced reminder time failure');
+      END
+    ''');
+
+    await expectLater(
+      service.createHabit(
+        _createRequest(startsOn: today, reminder: _enabledReminderDraft()),
+      ),
+      throwsA(isA<StorageFailure>()),
+    );
+
+    expect(await _countRows(database, 'habits'), 0);
+    expect(await _countRows(database, 'habit_schedule_versions'), 0);
+    expect(await _countRows(database, 'habit_reminder_configs'), 0);
+    expect(await _countRows(database, 'habit_reminder_times'), 0);
+  });
+
+  test(
+    'edit saves its explicit reminder without reapplying global defaults',
+    () async {
+      await service.createHabit(_createRequest(startsOn: today));
+      await settingsRepository.setFollowUpDefault(
+        const FollowUpDefault(enabled: true, intervalMinutes: 120, count: 3),
+      );
+      final reminder = _enabledReminderDraft();
+
+      final result = await service.editHabit(
+        EditHabitRequest(
+          details: const EditHabitDetailsRequest(
+            habitId: 'habit-1',
+            name: 'Read more',
+            unit: 'pages',
+            widgetStepMilli: 1000,
+            colorToken: 'green',
+          ),
+          reminder: reminder,
+        ),
+      );
+
+      expect(
+        await reminderConfigRepository.load('habit-1'),
+        reminder.toConfig(habitId: 'habit-1'),
+      );
+      expect(result.shouldRequestNotificationPermission, isTrue);
+      expect(result.generation, await _requestedGeneration(database));
+    },
+  );
+
+  test('controller returns committed reminder metadata', () async {
+    final controller = HabitManagementController(
+      HabitTransactionCommands(service),
+      (_) {},
+    );
+    final draft = HabitFormDraft.defaults(
+      recordType: RecordType.count,
+      unit: 'pages',
+      startsOn: today,
+    ).copyWith(name: 'Read', reminder: _enabledReminderDraft());
+
+    final result = await controller.createWithReminderResult(
+      draft,
+      sortOrder: 0,
+    );
+
+    expect(result.status, HabitManagementWriteResult.success);
+    expect(result.metadata?.shouldRequestNotificationPermission, isTrue);
+    expect(result.metadata?.generation, await _requestedGeneration(database));
+    expect(
+      (controller.state as HabitManagementSuccess).reminderWriteMetadata,
+      same(result.metadata),
+    );
+    expect((await reminderConfigRepository.load('habit-1')).enabled, isTrue);
+  });
 
   test(
     'recordToday returns only after reminder invalidation is committed',
@@ -2849,6 +2948,7 @@ CreateHabitRequest _createRequest({
   required BusinessDate startsOn,
   int weekdaysMask = 0x1f,
   int? weeklyTargetDays,
+  ReminderFormDraft? reminder,
 }) {
   return CreateHabitRequest(
     name: 'Read',
@@ -2868,7 +2968,14 @@ CreateHabitRequest _createRequest({
             weeklyTargetDays: weeklyTargetDays,
             dailyTargetValueMilli: 10000,
           ),
+    reminder: reminder,
   );
+}
+
+ReminderFormDraft _enabledReminderDraft() {
+  return ReminderFormDraft.defaults(
+    followUpDefault: FollowUpDefault.defaults,
+  ).confirmFirstTime(20 * 60).addTime(8 * 60);
 }
 
 Habit _habit({
@@ -2958,6 +3065,16 @@ Future<int> _countRows(AppDatabase database, String table, {String? where}) {
   return database
       .customSelect('SELECT count(*) AS count FROM $table$predicate')
       .map((row) => row.read<int>('count'))
+      .getSingle();
+}
+
+Future<int> _requestedGeneration(AppDatabase database) {
+  return database
+      .customSelect(
+        'SELECT requested_generation FROM reminder_runtime_state '
+        'WHERE singleton_id = 1',
+      )
+      .map((row) => row.read<int>('requested_generation'))
       .getSingle();
 }
 

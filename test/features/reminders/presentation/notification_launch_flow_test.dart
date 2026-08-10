@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dailygram/app/app.dart';
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/reminder_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/app_settings_repository.dart';
@@ -12,6 +13,7 @@ import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/onboarding/presentation/onboarding_page.dart';
 import 'package:dailygram/features/reminders/application/pending_notification_target.dart';
 import 'package:dailygram/features/reminders/data/method_channel_notification_launch_source.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -225,6 +227,9 @@ Widget _app({
         habitScheduleForEditProvider(
           habitId,
         ).overrideWith((ref) async => _schedule(habitId)),
+        habitReminderConfigProvider(
+          habitId,
+        ).overrideWith((ref) async => _reminderConfig(habitId)),
       ],
     ],
     child: DailyGramApp(router: router),
@@ -267,6 +272,11 @@ HabitScheduleVersion _schedule(String habitId) => HabitScheduleVersion(
   effectiveFrom: BusinessDate.parse('2026-08-01'),
   createdAtUtc: DateTime.utc(2026, 8, 1),
 );
+
+ReminderConfig _reminderConfig(String habitId) {
+  final result = ReminderConfig.create(habitId: habitId);
+  return (result as ReminderConfigSuccess).value;
+}
 
 final class _NotificationLaunchSourceFake implements NotificationLaunchSource {
   _NotificationLaunchSourceFake([

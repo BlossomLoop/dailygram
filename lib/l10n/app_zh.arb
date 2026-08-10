@@ -317,5 +317,39 @@
   "notificationLaunchUnavailableMessage": "无法打开这条提醒，已返回今天。",
   "@notificationLaunchUnavailableMessage": {
     "description": "通知目标不存在、已归档或版本不受支持时的安全提示"
+  },
+  "reminderFormTitle": "提醒",
+  "reminderEnabledLabel": "已开启",
+  "reminderDisabledLabel": "未开启",
+  "reminderAddTimeAction": "添加普通提醒时间",
+  "reminderTimeLimitHint": "最多添加 3 个普通提醒时间",
+  "reminderFollowUpStartHint": "从最后一次普通提醒后开始",
+  "reminderFollowUpCountLabel": "追提醒次数",
+  "reminderFollowUpCountValue": "{count} 次",
+  "@reminderFollowUpCountValue": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "reminderFollowUpIntervalLabel": "追提醒间隔",
+  "reminderMinuteValue": "{minutes} 分钟",
+  "@reminderMinuteValue": {
+    "placeholders": {"minutes": {"type": "int"}}
+  },
+  "reminderTimePickerHelp": "选择提醒时间",
+  "reminderDeleteTimeTooltip": "删除 {time}",
+  "@reminderDeleteTimeTooltip": {
+    "placeholders": {"time": {"type": "String"}}
+  },
+  "reminderClosedAnnouncement": "已关闭提醒",
+  "reminderDuplicateTimeMessage": "这个时间已经添加",
+  "reminderInvalidTimeMessage": "提醒时间无效，请重试",
+  "habitDetailReminder": "提醒",
+  "habitReminderDisabledSummary": "提醒未开启",
+  "habitReminderEnabledSummary": "{times} · 追提醒 {count} 次，每 {minutes} 分钟",
+  "@habitReminderEnabledSummary": {
+    "placeholders": {
+      "times": {"type": "String"},
+      "count": {"type": "int"},
+      "minutes": {"type": "int"}
+    }
   }
 }

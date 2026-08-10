@@ -1,7 +1,9 @@
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/reminder_providers.dart';
 import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_form_draft.dart';
+import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/application/habit_schedule_preview.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
@@ -9,6 +11,9 @@ import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/presentation/record_value_codec.dart';
 import 'package:dailygram/features/habits/presentation/widgets/record_type_selector.dart';
 import 'package:dailygram/features/habits/presentation/widgets/schedule_editor.dart';
+import 'package:dailygram/features/reminders/application/reminder_form_draft.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
+import 'package:dailygram/features/reminders/presentation/widgets/reminder_form_section.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -98,10 +103,11 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     if (widget.isEditing) {
       final habit = ref.watch(habitByIdProvider(widget.habitId!));
       final schedule = ref.watch(habitScheduleForEditProvider(widget.habitId!));
-      if (habit.isLoading || today.isLoading) {
+      final reminder = ref.watch(habitReminderConfigProvider(widget.habitId!));
+      if (habit.isLoading || today.isLoading || reminder.isLoading) {
         return const Center(child: CircularProgressIndicator());
       }
-      if (habit.hasError || today.hasError) {
+      if (habit.hasError || today.hasError || reminder.hasError) {
         return _SafeState(message: l10n.habitReadFailed);
       }
       if (habit.value == null) {
@@ -116,19 +122,27 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       _initializeEdit(
         habit.requireValue!,
         schedule.requireValue!,
+        reminder.requireValue,
         today.requireValue,
       );
     } else {
-      if (today.isLoading) {
+      final reminder = ref.watch(newHabitReminderDraftProvider);
+      if (today.isLoading || reminder.isLoading) {
         return const Center(child: CircularProgressIndicator());
       }
-      if (today.hasError) return _SafeState(message: l10n.habitReadFailed);
-      _initializeCreate(l10n, today.requireValue);
+      if (today.hasError || reminder.hasError) {
+        return _SafeState(message: l10n.habitReadFailed);
+      }
+      _initializeCreate(l10n, today.requireValue, reminder.requireValue);
     }
     return _buildForm(l10n, today.requireValue);
   }
 
-  void _initializeCreate(AppLocalizations l10n, BusinessDate today) {
+  void _initializeCreate(
+    AppLocalizations l10n,
+    BusinessDate today,
+    ReminderFormDraft reminder,
+  ) {
     if (_draft != null) return;
     _minimumCreateStartsOn = today;
     _setDraft(
@@ -136,13 +150,14 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
         recordType: RecordType.count,
         unit: _defaultUnit(l10n, RecordType.count),
         startsOn: today,
-      ),
+      ).copyWith(reminder: reminder),
     );
   }
 
   void _initializeEdit(
     Habit habit,
     HabitScheduleVersion schedule,
+    ReminderConfig reminder,
     BusinessDate today,
   ) {
     if (_draft != null) return;
@@ -166,6 +181,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
           today: today,
           habitStartsOn: habit.startsOn,
         ),
+        reminder: ReminderFormDraft.fromConfig(reminder),
       ),
     );
   }
@@ -315,6 +331,13 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                ReminderFormSection(
+                  draft: draft.reminder,
+                  enabled: !_submitting,
+                  onChanged: (value) =>
+                      setState(() => _draft = draft.copyWith(reminder: value)),
+                ),
+                const SizedBox(height: 24),
                 _SectionTitle(l10n.habitWidgetStepSection),
                 Container(
                   key: _stepAnchorKey,
@@ -419,6 +442,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
           scheduleKind: current.scheduleKind,
           weekdaysMask: current.weekdaysMask,
           weeklyTargetDays: current.weeklyTargetDays,
+          reminder: current.reminder,
         );
     setState(() => _setDraft(replacement));
   }
@@ -490,12 +514,16 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
               );
         if (!mounted) return;
         final scheduledDraft = draft.copyWith(startsOn: effectiveDate);
-        final editResult = await controller.edit(
+        final editResult = await controller.editWithReminderResult(
           habitId: widget.habitId!,
           draft: scheduledDraft,
           replaceSchedule: _scheduleChanged(scheduledDraft),
         );
-        if (!mounted || _writeDidNotSucceed(editResult, controller)) return;
+        if (!mounted || _writeDidNotSucceed(editResult.status, controller)) {
+          return;
+        }
+        _invalidateEditedHabitProviders(widget.habitId!);
+        await _enqueueReminderGeneration(editResult.metadata);
       } else {
         final habits = await ref.read(allHabitsProvider.future);
         if (!mounted) return;
@@ -505,11 +533,14 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
         final sortOrder = activeOrders.isEmpty
             ? 0
             : activeOrders.reduce((a, b) => a > b ? a : b) + 1;
-        final createResult = await controller.create(
+        final createResult = await controller.createWithReminderResult(
           draft,
           sortOrder: sortOrder,
         );
-        if (!mounted || _writeDidNotSucceed(createResult, controller)) return;
+        if (!mounted || _writeDidNotSucceed(createResult.status, controller)) {
+          return;
+        }
+        await _enqueueReminderGeneration(createResult.metadata);
       }
       succeeded = true;
     } catch (error) {
@@ -557,6 +588,25 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
       _showFailureMessage(message, resetSubmitting: false);
     }
     return true;
+  }
+
+  Future<void> _enqueueReminderGeneration(
+    HabitReminderWriteMetadata? metadata,
+  ) async {
+    if (metadata == null) return;
+    try {
+      await ref.read(reminderGenerationEnqueueProvider)(metadata.generation);
+    } on Object {
+      // The committed generation remains recoverable by startup and periodic
+      // reconciliation when the immediate system request is unavailable.
+    }
+  }
+
+  void _invalidateEditedHabitProviders(String habitId) {
+    ref
+      ..invalidate(habitReminderConfigProvider(habitId))
+      ..invalidate(habitScheduleForEditProvider(habitId))
+      ..invalidate(habitScheduleEffectiveDateProvider(habitId));
   }
 
   void _showFailureMessage(String message, {bool resetSubmitting = true}) {

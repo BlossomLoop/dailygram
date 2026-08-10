@@ -14,7 +14,8 @@
 **Tech Stack:** Flutter、Riverpod、GoRouter、Drift、Material 3、flutter_test、Android ADB、
 M4B 本地 plugin。
 
-**计划状态：** G3 已冻结；M4B Task 0～6 已完成并通过独立复审，当前执行 Task 1。
+**计划状态：** G3 已冻结；M4B Task 0～6 已完成并通过独立复审；M4C Task 1 已完成，
+当前执行 Task 2。
 
 **前置：** M4A 完成；M4B Task 0 与全部 Android 执行/恢复路径、API 36 外路径矩阵和正式
 产物门禁已通过，页面实现前置已满足。Xiaomi 真机仍是 Task 5/M4 关闭门，不前置阻塞 Task 1。
@@ -51,7 +52,7 @@ Task 1 表单/事务
 
 ### Task 1：在习惯创建、编辑和详情中交付提醒配置
 
-**状态：当前执行。**
+**状态：已完成（2026-08-10）。**
 
 **Files:**
 - Create: `lib/features/reminders/application/reminder_form_draft.dart`
@@ -70,14 +71,14 @@ Task 1 表单/事务
 - Modify: `test/features/habits/presentation/habit_form_page_test.dart`
 - Modify: `test/features/habits/presentation/habit_detail_page_test.dart`
 
-- [ ] **Step 1：写表单与事务 RED 测试**
+- [x] **Step 1：写表单与事务 RED 测试**
 
 覆盖默认关闭；开启立即弹首个时间且初始 20:00；取消 picker 后仍关闭；确认后才进入 draft；
 最多三个、排序、重复；删除最后一个普通时间时，draft 自动关闭提醒并同时关闭追提醒，页面立即
 给出“已关闭提醒”的可访问提示，不再弹第二次确认；编辑不被全局默认回写；权限受限仍保存；
 习惯+schedule+reminder 任一 SQL 失败全事务回滚。
 
-- [ ] **Step 2：运行并确认 RED**
+- [x] **Step 2：运行并确认 RED**
 
 ```bash
 /Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter test --no-pub \
@@ -87,25 +88,25 @@ Task 1 表单/事务
   test/features/habits/presentation/habit_form_page_test.dart
 ```
 
-- [ ] **Step 3：实现 draft 与原子保存**
+- [x] **Step 3：实现 draft 与原子保存**
 
 新增/编辑 request 携带已校验 reminder draft；事务服务在同一 AppDatabase transaction 内保存
 habit、schedule、config/times。保存完成后 controller 返回 `shouldRequestNotificationPermission`
 和 generation；权限请求不在数据库事务中，不因拒绝回滚配置。
 
-- [ ] **Step 4：实现可访问表单区**
+- [x] **Step 4：实现可访问表单区**
 
 时间使用升序 chips/list tiles，明确“从最后一次普通提醒后开始”；三项后禁用添加并显示原因；
 错误聚焦具体控件。覆盖 2.0 字体、窄屏、深色、键盘和语义标签。
 
-- [ ] **Step 5：实现详情摘要并运行 GREEN**
+- [x] **Step 5：实现详情摘要并运行 GREEN**
 
 详情显示“08:00、18:00 · 追提醒 2 次，每 30 分钟”或“提醒未开启”，并提供编辑入口。运行
 Step 2 命令和完整 `test/features/habits/`。
 
 ### Task 2：实现提醒与权限页、诊断页和测试提醒
 
-**状态：未开始。**
+**状态：当前执行。**
 
 **Files:**
 - Create: `lib/features/reminders/application/reminder_settings_controller.dart`

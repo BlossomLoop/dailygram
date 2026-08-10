@@ -1,6 +1,17 @@
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
+import 'package:dailygram/features/reminders/application/reminder_form_draft.dart';
+
+final class HabitReminderWriteMetadata {
+  const HabitReminderWriteMetadata({
+    required this.shouldRequestNotificationPermission,
+    required this.generation,
+  });
+
+  final bool shouldRequestNotificationPermission;
+  final int generation;
+}
 
 sealed class InitialScheduleDraft {
   const InitialScheduleDraft({required this.dailyTargetValueMilli});
@@ -37,6 +48,7 @@ final class CreateHabitRequest {
     required this.sortOrder,
     required this.startsOn,
     required this.initialSchedule,
+    this.reminder,
   });
 
   final String name;
@@ -48,6 +60,7 @@ final class CreateHabitRequest {
   final int sortOrder;
   final BusinessDate startsOn;
   final InitialScheduleDraft initialSchedule;
+  final ReminderFormDraft? reminder;
 }
 
 final class EditHabitDetailsRequest {
@@ -67,10 +80,15 @@ final class EditHabitDetailsRequest {
 }
 
 final class EditHabitRequest {
-  const EditHabitRequest({required this.details, this.scheduleReplacement});
+  const EditHabitRequest({
+    required this.details,
+    this.scheduleReplacement,
+    this.reminder,
+  });
 
   final EditHabitDetailsRequest details;
   final ScheduleReplacementRequest? scheduleReplacement;
+  final ReminderFormDraft? reminder;
 }
 
 final class PauseHabitRequest {

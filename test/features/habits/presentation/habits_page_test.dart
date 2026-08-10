@@ -1,14 +1,17 @@
 import 'dart:async';
 
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/reminder_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
 import 'package:dailygram/core/errors/app_failure.dart';
+import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/presentation/habits_page.dart';
+import 'package:dailygram/features/reminders/application/reminder_form_draft.dart';
 import 'package:dailygram/features/today/presentation/today_page.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -275,6 +278,16 @@ Widget _routerApp(GoRouter router, Habit habit) {
         ),
       ),
       currentBusinessDateProvider.overrideWith((ref) async => habit.startsOn),
+      newHabitReminderDraftProvider.overrideWith(
+        (ref) async => ReminderFormDraft.defaults(
+          followUpDefault: FollowUpDefault.defaults,
+        ),
+      ),
+      habitReminderConfigProvider(habit.id).overrideWith(
+        (ref) async => ReminderFormDraft.defaults(
+          followUpDefault: FollowUpDefault.defaults,
+        ).toConfig(habitId: habit.id),
+      ),
       habitManagementCommandsProvider.overrideWithValue(_CommandsFake()),
     ],
     child: MaterialApp.router(
@@ -342,7 +355,11 @@ Habit _habit(
 
 final class _CommandsFake implements HabitManagementCommands {
   @override
-  Future<void> edit(EditHabitRequest request) async {}
+  Future<HabitReminderWriteMetadata> edit(EditHabitRequest request) async =>
+      const HabitReminderWriteMetadata(
+        shouldRequestNotificationPermission: false,
+        generation: 0,
+      );
 
   _CommandsFake({
     this.reorderFailure,
@@ -365,7 +382,11 @@ final class _CommandsFake implements HabitManagementCommands {
   @override
   Future<void> archive(ArchiveHabitRequest request) async {}
   @override
-  Future<void> create(CreateHabitRequest request) async {}
+  Future<HabitReminderWriteMetadata> create(CreateHabitRequest request) async =>
+      const HabitReminderWriteMetadata(
+        shouldRequestNotificationPermission: false,
+        generation: 0,
+      );
   @override
   Future<void> delete(DeleteHabitRequest request) async {}
   @override

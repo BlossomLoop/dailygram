@@ -9,8 +9,8 @@ import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:flutter/foundation.dart';
 
 abstract interface class HabitManagementCommands {
-  Future<void> create(CreateHabitRequest request);
-  Future<void> edit(EditHabitRequest request);
+  Future<HabitReminderWriteMetadata> create(CreateHabitRequest request);
+  Future<HabitReminderWriteMetadata> edit(EditHabitRequest request);
   Future<void> pause(PauseHabitRequest request);
   Future<void> resume(ResumeHabitRequest request);
   Future<void> archive(ArchiveHabitRequest request);
@@ -25,11 +25,12 @@ final class HabitTransactionCommands implements HabitManagementCommands {
   final HabitTransactionService _service;
 
   @override
-  Future<void> create(CreateHabitRequest request) =>
+  Future<HabitReminderWriteMetadata> create(CreateHabitRequest request) =>
       _service.createHabit(request);
 
   @override
-  Future<void> edit(EditHabitRequest request) => _service.editHabit(request);
+  Future<HabitReminderWriteMetadata> edit(EditHabitRequest request) =>
+      _service.editHabit(request);
 
   @override
   Future<void> pause(PauseHabitRequest request) => _service.pauseHabit(request);
@@ -70,7 +71,9 @@ final class HabitManagementLoading extends HabitManagementState {
 }
 
 final class HabitManagementSuccess extends HabitManagementState {
-  const HabitManagementSuccess();
+  const HabitManagementSuccess({this.reminderWriteMetadata});
+
+  final HabitReminderWriteMetadata? reminderWriteMetadata;
 }
 
 final class HabitManagementFailure extends HabitManagementState {
@@ -105,6 +108,16 @@ typedef HabitManagementRefreshCallback =
 
 enum HabitManagementWriteResult { success, failure, busy }
 
+final class HabitReminderManagementWriteResult {
+  const HabitReminderManagementWriteResult({
+    required this.status,
+    this.metadata,
+  });
+
+  final HabitManagementWriteResult status;
+  final HabitReminderWriteMetadata? metadata;
+}
+
 final class HabitManagementController extends ChangeNotifier {
   HabitManagementController(this._commands, this._refresh);
 
@@ -118,11 +131,20 @@ final class HabitManagementController extends ChangeNotifier {
   Future<HabitManagementWriteResult> create(
     HabitFormDraft draft, {
     required int sortOrder,
+  }) async {
+    return (await createWithReminderResult(draft, sortOrder: sortOrder)).status;
+  }
+
+  Future<HabitReminderManagementWriteResult> createWithReminderResult(
+    HabitFormDraft draft, {
+    required int sortOrder,
   }) {
-    return _write(
+    return _writeReminder(
       draft: draft,
-      action: () =>
-          _commands.create(draft.toCreateRequest(sortOrder: sortOrder)),
+      action: () {
+        final request = draft.toCreateRequest(sortOrder: sortOrder);
+        return _commands.create(request);
+      },
       refresh: HabitManagementRefresh(affectsToday: true),
     );
   }
@@ -131,8 +153,20 @@ final class HabitManagementController extends ChangeNotifier {
     required String habitId,
     required HabitFormDraft draft,
     required bool replaceSchedule,
+  }) async {
+    return (await editWithReminderResult(
+      habitId: habitId,
+      draft: draft,
+      replaceSchedule: replaceSchedule,
+    )).status;
+  }
+
+  Future<HabitReminderManagementWriteResult> editWithReminderResult({
+    required String habitId,
+    required HabitFormDraft draft,
+    required bool replaceSchedule,
   }) {
-    return _write(
+    return _writeReminder(
       draft: draft,
       action: () {
         _validateDraft(draft);
@@ -160,12 +194,12 @@ final class HabitManagementController extends ChangeNotifier {
                   ),
               }
             : null;
-        return _commands.edit(
-          EditHabitRequest(
-            details: details,
-            scheduleReplacement: scheduleReplacement,
-          ),
+        final request = EditHabitRequest(
+          details: details,
+          scheduleReplacement: scheduleReplacement,
+          reminder: draft.reminder,
         );
+        return _commands.edit(request);
       },
       refresh: HabitManagementRefresh(habitIds: {habitId}, affectsToday: true),
     );
@@ -249,6 +283,64 @@ final class HabitManagementController extends ChangeNotifier {
         ),
       );
       return HabitManagementWriteResult.failure;
+    } finally {
+      _writing = false;
+    }
+  }
+
+  Future<HabitReminderManagementWriteResult> _writeReminder({
+    required Future<HabitReminderWriteMetadata> Function() action,
+    required HabitManagementRefresh refresh,
+    required HabitFormDraft draft,
+  }) async {
+    if (_writing) {
+      return const HabitReminderManagementWriteResult(
+        status: HabitManagementWriteResult.busy,
+      );
+    }
+    _writing = true;
+    _setState(HabitManagementLoading(draft: draft));
+    try {
+      final metadata = await action();
+      _setState(HabitManagementSuccess(reminderWriteMetadata: metadata));
+      _refresh(refresh);
+      return HabitReminderManagementWriteResult(
+        status: HabitManagementWriteResult.success,
+        metadata: metadata,
+      );
+    } on HabitFormValidationException catch (error) {
+      _setState(
+        HabitManagementFailure(
+          failure: ValidationFailure(
+            code: 'habit_form_invalid',
+            userMessage: 'Invalid habit form.',
+            cause: error.errors,
+          ),
+          draft: draft,
+        ),
+      );
+      return const HabitReminderManagementWriteResult(
+        status: HabitManagementWriteResult.failure,
+      );
+    } on AppFailure catch (failure) {
+      _setState(HabitManagementFailure(failure: failure, draft: draft));
+      return const HabitReminderManagementWriteResult(
+        status: HabitManagementWriteResult.failure,
+      );
+    } catch (error) {
+      _setState(
+        HabitManagementFailure(
+          failure: UnexpectedFailure(
+            code: 'habit_management_unexpected',
+            userMessage: 'Habit operation failed.',
+            cause: error,
+          ),
+          draft: draft,
+        ),
+      );
+      return const HabitReminderManagementWriteResult(
+        status: HabitManagementWriteResult.failure,
+      );
     } finally {
       _writing = false;
     }

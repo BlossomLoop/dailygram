@@ -1,21 +1,33 @@
 import 'dart:async';
 
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/reminder_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
+import 'package:dailygram/core/database/app_database.dart' show AppDatabase;
 import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
+import 'package:dailygram/features/habits/data/drift_habit_repository.dart';
+import 'package:dailygram/features/habits/data/drift_schedule_repository.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
+import 'package:dailygram/features/habits/domain/habit_repository.dart'
+    as habit_repository;
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
+import 'package:dailygram/features/habits/domain/schedule_repository.dart'
+    as schedule_repository;
 import 'package:dailygram/features/habits/presentation/habit_detail_page.dart';
+import 'package:dailygram/features/habits/presentation/habit_form_page.dart';
+import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:drift/native.dart';
 
 void main() {
   testWidgets('shows the complete habit and schedule summary', (tester) async {
@@ -27,7 +39,120 @@ void main() {
     }
     expect(find.text('目标'), findsOneWidget);
     expect(find.text('单位'), findsOneWidget);
+    expect(find.text('提醒未开启'), findsOneWidget);
   });
+
+  testWidgets('shows the enabled reminder summary and edit entry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _detailApp(
+        habit: _habit(HabitStatus.active),
+        reminder: _reminderConfig(
+          enabled: true,
+          minuteOfDays: const [8 * 60, 18 * 60],
+          followUpCount: 2,
+          followUpIntervalMinutes: 30,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('08:00、18:00 · 追提醒 2 次，每 30 分钟'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('编辑习惯'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('编辑习惯'), findsOneWidget);
+  });
+
+  testWidgets(
+    'reminder edit refreshes and persists when generation enqueue is unavailable',
+    (tester) async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final habit = _habit(HabitStatus.active);
+      await DriftHabitRepository(
+        database,
+      ).create(habit_repository.CreateHabitCommand(habit: habit));
+      await DriftScheduleRepository(database).create(
+        schedule_repository.CreateScheduleCommand(schedule: _schedule()),
+      );
+      final reminderRepository = DriftReminderConfigRepository(database);
+      await reminderRepository.save(
+        _reminderConfig(
+          enabled: true,
+          minuteOfDays: const [8 * 60],
+          followUpCount: 2,
+          followUpIntervalMinutes: 30,
+        ),
+      );
+      final enqueuedGenerations = <int>[];
+      final router = createAppRouter(initialLocation: '/habits/habit-1');
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWithValue(database),
+            appPreferencesProvider.overrideWith(
+              (ref) => Stream.value(const AppPreferences.defaults()),
+            ),
+            currentBusinessDateProvider.overrideWith(
+              (ref) async => BusinessDate.parse('2026-08-01'),
+            ),
+            reminderGenerationEnqueueProvider.overrideWithValue((
+              generation,
+            ) async {
+              enqueuedGenerations.add(generation);
+              throw StateError('System enqueue unavailable.');
+            }),
+          ],
+          child: MaterialApp.router(
+            locale: const Locale('zh'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('08:00 · 追提醒 2 次，每 30 分钟'), findsOneWidget);
+
+      await _scrollAndTap(tester, '编辑习惯');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('添加普通提醒时间'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('添加普通提醒时间'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('确定'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(HabitFormPage.saveButtonKey));
+      await tester.pumpAndSettle();
+
+      expect(find.text('08:00、20:00 · 追提醒 2 次，每 30 分钟'), findsOneWidget);
+      await _scrollAndTap(tester, '编辑习惯');
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('添加普通提醒时间'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('08:00'), findsOneWidget);
+      expect(find.text('20:00'), findsOneWidget);
+      final requestedGeneration = await database
+          .customSelect(
+            'SELECT requested_generation FROM reminder_runtime_state '
+            'WHERE singleton_id = 1',
+          )
+          .map((row) => row.read<int>('requested_generation'))
+          .getSingle();
+      expect(enqueuedGenerations, [requestedGeneration]);
+    },
+  );
 
   testWidgets('history action opens a date picker bounded by the habit', (
     tester,
@@ -284,6 +409,9 @@ void main() {
           habitScheduleForEditProvider(
             'habit-1',
           ).overrideWith((ref) async => _schedule()),
+          habitReminderConfigProvider(
+            'habit-1',
+          ).overrideWith((ref) async => _reminderConfig()),
           habitManagementCommandsProvider.overrideWithValue(commands),
         ],
         child: MaterialApp(
@@ -376,10 +504,16 @@ Widget _detailApp({
   required Habit? habit,
   _CommandsFake? commands,
   HabitScheduleVersion? schedule,
+  ReminderConfig? reminder,
   TextScaler textScaler = TextScaler.noScaling,
 }) {
   return ProviderScope(
-    overrides: _overrides(habit: habit, commands: commands, schedule: schedule),
+    overrides: _overrides(
+      habit: habit,
+      commands: commands,
+      schedule: schedule,
+      reminder: reminder,
+    ),
     child: MaterialApp(
       locale: const Locale('zh'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -422,6 +556,7 @@ List<Override> _overrides({
   _CommandsFake? commands,
   HabitScheduleVersion? schedule,
   HabitManagementController? controller,
+  ReminderConfig? reminder,
 }) {
   return [
     currentBusinessDateProvider.overrideWith(
@@ -431,6 +566,9 @@ List<Override> _overrides({
     habitScheduleForEditProvider('habit-1').overrideWith(
       (ref) async => habit == null ? null : schedule ?? _schedule(),
     ),
+    habitReminderConfigProvider(
+      'habit-1',
+    ).overrideWith((ref) async => reminder ?? _reminderConfig()),
     habitManagementCommandsProvider.overrideWithValue(
       commands ?? _CommandsFake(),
     ),
@@ -480,9 +618,29 @@ HabitScheduleVersion _schedule({
   createdAtUtc: DateTime.utc(2026, 8, 1),
 );
 
+ReminderConfig _reminderConfig({
+  bool enabled = false,
+  List<int> minuteOfDays = const [],
+  int followUpCount = 2,
+  int followUpIntervalMinutes = 30,
+}) {
+  final result = ReminderConfig.create(
+    habitId: 'habit-1',
+    enabled: enabled,
+    minuteOfDays: minuteOfDays,
+    followUpCount: followUpCount,
+    followUpIntervalMinutes: followUpIntervalMinutes,
+  );
+  return (result as ReminderConfigSuccess).value;
+}
+
 final class _CommandsFake implements HabitManagementCommands {
   @override
-  Future<void> edit(EditHabitRequest request) async {}
+  Future<HabitReminderWriteMetadata> edit(EditHabitRequest request) async =>
+      const HabitReminderWriteMetadata(
+        shouldRequestNotificationPermission: false,
+        generation: 0,
+      );
 
   _CommandsFake({
     this.deleteCompleter,
@@ -523,7 +681,11 @@ final class _CommandsFake implements HabitManagementCommands {
   }
 
   @override
-  Future<void> create(CreateHabitRequest request) async {}
+  Future<HabitReminderWriteMetadata> create(CreateHabitRequest request) async =>
+      const HabitReminderWriteMetadata(
+        shouldRequestNotificationPermission: false,
+        generation: 0,
+      );
   @override
   Future<void> reorder(ReorderHabitsRequest request) async {}
 }

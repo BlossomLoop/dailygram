@@ -82,7 +82,7 @@ G5 设备与发布闭环
 | M3B 习惯管理 | M3A | FR-HABIT-001～006 的非提醒部分；P-004、P-005、P-007 | `PRD.md` §5.2、`PAGES.md` §4 | [`M3B`](superpowers/plans/2026-08-01-m3b-habit-management.md) | controller/form/repository/integration | API 36 管理路径 | 完成 |
 | M3C 今天与历史记录 | M3B | FR-TODAY-001～003、005、006 习惯部分；FR-RECORD-001～005；P-003、P-006 | `PRD.md` §5.1/5.3、`PAGES.md` §3 | [`M3C`](superpowers/plans/2026-08-01-m3c-today-recording.md) | projection/controller/page/full regression | API 36 用户闭环 | 完成 |
 | M4A 提醒规则与 schema v3 | M3C | FR-REMINDER-001～005；FR-HABIT-002/003/005 提醒部分 | [`M4 设计`](superpowers/plans/2026-08-03-m4-local-reminders-design.md) §3～6 | [`M4A`](superpowers/plans/2026-08-03-m4a-reminder-rules-schema-v3.md)，Task 1～6 已完成 | planner/reconciler/schema/migration/fixture；全仓 800/800 | 不单独宣称设备完成 | 完成 |
-| M4B Android 调度与恢复 | M4A | FR-REMINDER-006～008；P-015、P-019 平台能力 | `M4 设计` §4/6/8/9/14 | [`M4B`](superpowers/plans/2026-08-03-m4b-android-reminder-runtime.md)，Task 0～3 完成，当前 Task 4 | 全仓 840/840、API 36 native 35/35、Debug/Release/AAR、独立双复审 GO | headless、数据库、Alarm/渠道、Receiver CAS、真实通知链通过；系统恢复/导航待 Task 4～6 | 进行中；C1/C2 已关闭 |
+| M4B Android 调度与恢复 | M4A | FR-REMINDER-006～008；P-015、P-019 平台能力 | `M4 设计` §4/6/8/9/14 | [`M4B`](superpowers/plans/2026-08-03-m4b-android-reminder-runtime.md)，Task 0～4 完成，当前 Task 5 | 全仓 859/859、API 36 plugin 56/56、App 真链/冷进程两阶段、Debug/Release APK+AAR、独立双复审 GO | headless、数据库、Alarm/渠道、Receiver CAS、真实通知、系统恢复与 WorkManager 收敛通过；导航/完整门禁待 Task 5～6 | 进行中；C1/C2 与 Task 4 已关闭 |
 | M4C 页面、诊断与提醒验收 | M4B | FR-TODAY-001 提醒优先级；P-003、P-004、P-005、P-014、P-015、P-019 提醒部分 | `M4 设计` §7/10 | [`M4C`](superpowers/plans/2026-08-03-m4c-reminder-ui-device-acceptance.md)，G3 已冻结 | Flutter widget/integration/full regression | API 36 + Xiaomi 真机矩阵 | G3 已冻结，代码未开始 |
 | M5 Android 小组件 | M4C | FR-WIDGET-001～007；系统桌面入口 | `PRD.md` §5.5、`PAGES.md` §6、`ARCHITECTURE.md` §6 | 阶段开始前建立 | Kotlin/Dart 契约、instrumentation、回归 | API 28/36 + Xiaomi 启动器 | 概要基线 |
 | M6 纪念日 | M4C | FR-ANNIV-001～006、FR-TODAY-004/006 纪念日部分；P-011、P-012、P-013 | `PRD.md` §4.4/5.6、`DATA_MODEL.md` 纪念日表 | 阶段开始前建立 | 公历/农历/闰月/提醒 fixture | Android 模拟器；iOS 仅共享规则 | 概要基线 |
@@ -123,11 +123,12 @@ G5 设备与发布闭环
 ## 6. M4 当前执行门
 
 M4 产品与技术设计已由用户确认，G2 工程评审、G3 三份执行计划冻结和 M4A Task 1～6
-均已完成。M4B Task 0～3 已通过 headless/plugin/真实数据库阻断门、Kotlin 严格契约与投影网关、
-AlarmManager/固定渠道、Receiver CAS/真实通知、API 36 矩阵及独立规格与代码质量复审；当前固定
-执行门为 Task 4。继续按 Task 4～6 → M4C 顺序，每完成
+均已完成。M4B Task 0～4 已通过 headless/plugin/真实数据库阻断门、Kotlin 严格契约与投影网关、
+AlarmManager/固定渠道、Receiver CAS/真实通知、系统事件恢复、WorkManager 冷/热进程链、API 36
+矩阵及独立规格与代码质量复审；当前固定执行门为 Task 5。继续按 Task 5～6 → M4C 顺序，每完成
 一项同步本矩阵与 `DELIVERY_STATUS.md`；只有 M4C 页面和设备矩阵完成后才关闭 M4。
 
 M4A Task 1～6 与 M4B Task 0～1 已随 `ecdda74` 推送至 `origin/main`，计划与交付状态已随
 `7f623c2` 推送，Task 2 开发检查点重置已随 `778d4d2` 推送。Task 2 已以 `f0feefe` 推送至
-远端任务分支；当前 `codex/m4b-task3-receiver-notification` 已形成 Task 3 干净检查点。
+远端任务分支；当前 `codex/m4b-task4-system-recovery` 已完成 Task 4 代码、门禁和文档收口，
+尚未提交或 push。

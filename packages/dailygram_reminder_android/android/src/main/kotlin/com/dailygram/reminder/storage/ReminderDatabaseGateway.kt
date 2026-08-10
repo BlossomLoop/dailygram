@@ -17,6 +17,7 @@ enum class ReminderDatabaseErrorCode {
     SCHEMA_INCOMPATIBLE,
     SCHEMA_CORRUPT,
     DATABASE_BUSY,
+    GENERATION_CONFLICT,
     DATABASE_FAILURE,
 }
 
@@ -34,13 +35,25 @@ data class ReminderDatabaseDiagnostics(
     val busyTimeoutMillis: Int,
 )
 
+enum class SystemRecoveryEvent(val databaseValue: String) {
+    BOOT("boot"),
+    TIME_CHANGED("time_changed"),
+    TIMEZONE_CHANGED("timezone_changed"),
+    EXACT_ALARM_PERMISSION_CHANGED("exact_alarm_permission_changed"),
+}
+
+data class ReminderProjectionIdentity(
+    val id: String,
+    val scheduleRevision: Long,
+)
+
 class ReminderDatabaseGateway internal constructor(
     context: Context,
     private val corruptionObserver: () -> Unit,
 ) {
     constructor(context: Context) : this(context, corruptionObserver = {})
 
-    private val databasePath: File = context.getDatabasePath(DatabaseContract.DATABASE_FILE_NAME)
+    private val databasePath: File = DatabaseContract.databaseFile(context)
     private val nonDestructiveCorruptionHandler = DatabaseErrorHandler { database ->
         corruptionObserver()
         Log.e(LOG_TAG, "SQLite corruption reported for ${database.path}; files preserved.")
@@ -72,6 +85,87 @@ class ReminderDatabaseGateway internal constructor(
             database.rawQuery(READ_FUTURE_SQL, arrayOf(nowUtc.toString())).use { cursor ->
                 cursor.readFutureProjections()
             }
+        }
+    }
+
+    fun readSystemRecoveryFuture(nowUtc: Long): List<FutureReminderProjection> {
+        requireNonNegative(nowUtc)
+        return withValidatedDatabase { database, _ ->
+            database.rawQuery(
+                READ_SYSTEM_RECOVERY_FUTURE_SQL,
+                arrayOf(nowUtc.toString()),
+            ).use { cursor -> cursor.readFutureProjections() }
+        }
+    }
+
+    fun recordSystemRecovery(
+        event: SystemRecoveryEvent,
+        failed: List<ReminderProjectionIdentity>,
+        nowUtc: Long,
+    ): Long {
+        requireNonNegative(nowUtc)
+        validateFailedRecoveryIdentities(failed)
+        return withValidatedDatabase { database, _ ->
+            database.beginTransactionNonExclusive()
+            try {
+                val expectedGeneration = database.readSystemRecoveryGeneration()
+                val nextGeneration = nextGeneration(expectedGeneration)
+                failed.forEach { identity ->
+                    val values = ContentValues().apply {
+                        put("status", "planned")
+                        putNull("scheduled_mode")
+                        put("updated_at_utc", nowUtc)
+                    }
+                    requireRecoveryWrite(
+                        database.update(
+                            DatabaseContract.SCHEDULED_NOTIFICATIONS_TABLE,
+                            values,
+                            RECOVERY_RESET_PREDICATE,
+                            arrayOf(identity.id, identity.scheduleRevision.toString()),
+                        ),
+                    )
+                }
+                val runtimeValues = ContentValues().apply {
+                    put("last_recovery_event", event.databaseValue)
+                    put("last_recovery_at_utc", nowUtc)
+                    put("requested_generation", nextGeneration)
+                }
+                requireGenerationWrite(
+                    database.update(
+                        REMINDER_RUNTIME_STATE_TABLE,
+                        runtimeValues,
+                        GENERATION_CAS_PREDICATE,
+                        arrayOf(expectedGeneration.toString()),
+                    ),
+                )
+                database.setTransactionSuccessful()
+                nextGeneration
+            } finally {
+                database.endTransaction()
+            }
+        }
+    }
+
+    fun advanceSystemGeneration(): Long = withValidatedDatabase { database, _ ->
+        database.beginTransactionNonExclusive()
+        try {
+            val expectedGeneration = database.readSystemGeneration()
+            val nextGeneration = nextGeneration(expectedGeneration)
+            val values = ContentValues().apply {
+                put("requested_generation", nextGeneration)
+            }
+            requireGenerationWrite(
+                database.update(
+                    REMINDER_RUNTIME_STATE_TABLE,
+                    values,
+                    GENERATION_CAS_PREDICATE,
+                    arrayOf(expectedGeneration.toString()),
+                ),
+            )
+            database.setTransactionSuccessful()
+            nextGeneration
+        } finally {
+            database.endTransaction()
         }
     }
 
@@ -202,6 +296,37 @@ class ReminderDatabaseGateway internal constructor(
             throw ReminderContractException(ContractViolationCode.INVALID_VALUE)
         }
         requireNonNegative(updatedAtUtc)
+    }
+
+    private fun validateFailedRecoveryIdentities(failed: List<ReminderProjectionIdentity>) {
+        if (failed.size > MAX_RECOVERY_FAILURES ||
+            failed.any { it.id.isBlank() || it.scheduleRevision <= 0 } ||
+            failed.map { it.id }.toSet().size != failed.size
+        ) {
+            throw ReminderContractException(ContractViolationCode.INVALID_VALUE)
+        }
+    }
+
+    private fun nextGeneration(expectedGeneration: Long): Long {
+        if (expectedGeneration < 0) {
+            throw ReminderDatabaseException(ReminderDatabaseErrorCode.SCHEMA_CORRUPT)
+        }
+        if (expectedGeneration == Long.MAX_VALUE) {
+            throw ReminderContractException(ContractViolationCode.INVALID_VALUE)
+        }
+        return expectedGeneration + 1
+    }
+
+    private fun requireRecoveryWrite(changed: Int) {
+        if (changed != 1) {
+            throw ReminderDatabaseException(ReminderDatabaseErrorCode.GENERATION_CONFLICT)
+        }
+    }
+
+    private fun requireGenerationWrite(changed: Int) {
+        if (changed != 1) {
+            throw ReminderDatabaseException(ReminderDatabaseErrorCode.GENERATION_CONFLICT)
+        }
     }
 
     private fun executeConditionalUpdate(
@@ -459,6 +584,22 @@ class ReminderDatabaseGateway internal constructor(
             cursor.requiredString(0)
         }
 
+    private fun SQLiteDatabase.readSystemRecoveryGeneration(): Long =
+        readGeneration(READ_SYSTEM_RECOVERY_GENERATION_SQL)
+
+    private fun SQLiteDatabase.readSystemGeneration(): Long =
+        readGeneration(READ_SYSTEM_GENERATION_SQL)
+
+    private fun SQLiteDatabase.readGeneration(sql: String): Long =
+        rawQuery(sql, null).use { cursor ->
+            if (!cursor.moveToFirst() || cursor.count != 1 ||
+                cursor.requiredLong(0) != DatabaseContract.METADATA_SINGLETON_ID.toLong()
+            ) {
+                throw ReminderDatabaseException(ReminderDatabaseErrorCode.SCHEMA_CORRUPT)
+            }
+            cursor.requiredLong(1)
+        }
+
     private fun requireNonNegative(value: Long) {
         if (value < 0) {
             throw ReminderContractException(ContractViolationCode.INVALID_VALUE)
@@ -479,6 +620,8 @@ class ReminderDatabaseGateway internal constructor(
 
     private companion object {
         const val LOG_TAG = "DailygramReminderDb"
+        const val MAX_RECOVERY_FAILURES = 128
+        const val REMINDER_RUNTIME_STATE_TABLE = "reminder_runtime_state"
         const val READ_SCHEMA_METADATA_SQL =
             "SELECT singleton_id, schema_version, minimum_reader_version " +
                 "FROM schema_metadata WHERE singleton_id = 1"
@@ -493,6 +636,17 @@ class ReminderDatabaseGateway internal constructor(
                 "scheduled_mode, payload_version, payload " +
                 "FROM scheduled_notifications " +
                 "WHERE status = 'scheduled' AND fire_at_utc >= ?"
+        const val READ_SYSTEM_RECOVERY_FUTURE_SQL =
+            "SELECT id, fire_at_utc, expires_at_utc, status, schedule_revision, " +
+                "scheduled_mode, payload_version, payload " +
+                "FROM scheduled_notifications " +
+                "WHERE status = 'scheduled' AND fire_at_utc > ?"
+        const val READ_SYSTEM_RECOVERY_GENERATION_SQL =
+            "SELECT singleton_id, requested_generation FROM reminder_runtime_state " +
+                "WHERE singleton_id = 1"
+        const val READ_SYSTEM_GENERATION_SQL =
+            "SELECT singleton_id, requested_generation FROM reminder_runtime_state " +
+                "WHERE singleton_id = 1"
         const val READ_RECEIVER_TRIGGER_SQL =
             "SELECT id, owner_type, owner_id, source_time_id, business_date, " +
                 "fire_at_utc, expires_at_utc, kind, sequence, status, " +
@@ -507,6 +661,10 @@ class ReminderDatabaseGateway internal constructor(
                 "AND business_date = ? AND status = 'scheduled' AND fire_at_utc <= ?"
         const val RECEIVER_TERMINAL_PREDICATE =
             "id = ? AND status = 'scheduled' AND schedule_revision = ?"
+        const val RECOVERY_RESET_PREDICATE = RECEIVER_TERMINAL_PREDICATE
+        const val GENERATION_CAS_PREDICATE =
+            "singleton_id = 1 AND requested_generation = ? " +
+                "AND requested_generation < 9223372036854775807"
     }
 }
 

@@ -447,7 +447,7 @@ void main() {
       for (final operation in operations) operation['id'] as String: operation,
     };
 
-    expect(operationsById.keys, kotlinGatewayAllowedOperationIds);
+    expect(operationsById.keys, _expectedKotlinGatewayOperationIds);
     expect(operationsById.keys, _expectedOperations.keys);
 
     final schemaColumns = <String, Set<String>>{
@@ -512,7 +512,7 @@ void main() {
         operandSources.add(operand['source']! as String);
       }
     }
-    expect(operators, kotlinGatewayAllowedPredicateOperators);
+    expect(operators, _allowedPredicateOperators);
     expect(operandSources, kotlinGatewayAllowedOperandSources);
     expect(resultCardinalities, kotlinGatewayAllowedResultCardinalities);
 
@@ -530,16 +530,242 @@ void main() {
       {
         databaseContractRecordWriteTransactionId,
         databaseContractReceiverDeliveryClaimTransactionId,
+        _systemRecoveryTransactionId,
+        _systemGenerationTransactionId,
         'none',
       },
     );
   });
 
+  test('system recovery gateway authority declares its closed surface', () {
+    final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
+    final operations = _objects(
+      gateway['allowedOperations'],
+      'allowedOperations',
+    );
+    final transactions = _objects(gateway['transactions'], 'transactions');
+    final operationsById = {
+      for (final operation in operations) operation['id']! as String: operation,
+    };
+    final transactionsById = {
+      for (final transaction in transactions)
+        transaction['id']! as String: transaction,
+    };
+
+    expect(
+      operationsById[_systemRecoveryFutureReadId],
+      _expectedSystemRecoveryFutureRead,
+    );
+    expect(
+      operationsById[_systemRecoveryGenerationReadId],
+      _expectedSystemRecoveryGenerationRead,
+    );
+    expect(
+      operationsById[_systemGenerationReadId],
+      _expectedSystemGenerationRead,
+    );
+    expect(
+      operationsById[_systemRecoveryResetId],
+      _expectedSystemRecoveryReset,
+    );
+    expect(
+      operationsById[_systemRecoveryRecordId],
+      _expectedSystemRecoveryRecord,
+    );
+    expect(
+      operationsById[_systemGenerationAdvanceId],
+      _expectedSystemGenerationAdvance,
+    );
+    expect(
+      transactionsById[_systemRecoveryTransactionId],
+      _expectedSystemRecoveryTransaction,
+    );
+    expect(
+      transactionsById[_systemGenerationTransactionId],
+      _expectedSystemGenerationTransaction,
+    );
+  });
+
+  test('system recovery authority rejects every structural mutation', () {
+    final mutations = <String, void Function(Map<String, Object?>)>{
+      for (final operationId in _systemRecoveryOperationIds) ...{
+        '$operationId unknown field': (mutated) {
+          _operationById(mutated, operationId)['unknown'] = true;
+        },
+        '$operationId missing field': (mutated) {
+          _operationById(mutated, operationId).remove('columns');
+        },
+      },
+      for (final transactionId in {
+        _systemRecoveryTransactionId,
+        _systemGenerationTransactionId,
+      }) ...{
+        '$transactionId unknown field': (mutated) {
+          _transactionById(mutated, transactionId)['unknown'] = true;
+        },
+        '$transactionId missing field': (mutated) {
+          _transactionById(mutated, transactionId).remove('atomic');
+        },
+      },
+      'future boundary operator': (mutated) {
+        _predicateByColumn(
+          _operationById(mutated, _systemRecoveryFutureReadId),
+          'fire_at_utc',
+        )['operator'] = 'greater_than_or_equal';
+      },
+      'reset status predicate': (mutated) {
+        _object(
+          _predicateByColumn(
+            _operationById(mutated, _systemRecoveryResetId),
+            'status',
+          )['operand'],
+          'reset.status.operand',
+        )['value'] = 'planned';
+      },
+      'reset null assignment': (mutated) {
+        _object(
+          _assignmentByColumn(
+            _operationById(mutated, _systemRecoveryResetId),
+            'scheduled_mode',
+          )['value'],
+          'reset.scheduledMode.value',
+        )['value'] = 'ordinary';
+      },
+      'recovery event allowlist': (mutated) {
+        final value = _object(
+          _assignmentByColumn(
+            _operationById(mutated, _systemRecoveryRecordId),
+            'last_recovery_event',
+          )['value'],
+          'recovery.event.value',
+        );
+        (value['allowedValues']! as List<Object?>).add('package_replaced');
+      },
+      'generation expected operand': (mutated) {
+        _object(
+          _predicateByColumn(
+            _operationById(mutated, _systemGenerationAdvanceId),
+            'requested_generation',
+            operator: 'equals',
+          )['operand'],
+          'generation.expected.operand',
+        )['parameter'] = 'next_generation';
+      },
+      'generation next assignment': (mutated) {
+        _object(
+          _assignmentByColumn(
+            _operationById(mutated, _systemGenerationAdvanceId),
+            'requested_generation',
+          )['value'],
+          'generation.next.value',
+        )['parameter'] = 'expected_generation';
+      },
+      'recovery repeatable operation': (mutated) {
+        _transactionById(
+          mutated,
+          _systemRecoveryTransactionId,
+        )['repeatableOperationId'] = _systemRecoveryRecordId;
+      },
+      'recovery operation order': (mutated) {
+        final ordered =
+            _transactionById(
+                  mutated,
+                  _systemRecoveryTransactionId,
+                )['orderedOperationIds']!
+                as List<Object?>;
+        ordered.insert(0, ordered.removeLast());
+      },
+      'recovery atomic': (mutated) {
+        _transactionById(mutated, _systemRecoveryTransactionId)['atomic'] =
+            false;
+      },
+      'recovery maximum repeat': (mutated) {
+        _transactionById(
+          mutated,
+          _systemRecoveryTransactionId,
+        )['maximumRepeatCount'] = 129;
+      },
+      'recovery rollback': (mutated) {
+        _transactionById(
+          mutated,
+          _systemRecoveryTransactionId,
+        )['rollbackOnUnexpectedAffectedRows'] = false;
+      },
+      'recovery expected rows': (mutated) {
+        _transactionById(
+          mutated,
+          _systemRecoveryTransactionId,
+        )['expectedAffectedRowsPerWrite'] = 0;
+      },
+      'generation successor relation': (mutated) {
+        _object(
+          _transactionById(
+            mutated,
+            _systemGenerationTransactionId,
+          )['generationAdvance'],
+          'generationAdvance',
+        )['relation'] = 'greater_than';
+      },
+    };
+    final accepted = <String>[];
+    for (final mutation in mutations.entries) {
+      final mutated = _clone(contract);
+      mutation.value(mutated);
+      if (_runCatchingValidation(mutated)) accepted.add(mutation.key);
+    }
+    expect(
+      accepted,
+      isEmpty,
+      reason: 'accepted system recovery mutations: $accepted',
+    );
+  });
+
+  test(
+    'generation reads are bound to and ordered within their transactions',
+    () {
+      final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
+      final operations = {
+        for (final operation in _objects(
+          gateway['allowedOperations'],
+          'allowedOperations',
+        ))
+          operation['id']! as String: operation,
+      };
+
+      expect(
+        operations['read_system_recovery_generation']?['transaction'],
+        _systemRecoveryTransactionId,
+      );
+      expect(
+        operations['read_system_generation']?['transaction'],
+        _systemGenerationTransactionId,
+      );
+      expect(
+        _transactionById(
+          contract,
+          _systemRecoveryTransactionId,
+        )['orderedOperationIds'],
+        [
+          'read_system_recovery_generation',
+          _systemRecoveryResetId,
+          _systemRecoveryRecordId,
+        ],
+      );
+      expect(
+        _transactionById(
+          contract,
+          _systemGenerationTransactionId,
+        )['orderedOperationIds'],
+        ['read_system_generation', _systemGenerationAdvanceId],
+      );
+    },
+  );
+
   test('record write is one ordered short atomic transaction', () {
     final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
     final transactions = _objects(gateway['transactions'], 'transactions');
 
-    expect(transactions, hasLength(2));
+    expect(transactions, hasLength(4));
     final recordWrite = transactions.singleWhere(
       (transaction) =>
           transaction['id'] == databaseContractRecordWriteTransactionId,
@@ -1245,6 +1471,272 @@ const _expectedRuntimeAssignments = <Map<String, Object>>[
   },
 ];
 
+const _systemRecoveryFutureReadId =
+    'read_system_recovery_future_scheduled_notifications';
+const _systemRecoveryGenerationReadId = 'read_system_recovery_generation';
+const _systemRecoveryResetId = 'reset_failed_system_recovery_notification';
+const _systemRecoveryRecordId = 'record_system_recovery_and_advance_generation';
+const _systemGenerationAdvanceId = 'advance_system_generation';
+const _systemGenerationReadId = 'read_system_generation';
+const _systemRecoveryTransactionId = 'system_recovery_record_and_advance';
+const _systemGenerationTransactionId = 'system_generation_advance';
+const _maximumGeneration = 9223372036854775807;
+
+const _systemRecoveryOperationIds = <String>{
+  _systemRecoveryFutureReadId,
+  _systemRecoveryGenerationReadId,
+  _systemRecoveryResetId,
+  _systemRecoveryRecordId,
+  _systemGenerationAdvanceId,
+  _systemGenerationReadId,
+};
+const _expectedKotlinGatewayOperationIds = <String>{
+  ...kotlinGatewayAllowedOperationIds,
+  ..._systemRecoveryOperationIds,
+};
+const _allowedPredicateOperators = <String>{
+  ...kotlinGatewayAllowedPredicateOperators,
+  'greater_than',
+};
+const _expectedSystemRecoveryFutureRead = <String, Object>{
+  'id': _systemRecoveryFutureReadId,
+  'action': 'select',
+  'transaction': 'none',
+  'table': 'scheduled_notifications',
+  'columns': [
+    'id',
+    'fire_at_utc',
+    'expires_at_utc',
+    'status',
+    'schedule_revision',
+    'scheduled_mode',
+    'payload_version',
+    'payload',
+  ],
+  'predicates': [
+    {
+      'column': 'status',
+      'operator': 'equals',
+      'operand': {'source': 'literal', 'value': 'scheduled'},
+    },
+    {
+      'column': 'fire_at_utc',
+      'operator': 'greater_than',
+      'operand': {'source': 'parameter', 'parameter': 'now_utc'},
+    },
+  ],
+  'resultCardinality': 'many',
+  'updateColumns': [],
+};
+
+const _expectedSystemRecoveryGenerationRead = <String, Object>{
+  'id': _systemRecoveryGenerationReadId,
+  'action': 'select',
+  'transaction': _systemRecoveryTransactionId,
+  'table': 'reminder_runtime_state',
+  'columns': ['singleton_id', 'requested_generation'],
+  'predicates': [
+    {
+      'column': 'singleton_id',
+      'operator': 'equals',
+      'operand': {'source': 'literal', 'value': 1},
+    },
+  ],
+  'resultCardinality': 'exactly_one',
+  'updateColumns': [],
+};
+
+const _expectedSystemGenerationRead = <String, Object>{
+  'id': _systemGenerationReadId,
+  'action': 'select',
+  'transaction': _systemGenerationTransactionId,
+  'table': 'reminder_runtime_state',
+  'columns': ['singleton_id', 'requested_generation'],
+  'predicates': [
+    {
+      'column': 'singleton_id',
+      'operator': 'equals',
+      'operand': {'source': 'literal', 'value': 1},
+    },
+  ],
+  'resultCardinality': 'exactly_one',
+  'updateColumns': [],
+};
+
+const _expectedSystemRecoveryReset = <String, Object>{
+  'id': _systemRecoveryResetId,
+  'action': 'update_conditional',
+  'transaction': _systemRecoveryTransactionId,
+  'table': 'scheduled_notifications',
+  'columns': [
+    'id',
+    'status',
+    'schedule_revision',
+    'scheduled_mode',
+    'updated_at_utc',
+  ],
+  'predicates': [
+    {
+      'column': 'id',
+      'operator': 'equals',
+      'operand': {'source': 'parameter', 'parameter': 'id'},
+    },
+    {
+      'column': 'status',
+      'operator': 'equals',
+      'operand': {'source': 'literal', 'value': 'scheduled'},
+    },
+    {
+      'column': 'schedule_revision',
+      'operator': 'equals',
+      'operand': {'source': 'parameter', 'parameter': 'schedule_revision'},
+    },
+  ],
+  'resultCardinality': 'exactly_one',
+  'updateColumns': ['status', 'scheduled_mode', 'updated_at_utc'],
+  'parameters': [
+    {'name': 'id', 'type': 'TEXT', 'nullable': false},
+    {'name': 'schedule_revision', 'type': 'INTEGER', 'nullable': false},
+    {'name': 'updated_at_utc', 'type': 'INTEGER', 'nullable': false},
+  ],
+  'assignments': [
+    {
+      'column': 'status',
+      'value': {'source': 'literal', 'value': 'planned'},
+    },
+    {
+      'column': 'scheduled_mode',
+      'value': {'source': 'literal', 'value': null},
+    },
+    {
+      'column': 'updated_at_utc',
+      'value': {'source': 'parameter', 'parameter': 'updated_at_utc'},
+    },
+  ],
+};
+
+const _generationPredicates = <Map<String, Object>>[
+  {
+    'column': 'singleton_id',
+    'operator': 'equals',
+    'operand': {'source': 'literal', 'value': 1},
+  },
+  {
+    'column': 'requested_generation',
+    'operator': 'equals',
+    'operand': {'source': 'parameter', 'parameter': 'expected_generation'},
+  },
+  {
+    'column': 'requested_generation',
+    'operator': 'less_than',
+    'operand': {'source': 'literal', 'value': _maximumGeneration},
+  },
+];
+
+const _expectedSystemRecoveryRecord = <String, Object>{
+  'id': _systemRecoveryRecordId,
+  'action': 'update_conditional',
+  'transaction': _systemRecoveryTransactionId,
+  'table': 'reminder_runtime_state',
+  'columns': [
+    'singleton_id',
+    'last_recovery_event',
+    'last_recovery_at_utc',
+    'requested_generation',
+  ],
+  'predicates': _generationPredicates,
+  'resultCardinality': 'exactly_one',
+  'updateColumns': [
+    'last_recovery_event',
+    'last_recovery_at_utc',
+    'requested_generation',
+  ],
+  'parameters': [
+    {'name': 'expected_generation', 'type': 'INTEGER', 'nullable': false},
+    {'name': 'next_generation', 'type': 'INTEGER', 'nullable': false},
+    {'name': 'recovery_event', 'type': 'TEXT', 'nullable': false},
+    {'name': 'now_utc', 'type': 'INTEGER', 'nullable': false},
+  ],
+  'assignments': [
+    {
+      'column': 'last_recovery_event',
+      'value': {
+        'source': 'parameter',
+        'parameter': 'recovery_event',
+        'allowedValues': [
+          'boot',
+          'time_changed',
+          'timezone_changed',
+          'exact_alarm_permission_changed',
+        ],
+      },
+    },
+    {
+      'column': 'last_recovery_at_utc',
+      'value': {'source': 'parameter', 'parameter': 'now_utc'},
+    },
+    {
+      'column': 'requested_generation',
+      'value': {'source': 'parameter', 'parameter': 'next_generation'},
+    },
+  ],
+};
+
+const _expectedSystemGenerationAdvance = <String, Object>{
+  'id': _systemGenerationAdvanceId,
+  'action': 'update_conditional',
+  'transaction': _systemGenerationTransactionId,
+  'table': 'reminder_runtime_state',
+  'columns': ['singleton_id', 'requested_generation'],
+  'predicates': _generationPredicates,
+  'resultCardinality': 'exactly_one',
+  'updateColumns': ['requested_generation'],
+  'parameters': [
+    {'name': 'expected_generation', 'type': 'INTEGER', 'nullable': false},
+    {'name': 'next_generation', 'type': 'INTEGER', 'nullable': false},
+  ],
+  'assignments': [
+    {
+      'column': 'requested_generation',
+      'value': {'source': 'parameter', 'parameter': 'next_generation'},
+    },
+  ],
+};
+
+const _generationAdvanceShape = <String, Object>{
+  'expectedParameter': 'expected_generation',
+  'nextParameter': 'next_generation',
+  'relation': 'exact_successor',
+  'maximumValue': _maximumGeneration,
+};
+
+const _expectedSystemRecoveryTransaction = <String, Object>{
+  'id': _systemRecoveryTransactionId,
+  'mode': 'short',
+  'atomic': true,
+  'orderedOperationIds': [
+    _systemRecoveryGenerationReadId,
+    _systemRecoveryResetId,
+    _systemRecoveryRecordId,
+  ],
+  'repeatableOperationId': _systemRecoveryResetId,
+  'minimumRepeatCount': 0,
+  'maximumRepeatCount': 128,
+  'expectedAffectedRowsPerWrite': 1,
+  'rollbackOnUnexpectedAffectedRows': true,
+  'generationAdvance': _generationAdvanceShape,
+};
+
+const _expectedSystemGenerationTransaction = <String, Object>{
+  'id': _systemGenerationTransactionId,
+  'mode': 'short',
+  'atomic': true,
+  'orderedOperationIds': [_systemGenerationReadId, _systemGenerationAdvanceId],
+  'expectedAffectedRowsPerWrite': 1,
+  'rollbackOnUnexpectedAffectedRows': true,
+  'generationAdvance': _generationAdvanceShape,
+};
+
 const _receiverOperationIds = <String>{
   'read_receiver_trigger_scheduled_notification',
   'read_receiver_delivery_candidates',
@@ -1771,6 +2263,123 @@ const _expectedOperations = <String, _ExpectedOperation>{
     resultCardinality: 'exactly_one',
     updateColumns: ['status', 'updated_at_utc'],
   ),
+  _systemRecoveryFutureReadId: (
+    action: 'select',
+    table: 'scheduled_notifications',
+    transaction: 'none',
+    columns: [
+      'id',
+      'fire_at_utc',
+      'expires_at_utc',
+      'status',
+      'schedule_revision',
+      'scheduled_mode',
+      'payload_version',
+      'payload',
+    ],
+    predicates: [
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'fire_at_utc',
+        'operator': 'greater_than',
+        'operand': {'source': 'parameter', 'parameter': 'now_utc'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  _systemRecoveryGenerationReadId: (
+    action: 'select',
+    table: 'reminder_runtime_state',
+    transaction: _systemRecoveryTransactionId,
+    columns: ['singleton_id', 'requested_generation'],
+    predicates: [
+      {
+        'column': 'singleton_id',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 1},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: [],
+  ),
+  _systemRecoveryResetId: (
+    action: 'update_conditional',
+    table: 'scheduled_notifications',
+    transaction: _systemRecoveryTransactionId,
+    columns: [
+      'id',
+      'status',
+      'schedule_revision',
+      'scheduled_mode',
+      'updated_at_utc',
+    ],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'scheduled'},
+      },
+      {
+        'column': 'schedule_revision',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'schedule_revision'},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: ['status', 'scheduled_mode', 'updated_at_utc'],
+  ),
+  _systemRecoveryRecordId: (
+    action: 'update_conditional',
+    table: 'reminder_runtime_state',
+    transaction: _systemRecoveryTransactionId,
+    columns: [
+      'singleton_id',
+      'last_recovery_event',
+      'last_recovery_at_utc',
+      'requested_generation',
+    ],
+    predicates: _generationPredicates,
+    resultCardinality: 'exactly_one',
+    updateColumns: [
+      'last_recovery_event',
+      'last_recovery_at_utc',
+      'requested_generation',
+    ],
+  ),
+  _systemGenerationReadId: (
+    action: 'select',
+    table: 'reminder_runtime_state',
+    transaction: _systemGenerationTransactionId,
+    columns: ['singleton_id', 'requested_generation'],
+    predicates: [
+      {
+        'column': 'singleton_id',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 1},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: [],
+  ),
+  _systemGenerationAdvanceId: (
+    action: 'update_conditional',
+    table: 'reminder_runtime_state',
+    transaction: _systemGenerationTransactionId,
+    columns: ['singleton_id', 'requested_generation'],
+    predicates: _generationPredicates,
+    resultCardinality: 'exactly_one',
+    updateColumns: ['requested_generation'],
+  ),
   'read_reminder_runtime_state': (
     action: 'select',
     table: 'reminder_runtime_state',
@@ -2170,9 +2779,7 @@ void _validateContractShape(Map<String, Object?> value) {
           'Duplicate or invalid predicate column: $operationId.$column',
         );
       }
-      if (!kotlinGatewayAllowedPredicateOperators.contains(
-        predicate['operator'],
-      )) {
+      if (!_allowedPredicateOperators.contains(predicate['operator'])) {
         throw StateError('Invalid predicate operator for $operationId.');
       }
       _validateOperand(
@@ -2221,10 +2828,13 @@ void _validateContractShape(Map<String, Object?> value) {
     if (_receiverOperationIds.contains(operationId)) {
       _validateReceiverOperationExact(operationId, operation);
     }
+    if (_systemRecoveryOperationIds.contains(operationId)) {
+      _validateSystemRecoveryOperationExact(operationId, operation);
+    }
   }
   if (value['contractVersion'] == 3 &&
-      (operationIds.length != kotlinGatewayAllowedOperationIds.length ||
-          !operationIds.containsAll(kotlinGatewayAllowedOperationIds))) {
+      (operationIds.length != _expectedKotlinGatewayOperationIds.length ||
+          !operationIds.containsAll(_expectedKotlinGatewayOperationIds))) {
     throw StateError('Kotlin operation allowlist is not closed.');
   }
   final transactions = _objects(gateway['transactions'], 'transactions');
@@ -2232,6 +2842,8 @@ void _validateContractShape(Map<String, Object?> value) {
       ? {
           databaseContractRecordWriteTransactionId,
           databaseContractReceiverDeliveryClaimTransactionId,
+          _systemRecoveryTransactionId,
+          _systemGenerationTransactionId,
         }
       : {databaseContractRecordWriteTransactionId};
   if (transactions.length != expectedTransactionIds.length) {
@@ -2249,6 +2861,14 @@ void _validateContractShape(Map<String, Object?> value) {
     }
     if (transactionId == databaseContractRecordWriteTransactionId) {
       _validateRecordWriteTransaction(transaction);
+      continue;
+    }
+    if (transactionId == _systemRecoveryTransactionId) {
+      _validateSystemRecoveryTransaction(transaction);
+      continue;
+    }
+    if (transactionId == _systemGenerationTransactionId) {
+      _validateSystemGenerationTransaction(transaction);
       continue;
     }
     throw StateError('Unknown transaction id: $transactionId');
@@ -2543,6 +3163,48 @@ void _validateReceiverOperationExact(
   }
 }
 
+void _validateSystemRecoveryOperationExact(
+  String operationId,
+  Map<String, Object?> operation,
+) {
+  final expected = switch (operationId) {
+    _systemRecoveryFutureReadId => _expectedSystemRecoveryFutureRead,
+    _systemRecoveryGenerationReadId => _expectedSystemRecoveryGenerationRead,
+    _systemGenerationReadId => _expectedSystemGenerationRead,
+    _systemRecoveryResetId => _expectedSystemRecoveryReset,
+    _systemRecoveryRecordId => _expectedSystemRecoveryRecord,
+    _systemGenerationAdvanceId => _expectedSystemGenerationAdvance,
+    _ => throw StateError('Unknown system recovery operation: $operationId'),
+  };
+  if (!_deepEquals(operation, expected)) {
+    throw StateError('$operationId shape is not closed.');
+  }
+}
+
+void _validateSystemRecoveryTransaction(Map<String, Object?> transaction) {
+  _requireExactKeys(
+    transaction,
+    _expectedSystemRecoveryTransaction.keys.toSet(),
+    _systemRecoveryTransactionId,
+  );
+  if (!_deepEquals(transaction, _expectedSystemRecoveryTransaction)) {
+    throw StateError('$_systemRecoveryTransactionId semantics are not closed.');
+  }
+}
+
+void _validateSystemGenerationTransaction(Map<String, Object?> transaction) {
+  _requireExactKeys(
+    transaction,
+    _expectedSystemGenerationTransaction.keys.toSet(),
+    _systemGenerationTransactionId,
+  );
+  if (!_deepEquals(transaction, _expectedSystemGenerationTransaction)) {
+    throw StateError(
+      '$_systemGenerationTransactionId semantics are not closed.',
+    );
+  }
+}
+
 bool _deepEquals(Object? left, Object? right) {
   if (left is Map && right is Map) {
     if (left.length != right.length ||
@@ -2727,11 +3389,14 @@ Map<String, Object?> _operationById(
 
 Map<String, Object?> _predicateByColumn(
   Map<String, Object?> operation,
-  String column,
-) => _objects(
-  operation['predicates'],
-  '${operation['id']}.predicates',
-).singleWhere((predicate) => predicate['column'] == column);
+  String column, {
+  String? operator,
+}) => _objects(operation['predicates'], '${operation['id']}.predicates')
+    .singleWhere(
+      (predicate) =>
+          predicate['column'] == column &&
+          (operator == null || predicate['operator'] == operator),
+    );
 
 Map<String, Object?> _assignmentByColumn(
   Map<String, Object?> operation,

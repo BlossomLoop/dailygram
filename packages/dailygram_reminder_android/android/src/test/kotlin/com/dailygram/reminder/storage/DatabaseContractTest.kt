@@ -41,6 +41,35 @@ object DatabaseContractTest {
                 "channel_blocked" to "channel_blocked",
             ),
         )
+        val operationsById = authorityGateway.requiredArray("allowedOperations")
+            .map { it.requiredObject() }
+            .associateBy { it.requiredString("id") }
+        check(
+            operationsById["read_system_recovery_generation"]
+                ?.requiredString("transaction") == "system_recovery_record_and_advance",
+        ) { "Missing transaction-bound system recovery generation read." }
+        check(
+            operationsById["read_system_generation"]
+                ?.requiredString("transaction") == "system_generation_advance",
+        ) { "Missing transaction-bound generic system generation read." }
+        val transactionsById = authorityGateway.requiredArray("transactions")
+            .map { it.requiredObject() }
+            .associateBy { it.requiredString("id") }
+        check(
+            transactionsById.getValue("system_recovery_record_and_advance")
+                .requiredArray("orderedOperationIds") == listOf(
+                "read_system_recovery_generation",
+                "reset_failed_system_recovery_notification",
+                "record_system_recovery_and_advance_generation",
+            ),
+        )
+        check(
+            transactionsById.getValue("system_generation_advance")
+                .requiredArray("orderedOperationIds") == listOf(
+                "read_system_generation",
+                "advance_system_generation",
+            ),
+        )
         val receiverStructureMutations = linkedMapOf(
             "terminal id operator" to
                 mutateOperation(databaseAuthority, "receiver_suppress_scheduled_notification") {
@@ -197,7 +226,96 @@ object DatabaseContractTest {
         )
         val acceptedMutations = mutableListOf<String>()
         val wrongFailures = mutableListOf<String>()
-        receiverStructureMutations.forEach { (name, mutated) ->
+        val systemRecoveryStructureMutations = linkedMapOf<String, String>()
+        listOf(
+            "read_system_recovery_future_scheduled_notifications",
+            "read_system_recovery_generation",
+            "reset_failed_system_recovery_notification",
+            "record_system_recovery_and_advance_generation",
+            "read_system_generation",
+            "advance_system_generation",
+        ).forEach { operationId ->
+            systemRecoveryStructureMutations["$operationId extra field"] =
+                mutateOperation(databaseAuthority, operationId) { it["unknown"] = true }
+            systemRecoveryStructureMutations["$operationId missing field"] =
+                mutateOperation(databaseAuthority, operationId) { it.remove("columns") }
+        }
+        listOf(
+            "system_recovery_record_and_advance",
+            "system_generation_advance",
+        ).forEach { transactionId ->
+            systemRecoveryStructureMutations["$transactionId extra field"] =
+                mutateTransaction(databaseAuthority, transactionId) { it["unknown"] = true }
+            systemRecoveryStructureMutations["$transactionId missing field"] =
+                mutateTransaction(databaseAuthority, transactionId) { it.remove("atomic") }
+        }
+        systemRecoveryStructureMutations += linkedMapOf(
+            "recovery future boundary" to mutateOperation(
+                databaseAuthority,
+                "read_system_recovery_future_scheduled_notifications",
+            ) { it.predicate("fire_at_utc")["operator"] = "greater_than_or_equal" },
+            "reset scheduled predicate" to mutateOperation(
+                databaseAuthority,
+                "reset_failed_system_recovery_notification",
+            ) { it.predicate("status").objectValue("operand")["value"] = "planned" },
+            "reset null assignment" to mutateOperation(
+                databaseAuthority,
+                "reset_failed_system_recovery_notification",
+            ) { it.assignment("scheduled_mode").objectValue("value")["value"] = "ordinary" },
+            "recovery event allowlist" to mutateOperation(
+                databaseAuthority,
+                "record_system_recovery_and_advance_generation",
+            ) {
+                it.assignment("last_recovery_event").objectValue("value")
+                    .listValue("allowedValues").add("package_replaced")
+            },
+            "generation expected operand" to mutateOperation(
+                databaseAuthority,
+                "advance_system_generation",
+            ) {
+                it.listValue("predicates")[1].objectMap()
+                    .objectValue("operand")["parameter"] = "next_generation"
+            },
+            "generation next assignment" to mutateOperation(
+                databaseAuthority,
+                "advance_system_generation",
+            ) {
+                it.assignment("requested_generation").objectValue("value")["parameter"] =
+                    "expected_generation"
+            },
+            "recovery repeatable operation" to mutateTransaction(
+                databaseAuthority,
+                "system_recovery_record_and_advance",
+            ) { it["repeatableOperationId"] = "record_system_recovery_and_advance_generation" },
+            "recovery operation order" to mutateTransaction(
+                databaseAuthority,
+                "system_recovery_record_and_advance",
+            ) {
+                val ordered = it.listValue("orderedOperationIds")
+                ordered.add(ordered.removeAt(0))
+            },
+            "recovery atomic" to mutateTransaction(
+                databaseAuthority,
+                "system_recovery_record_and_advance",
+            ) { it["atomic"] = false },
+            "recovery maximum repeat" to mutateTransaction(
+                databaseAuthority,
+                "system_recovery_record_and_advance",
+            ) { it["maximumRepeatCount"] = 129L },
+            "recovery rollback" to mutateTransaction(
+                databaseAuthority,
+                "system_recovery_record_and_advance",
+            ) { it["rollbackOnUnexpectedAffectedRows"] = false },
+            "recovery expected rows" to mutateTransaction(
+                databaseAuthority,
+                "system_recovery_record_and_advance",
+            ) { it["expectedAffectedRowsPerWrite"] = 0L },
+            "generation successor relation" to mutateTransaction(
+                databaseAuthority,
+                "system_generation_advance",
+            ) { it.objectValue("generationAdvance")["relation"] = "greater_than" },
+        )
+        (receiverStructureMutations + systemRecoveryStructureMutations).forEach { (name, mutated) ->
             val error = runCatching { DatabaseContract.verifyStructure(mutated) }.exceptionOrNull()
             when (error) {
                 null -> acceptedMutations += name

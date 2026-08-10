@@ -14,13 +14,15 @@ void main() {
           initializeCalls++;
           events.add('initialize');
         },
+        registerPeriodicWork: () async => events.add('periodic'),
+        enqueueCurrentBackgroundWork: () async => events.add('current'),
         reportError: (_) => events.add('report'),
       );
 
       expect(events, ['run', 'initialize']);
       await initialization;
       expect(initializeCalls, 1);
-      expect(events, ['run', 'initialize']);
+      expect(events, ['run', 'initialize', 'periodic', 'current']);
     },
   );
 
@@ -34,6 +36,8 @@ void main() {
         events.add('initialize');
         throw StateError('workmanager unavailable');
       },
+      registerPeriodicWork: () async => events.add('periodic'),
+      enqueueCurrentBackgroundWork: () async => events.add('current'),
       reportError: (details) {
         events.add('report');
         reportedError = details.exception;
@@ -44,5 +48,39 @@ void main() {
     await expectLater(initialization, completes);
     expect(events, ['run', 'initialize', 'report']);
     expect(reportedError, isA<StateError>());
+  });
+
+  test('periodic registration failure is fail-open and reported', () async {
+    final events = <String>[];
+
+    await bootstrapDailyGram(
+      runApplication: () => events.add('run'),
+      initializeBackgroundWork: () async => events.add('initialize'),
+      registerPeriodicWork: () async {
+        events.add('periodic');
+        throw StateError('periodic unavailable');
+      },
+      enqueueCurrentBackgroundWork: () async => events.add('current'),
+      reportError: (_) => events.add('report'),
+    );
+
+    expect(events, ['run', 'initialize', 'periodic', 'report', 'current']);
+  });
+
+  test('current generation enqueue failure is fail-open and reported', () async {
+    final events = <String>[];
+
+    await bootstrapDailyGram(
+      runApplication: () => events.add('run'),
+      initializeBackgroundWork: () async => events.add('initialize'),
+      registerPeriodicWork: () async => events.add('periodic'),
+      enqueueCurrentBackgroundWork: () async {
+        events.add('current');
+        throw StateError('one-off unavailable');
+      },
+      reportError: (_) => events.add('report'),
+    );
+
+    expect(events, ['run', 'initialize', 'periodic', 'current', 'report']);
   });
 }

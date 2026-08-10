@@ -30,7 +30,7 @@ class DatabaseLockService : Service() {
     private fun acquireLock() {
         if (database != null) return
         val opened = SQLiteDatabase.openDatabase(
-            getDatabasePath(DatabaseContract.DATABASE_FILE_NAME).path,
+            DatabaseContract.databaseFile(this).path,
             null,
             SQLiteDatabase.OPEN_READWRITE,
         )

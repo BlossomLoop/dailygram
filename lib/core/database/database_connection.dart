@@ -37,7 +37,7 @@ QueryExecutor openProductionDatabaseConnection() {
   return driftDatabase(
     name: appDatabaseName,
     native: const DriftNativeOptions(
-      shareAcrossIsolates: true,
+      shareAcrossIsolates: false,
       setup: configureNativeDatabase,
     ),
   );

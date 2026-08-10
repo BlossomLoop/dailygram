@@ -2,72 +2,42 @@ import 'dart:ui';
 
 import 'package:dailygram/features/reminders/application/reminder_generation.dart';
 import 'package:dailygram/features/reminders/application/reminder_headless_composition_root.dart';
+import 'package:dailygram/features/reminders/application/reminder_work_request_service.dart';
 import 'package:workmanager/workmanager.dart';
 
 export 'reminder_generation.dart' show reminderBackgroundMaxGeneration;
 export 'reminder_headless_composition_root.dart' show ReminderHeadlessRunResult;
-
-const reminderBackgroundTaskName = 'dailygram.reminder.reconcile.v1';
-const reminderBackgroundUniqueWorkName = 'dailygram.reminder.reconcile';
-const reminderBackgroundGenerationInputKey = 'generation';
-
-final class ReminderBackgroundWorkRequest {
-  ReminderBackgroundWorkRequest({
-    required this.uniqueName,
-    required this.taskName,
-    required Map<String, dynamic> inputData,
-    required this.updateExisting,
-  }) : inputData = Map.unmodifiable(inputData);
-
-  final String uniqueName;
-  final String taskName;
-  final Map<String, dynamic> inputData;
-  final bool updateExisting;
-}
-
-typedef ReminderOneOffWorkRegistrar =
-    Future<void> Function(ReminderBackgroundWorkRequest request);
-
-Future<void> enqueueReminderBackgroundWork({
-  required int generation,
-  ReminderOneOffWorkRegistrar? register,
-}) {
-  if (generation < 0 || generation > reminderBackgroundMaxGeneration) {
-    throw ArgumentError.value(generation, 'generation');
-  }
-  final request = ReminderBackgroundWorkRequest(
-    uniqueName: reminderBackgroundUniqueWorkName,
-    taskName: reminderBackgroundTaskName,
-    inputData: {reminderBackgroundGenerationInputKey: generation},
-    updateExisting: true,
-  );
-  return (register ?? _registerReminderOneOffWork)(request);
-}
-
-Future<void> _registerReminderOneOffWork(
-  ReminderBackgroundWorkRequest request,
-) => Workmanager().registerOneOffTask(
-  request.uniqueName,
-  request.taskName,
-  inputData: request.inputData,
-  existingWorkPolicy: ExistingWorkPolicy.update,
-);
+export 'reminder_work_request_service.dart';
 
 typedef ReminderHeadlessRun =
     Future<ReminderHeadlessRunResult> Function(int generation);
+typedef ReminderPeriodicRun = Future<ReminderHeadlessRunResult> Function();
 
 final class ReminderBackgroundTaskRunner {
-  factory ReminderBackgroundTaskRunner({required ReminderHeadlessRun run}) =>
-      ReminderBackgroundTaskRunner._(run);
+  factory ReminderBackgroundTaskRunner({
+    required ReminderHeadlessRun run,
+    ReminderPeriodicRun? runPeriodic,
+  }) => ReminderBackgroundTaskRunner._(run, runPeriodic);
 
-  const ReminderBackgroundTaskRunner._(this._run);
+  const ReminderBackgroundTaskRunner._(this._run, this._runPeriodic);
 
   final ReminderHeadlessRun _run;
+  final ReminderPeriodicRun? _runPeriodic;
 
   Future<ReminderHeadlessRunResult> run(
     String taskName,
     Map<String, dynamic>? inputData,
   ) async {
+    if (taskName == reminderBackgroundPeriodicTaskName) {
+      if (inputData == null || inputData.isNotEmpty || _runPeriodic == null) {
+        return ReminderHeadlessRunResult.failure;
+      }
+      try {
+        return await _runPeriodic();
+      } on Object {
+        return ReminderHeadlessRunResult.retry;
+      }
+    }
     if (taskName != reminderBackgroundTaskName ||
         inputData == null ||
         inputData.keys.toSet().difference(const {
@@ -97,8 +67,13 @@ final class ReminderBackgroundPermanentFailure implements Exception {
 void reminderBackgroundDispatcher() {
   DartPluginRegistrant.ensureInitialized();
   final root = ReminderHeadlessCompositionRoot.production();
+  final workRequests = ReminderWorkRequestService.production();
   final runner = ReminderBackgroundTaskRunner(
-    run: (generation) => root.run(generation: generation),
+    run: (generation) => workRequests.runOneOff(
+      generation: generation,
+      reconcile: (value) => root.run(generation: value),
+    ),
+    runPeriodic: workRequests.runPeriodic,
   );
   Workmanager().executeTask((taskName, inputData) async {
     final result = await runner.run(taskName, inputData);

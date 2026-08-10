@@ -15,13 +15,13 @@
 **Tech Stack:** Flutter/Dart、workmanager 0.9.0+3、AndroidX WorkManager、Kotlin/JVM 17、
 AlarmManager、NotificationManager、SQLiteDatabase、Android API 28～36。
 
-**计划状态：** G3 已冻结；Task 0～3 的代码、自动化、API 36 与独立复审已完成，C1/C2
-均已关闭；当前执行门为 Task 4 系统事件、唯一 WorkManager 与恢复。
+**计划状态：** G3 已冻结；Task 0～4 的代码、自动化、API 36 与独立复审已完成，C1/C2
+与 Task 4 均已关闭；当前执行门为 Task 5 通知冷/热启动一次性目标。
 
 **远端基线：** `main` 与 `origin/main` 均为 `778d4d2`；M4 基础代码位于 `ecdda74`，计划与
 交付状态位于 `7f623c2`，Task 2 开发检查点重置位于 `778d4d2`。Task 2 已以 `f0feefe`
 推送至 `origin/codex/m4b-task2-alarm-scheduler`；当前任务分支为
-`codex/m4b-task3-receiver-notification`，Task 3 代码与复审已形成干净检查点。
+`codex/m4b-task4-system-recovery`，Task 4 代码、门禁与文档已完成，尚未提交或 push。
 
 **前置：** M4A 完成且 schema v3/contract v3/共享 fixture 已冻结；用户明确授权项目依赖下载
 后才能执行 Task 0。该授权和 Task 0 阻断门已关闭；Task 1～6 仍须按硬依赖链顺序实施，
@@ -177,8 +177,9 @@ cd android
 
 - [x] **Step 3：实现内置 SQLite 网关**
 
-使用 `context.getDatabasePath("dailygram.sqlite")` 和 Android `SQLiteDatabase`；先只读 metadata，
-匹配 schema/minReader=3 后才启用 WAL/写入。每个事务设置 foreign keys、3000ms busy timeout。
+使用 `DatabaseContract.databaseFile(context)` 解析与 Drift 相同的 `app_flutter/dailygram.sqlite`，
+并由 Android `SQLiteDatabase` 打开；先只读 metadata，匹配 schema/minReader=3 后才启用 WAL/写入。
+每个事务设置 foreign keys、3000ms busy timeout。
 只允许 contract 声明的 SELECT 与条件终态更新；禁止接收运行时 SQL、表名或列名。
 
 - [x] **Step 4：运行 JVM 与 instrumentation GREEN**
@@ -334,8 +335,8 @@ cd android
 原子 claim 在同一 SQLite 事务中核对完整锚点和 due 状态，按 `fire_at DESC, id ASC` 合并，
 所有 stale/superseded/fired/blocked 终态均要求 CAS 恰好写一行，否则全事务回滚。通知只使用
 提交后的数据库快照，固定渠道/category/中文文案；content Intent 为显式、immutable，data URI
-包含完整 stable ID 与 revision，不接受任意 route 或通知栏完成动作。未实现 Task 4 Worker/
-系统事件 Receiver 或 Task 5 导航。
+包含完整 stable ID 与 revision，不接受任意 route 或通知栏完成动作。Task 3 提交不包含后续的
+Task 4 Worker/系统事件 Receiver 或 Task 5 导航。
 
 **TDD 与复审证据：** RED 覆盖缺失 Receiver 事务、PendingIntent 哈希碰撞、契约结构绕过、
 blocked 分支错误终态、executor rejected/accepted 丢交付以及真实 AlarmManager 链；最终格式
@@ -352,34 +353,42 @@ Release AAR 129110 bytes，SHA-256 `d1cd5c4756e6380d1bbf360d002e101b4026317e576f
 
 ### Task 4：实现系统事件、唯一 WorkManager 与恢复
 
-**状态：未开始。**
+**状态：已完成（2026-08-10）；当前执行门为 Task 5。**
 
 **Files:**
 - Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/receiver/ReminderSystemEventReceiver.kt`
+- Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/receiver/ReminderSystemEventRetryReceiver.kt`
+- Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/receiver/SystemEventRetryScheduler.kt`
+- Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/work/ReminderWorkEnqueuer.kt`
 - Create: `lib/features/reminders/application/reminder_work_request_service.dart`
 - Modify: `lib/features/reminders/application/reminder_background_dispatcher.dart`
+- Modify: `lib/features/reminders/application/reminder_headless_composition_root.dart`
+- Modify: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/storage/DatabaseContract.kt`
+- Modify: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/storage/ReminderDatabaseGateway.kt`
 - Modify: `packages/dailygram_reminder_android/android/src/main/AndroidManifest.xml`
 - Create: `test/features/reminders/application/reminder_work_request_service_test.dart`
+- Create: `test/features/reminders/application/reminder_headless_composition_root_test.dart`
 - Create: `packages/dailygram_reminder_android/android/src/androidTest/kotlin/com/dailygram/reminder/receiver/ReminderSystemEventReceiverTest.kt`
+- Create: `android/app/src/androidTest/kotlin/com/dailygram/app/ReminderWorkAppChainTest.kt`
 
-- [ ] **Step 1：写无丢唤醒失败测试**
+- [x] **Step 1：写无丢唤醒失败测试**
 
 覆盖任务运行中 generation 前进、最后检查竞态、多个后继、失败链、退避、12 小时周期任务、
 BOOT 恢复、PACKAGE_REPLACED、TIME_SET、TIMEZONE_CHANGED、精确授权获得。
 
-- [ ] **Step 2：实现 one-off chain**
+- [x] **Step 2：实现 one-off chain**
 
 固定 unique name，使用 `ExistingWorkPolicy.update`（Android APPEND_OR_REPLACE）。每个 Worker
 捕获 generation、运行 Reconciler、再次检查；无新 generation 即成功。失败仅对可重试错误
 返回 retry，数据损坏/未来 schema 返回 failure 并诊断。
 
-- [ ] **Step 3：实现系统 Receiver**
+- [x] **Step 3：实现系统 Receiver**
 
 BOOT 在凭据存储可用后 schema gate 幂等恢复 future scheduled，再 enqueue；不 Direct Boot。
 其他系统事件只推进 generation/enqueue。所有 Receiver 最小导出、拒绝自定义外部广播；强行
 停止边界只记录说明，不尝试绕过。
 
-- [ ] **Step 4：运行自动化与 API 36 恢复矩阵**
+- [x] **Step 4：运行自动化与 API 36 恢复矩阵**
 
 ```bash
 /Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter test --no-pub \
@@ -388,9 +397,38 @@ cd android
 ./gradlew :dailygram_reminder_android:testDebugUnitTest :app:connectedDebugAndroidTest
 ```
 
+**完成边界：** Manifest 只导出系统保护的 BOOT_COMPLETED、MY_PACKAGE_REPLACED、TIME_SET、
+TIMEZONE_CHANGED 和 exact alarm 权限状态变化入口；内部 Alarm 重试使用无 intent-filter、
+`exported=false` 的独立 Receiver 和封闭 URI。BOOT 经 schema gate 读取 future scheduled 快照，按
+已存 mode 恢复；平台失败项与 recovery event、generation 在机器契约短事务中原子提交。其他
+系统事件不读取业务表，只推进 generation 并 enqueue。原生 one-off 固定
+`dailygram-reminder-reconcile`，通过锁定的 workmanager_android 0.9.3 wrapper 使用
+APPEND_OR_REPLACE 语义和指数退避；periodic 固定 12 小时 frequency 与 12 小时 initial delay，
+只推进 generation 后 enqueue one-off。root 保留首次 payload admission，并在合法运行后最多
+8 轮追赶；one-off success 后复读 runtime，发现 `requested > completed` 时补发 latest，入队失败
+返回 retry。
+
+**TDD 与门禁证据：** authority/gateway、Receiver、private retry、periodic、BOOT 部分失败、
+enqueue 丢唤醒、generation 运行中前进和 stale payload 边界均先取得 RED。最终全仓 Flutter
+859/859、静态分析 0、Kotlin/JVM 门禁通过、API 36 plugin 56/56。App connected 报告 4/4，
+其中两个 host-phase 方法在默认 phase 下直接返回；有效 app 证据是前台/后台 engine 两条真实
+WorkManager 链。冷进程以独立两阶段 host 命令验证：prepare `OK (1 test)`、PID `4522`，执行
+非 force-stop 的 `am kill` 后 PID 为空，Alarm 到时后 assert `OK (1 test)`，数据库收敛到
+`baseline + 1` 且 unique Work 全部成功。
+
+Debug/Release APK 与 AAR 均构建成功且未混入测试类。数据库 authority SHA-256 为
+`5b50803ef31e014077a31ecf8b8eb2ed9e59defda647b19db08af2af6d73bd08`。Debug APK SHA-256
+`41920e041a4bcabc00b68ffdd81c0aa05b2bfc2bff5c8fa364e705ff5ccfbe30`，Release APK SHA-256
+`9ea92f0b77c424a1e0eae458367b8bbd14fae96418fdd8c5a49d5063fd11f539`，Debug AAR SHA-256
+`c165e081332811d4350a47d238db1e3cd6092ffccbb2df5c325060c3507e897b`，Release AAR SHA-256
+`02c535b5de0b618fa260009d29849bc9618aa3f70a534a2a705c5a49f08ae25c`。规格复审 GO
+（P0/P1/P2=0），质量复审 GO（P0/P1=0）。保留两个非阻断 P2：host-only 方法在默认 connected
+报告中显示 pass 而非 skipped；生产 Receiver 保留 internal 可变 operations factory 测试注入点。
+Task 4 不实现 Task 5 导航，也不代表 M4C 页面或 Xiaomi 真机完成。
+
 ### Task 5：实现通知冷/热启动一次性目标
 
-**状态：未开始。**
+**状态：当前执行门；尚未开始。**
 
 **Files:**
 - Create: `lib/features/reminders/application/pending_notification_target.dart`

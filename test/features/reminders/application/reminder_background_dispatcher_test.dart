@@ -11,7 +11,15 @@ void main() {
   group('reminder background contract', () {
     test('uses stable task, unique work and generation input names', () {
       expect(reminderBackgroundTaskName, 'dailygram.reminder.reconcile.v1');
-      expect(reminderBackgroundUniqueWorkName, 'dailygram.reminder.reconcile');
+      expect(reminderBackgroundUniqueWorkName, 'dailygram-reminder-reconcile');
+      expect(
+        reminderBackgroundPeriodicTaskName,
+        'dailygram.reminder.reconcile.periodic.v1',
+      );
+      expect(
+        reminderBackgroundPeriodicUniqueWorkName,
+        'dailygram-reminder-reconcile-periodic',
+      );
       expect(reminderBackgroundGenerationInputKey, 'generation');
     });
 
@@ -79,6 +87,54 @@ void main() {
   });
 
   group('ReminderBackgroundTaskRunner', () {
+    test(
+      'periodic task advances generation without running reconcile',
+      () async {
+        var reconcileCalls = 0;
+        var periodicCalls = 0;
+        final runner = ReminderBackgroundTaskRunner(
+          run: (_) async {
+            reconcileCalls++;
+            return ReminderHeadlessRunResult.success;
+          },
+          runPeriodic: () async {
+            periodicCalls++;
+            return ReminderHeadlessRunResult.success;
+          },
+        );
+
+        expect(
+          await runner.run(reminderBackgroundPeriodicTaskName, const {}),
+          ReminderHeadlessRunResult.success,
+        );
+        expect(periodicCalls, 1);
+        expect(reconcileCalls, 0);
+      },
+    );
+
+    test('periodic task rejects missing or unexpected input', () async {
+      var calls = 0;
+      final runner = ReminderBackgroundTaskRunner(
+        run: (_) async => ReminderHeadlessRunResult.success,
+        runPeriodic: () async {
+          calls++;
+          return ReminderHeadlessRunResult.success;
+        },
+      );
+
+      expect(
+        await runner.run(reminderBackgroundPeriodicTaskName, null),
+        ReminderHeadlessRunResult.failure,
+      );
+      expect(
+        await runner.run(reminderBackgroundPeriodicTaskName, const {
+          reminderBackgroundGenerationInputKey: 1,
+        }),
+        ReminderHeadlessRunResult.failure,
+      );
+      expect(calls, 0);
+    });
+
     test('returns success for a completed reconcile', () async {
       final runner = ReminderBackgroundTaskRunner(
         run: (_) async => ReminderHeadlessRunResult.success,

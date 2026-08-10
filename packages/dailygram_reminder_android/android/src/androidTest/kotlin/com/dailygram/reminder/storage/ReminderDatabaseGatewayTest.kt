@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.test.InstrumentationTestCase
+import io.flutter.util.PathUtils
 import java.io.File
 import java.io.RandomAccessFile
 import java.security.MessageDigest
@@ -11,7 +12,7 @@ import java.security.MessageDigest
 @Suppress("DEPRECATION")
 class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     private val targetContext get() = instrumentation.targetContext
-    private val databaseFile get() = targetContext.getDatabasePath(DatabaseContract.DATABASE_FILE_NAME)
+    private val databaseFile get() = DatabaseContract.databaseFile(targetContext)
 
     override fun setUp() {
         super.setUp()
@@ -21,6 +22,18 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     override fun tearDown() {
         deleteDatabaseAndSidecars()
         super.tearDown()
+    }
+
+    fun testProductionDatabasePathMatchesFlutterApplicationDocumentsDirectory() {
+        val flutterDatabaseFile = File(
+            PathUtils.getDataDirectory(targetContext),
+            DatabaseContract.DATABASE_FILE_NAME,
+        )
+
+        assertEquals(
+            flutterDatabaseFile.canonicalPath,
+            DatabaseContract.databaseFile(targetContext).canonicalPath,
+        )
     }
 
     fun testRealSchemaV3EnablesRequiredConnectionSettings() {
@@ -105,6 +118,10 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
             "verify" to { gateway -> gateway.verifyReady() },
             "read" to { gateway -> gateway.readDue(0) },
             "mutate" to { gateway -> gateway.markFired("corrupt", 1, 0) },
+            "system-read" to { gateway -> gateway.readSystemRecoveryFuture(0) },
+            "system-mutate" to { gateway ->
+                gateway.recordSystemRecovery(SystemRecoveryEvent.BOOT, emptyList(), 0)
+            },
         )
         operations.forEach { (operationName, operation) ->
             deleteDatabaseAndSidecars()
@@ -156,6 +173,10 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
             "verify" to { gateway -> gateway.verifyReady() },
             "read" to { gateway -> gateway.readDue(0) },
             "mutate" to { gateway -> gateway.markFired("corrupt", 1, 0) },
+            "system-read" to { gateway -> gateway.readSystemRecoveryFuture(0) },
+            "system-mutate" to { gateway ->
+                gateway.recordSystemRecovery(SystemRecoveryEvent.BOOT, emptyList(), 0)
+            },
         )
         corruptions.forEach { (corruptionName, corrupt) ->
             operations.forEach { (operationName, operation) ->
@@ -289,6 +310,201 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
         assertEquals("valid", future.id)
         assertEquals(2070000000000, future.fireAtUtc)
         assertEquals("valid", future.payload.id)
+    }
+
+    fun testSystemRecoveryFutureExcludesNowAndParsesEveryPayloadBeforeReturning() {
+        installFixture("schema_v3.sqlite")
+        insertProjection(id = "at-now", revision = 1, fireAtUtc = 2070000000000)
+        insertProjection(id = "future", revision = 2, fireAtUtc = 2070000000001)
+        insertProjection(id = "planned", revision = 1, status = "planned", fireAtUtc = 2070000000002)
+
+        val future = ReminderDatabaseGateway(targetContext)
+            .readSystemRecoveryFuture(2070000000000)
+            .single()
+
+        assertEquals("future", future.id)
+        assertEquals(payload("future", 2), future.payloadJson)
+        updateWithoutSchemaChecks("future", "payload", "{}")
+        val error = runCatching {
+            ReminderDatabaseGateway(targetContext)
+                .readSystemRecoveryFuture(2070000000000)
+        }.exceptionOrNull()
+        assertTrue(error is ReminderContractException)
+        assertEquals("scheduled", projectionValue("future", "status"))
+    }
+
+    fun testRecoveryRecordDemotesFailuresAndAdvancesGenerationAtomically() {
+        installFixture("schema_v3.sqlite")
+        insertProjection(id = "failed", revision = 3, fireAtUtc = 2070000000001)
+
+        val gateway = ReminderDatabaseGateway(targetContext)
+        val generation = gateway.recordSystemRecovery(
+            event = SystemRecoveryEvent.BOOT,
+            failed = listOf(ReminderProjectionIdentity("failed", 3)),
+            nowUtc = 2070000000100,
+        )
+
+        assertEquals(1L, generation)
+        assertEquals("planned", projectionValue("failed", "status"))
+        assertNull(projectionValue("failed", "scheduled_mode"))
+        assertEquals(
+            listOf("boot", "2070000000100", "1"),
+            runtimeSnapshot(),
+        )
+    }
+
+    fun testRecoveryAcceptsZeroFailedItemsAndAdvancesGeneration() {
+        installFixture("schema_v3.sqlite")
+
+        val generation = ReminderDatabaseGateway(targetContext).recordSystemRecovery(
+            event = SystemRecoveryEvent.TIME_CHANGED,
+            failed = emptyList(),
+            nowUtc = 2070000000150,
+        )
+
+        assertEquals(1L, generation)
+        assertEquals(
+            listOf("time_changed", "2070000000150", "1"),
+            runtimeSnapshot(),
+        )
+    }
+
+    fun testRecoveryAcceptsExactlyOneHundredTwentyEightFailedItems() {
+        installFixture("schema_v3.sqlite")
+        val failed = List(128) { index ->
+            val id = "boundary-$index"
+            insertProjection(id = id, revision = 1)
+            ReminderProjectionIdentity(id, 1)
+        }
+
+        val generation = ReminderDatabaseGateway(targetContext).recordSystemRecovery(
+            event = SystemRecoveryEvent.TIMEZONE_CHANGED,
+            failed = failed,
+            nowUtc = 2070000000175,
+        )
+
+        assertEquals(1L, generation)
+        assertEquals(128, projectionStatusCount("planned", "boundary-%"))
+        assertEquals(
+            listOf("timezone_changed", "2070000000175", "1"),
+            runtimeSnapshot(),
+        )
+    }
+
+    fun testGenericAdvanceDoesNotRecordPackageRecoveryEvent() {
+        installFixture("schema_v3.sqlite")
+        setRuntimeRecovery("boot", 2070000000100, generation = 4)
+
+        val generation = ReminderDatabaseGateway(targetContext).advanceSystemGeneration()
+
+        assertEquals(5L, generation)
+        assertEquals(listOf("boot", "2070000000100", "5"), runtimeSnapshot())
+    }
+
+    fun testRecoveryRejectsFailedResetAndCasConflictWithoutPartialWrites() {
+        installFixture("schema_v3.sqlite")
+        insertProjection(id = "first", revision = 1)
+        insertProjection(id = "conflict", revision = 1)
+        val firstBefore = projectionSnapshot("first")
+        val runtimeBefore = runtimeSnapshot()
+
+        val failedReset = runCatching {
+            ReminderDatabaseGateway(targetContext).recordSystemRecovery(
+                event = SystemRecoveryEvent.TIME_CHANGED,
+                failed = listOf(
+                    ReminderProjectionIdentity("first", 1),
+                    ReminderProjectionIdentity("conflict", 2),
+                ),
+                nowUtc = 2070000000200,
+            )
+        }.exceptionOrNull()
+        assertTrue(failedReset is ReminderDatabaseException)
+        assertEquals(
+            ReminderDatabaseErrorCode.GENERATION_CONFLICT,
+            (failedReset as ReminderDatabaseException).code,
+        )
+        assertEquals(firstBefore, projectionSnapshot("first"))
+        assertEquals(runtimeBefore, runtimeSnapshot())
+
+        installGenerationConflictTrigger()
+        val casConflict = runCatching {
+            ReminderDatabaseGateway(targetContext).recordSystemRecovery(
+                event = SystemRecoveryEvent.TIMEZONE_CHANGED,
+                failed = listOf(ReminderProjectionIdentity("first", 1)),
+                nowUtc = 2070000000300,
+            )
+        }.exceptionOrNull()
+        assertTrue(casConflict is ReminderDatabaseException)
+        assertEquals(
+            ReminderDatabaseErrorCode.GENERATION_CONFLICT,
+            (casConflict as ReminderDatabaseException).code,
+        )
+        assertEquals(firstBefore, projectionSnapshot("first"))
+        assertEquals(runtimeBefore, runtimeSnapshot())
+    }
+
+    fun testRecoveryRejectsDuplicateCapacityAndOverflowWithoutWriting() {
+        installFixture("schema_v3.sqlite")
+        insertProjection(id = "duplicate", revision = 1)
+        val before = projectionSnapshot("duplicate")
+        val duplicate = ReminderProjectionIdentity("duplicate", 1)
+        listOf(
+            listOf(duplicate, duplicate),
+            List(129) { index -> ReminderProjectionIdentity("item-$index", 1) },
+        ).forEach { failed ->
+            val error = runCatching {
+                ReminderDatabaseGateway(targetContext).recordSystemRecovery(
+                    SystemRecoveryEvent.EXACT_ALARM_PERMISSION_CHANGED,
+                    failed,
+                    2070000000400,
+                )
+            }.exceptionOrNull()
+            assertTrue(error is ReminderContractException)
+            assertEquals(before, projectionSnapshot("duplicate"))
+            assertEquals(listOf(null, null, "0"), runtimeSnapshot())
+        }
+
+        setRuntimeRecovery(null, null, generation = Long.MAX_VALUE)
+        listOf<() -> Unit>(
+            {
+                ReminderDatabaseGateway(targetContext).recordSystemRecovery(
+                    SystemRecoveryEvent.BOOT,
+                    emptyList(),
+                    2070000000500,
+                )
+            },
+            { ReminderDatabaseGateway(targetContext).advanceSystemGeneration() },
+        ).forEach { operation ->
+            val error = runCatching(operation).exceptionOrNull()
+            assertTrue(error is ReminderContractException)
+            assertEquals(listOf(null, null, Long.MAX_VALUE.toString()), runtimeSnapshot())
+        }
+    }
+
+    fun testRecoveryBusyIsDistinctAndDoesNotWrite() {
+        installFixture("schema_v3.sqlite")
+        val marker = File(targetContext.filesDir, "database-lock-ready")
+        marker.delete()
+        targetContext.startService(lockServiceIntent(DatabaseLockService.ACTION_ACQUIRE))
+        awaitMarker(marker, expectedExists = true)
+        try {
+            val error = runCatching {
+                ReminderDatabaseGateway(targetContext).recordSystemRecovery(
+                    SystemRecoveryEvent.BOOT,
+                    emptyList(),
+                    2070000000600,
+                )
+            }.exceptionOrNull()
+            assertTrue(error is ReminderDatabaseException)
+            assertEquals(
+                ReminderDatabaseErrorCode.DATABASE_BUSY,
+                (error as ReminderDatabaseException).code,
+            )
+        } finally {
+            targetContext.startService(lockServiceIntent(DatabaseLockService.ACTION_RELEASE))
+            awaitMarker(marker, expectedExists = false)
+        }
+        assertEquals(listOf(null, null, "0"), runtimeSnapshot())
     }
 
     fun testReadDueRejectsCorruptProjectionWithoutWriting() {
@@ -449,6 +665,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
         revision: Long,
         status: String = "scheduled",
         terminalReason: String? = null,
+        fireAtUtc: Long = 2070000000000,
     ) {
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
             val values = ContentValues().apply {
@@ -457,7 +674,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
                 put("owner_id", "habit-$id")
                 put("source_time_id", "time-$id")
                 put("business_date", "2035-08-05")
-                put("fire_at_utc", 2070000000000)
+                put("fire_at_utc", fireAtUtc)
                 put("expires_at_utc", 2070007200000)
                 put("kind", "primary")
                 put("sequence", 0)
@@ -508,6 +725,46 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     private fun payload(id: String, revision: Long): String =
         """{"id":"$id","habit_id":"habit-$id","habit_name":"Exercise","kind":"primary","business_date":"2035-08-05","payload_version":1,"schedule_revision":$revision}"""
 
+    private fun runtimeSnapshot(): List<String?> =
+        SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
+            database.query(
+                "reminder_runtime_state",
+                arrayOf("last_recovery_event", "last_recovery_at_utc", "requested_generation"),
+                "singleton_id = 1",
+                null,
+                null,
+                null,
+                null,
+            ).use { cursor ->
+                check(cursor.moveToFirst())
+                (0 until cursor.columnCount).map { index ->
+                    if (cursor.isNull(index)) null else cursor.getString(index)
+                }
+            }
+        }
+
+    private fun setRuntimeRecovery(event: String?, atUtc: Long?, generation: Long) {
+        SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
+            val values = ContentValues().apply {
+                put("last_recovery_event", event)
+                if (atUtc == null) putNull("last_recovery_at_utc") else put("last_recovery_at_utc", atUtc)
+                put("requested_generation", generation)
+            }
+            check(database.update("reminder_runtime_state", values, "singleton_id = 1", null) == 1)
+        }
+    }
+
+    private fun installGenerationConflictTrigger() {
+        SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
+            database.execSQL(
+                "CREATE TRIGGER force_generation_conflict " +
+                    "AFTER UPDATE OF status ON scheduled_notifications BEGIN " +
+                    "UPDATE reminder_runtime_state SET requested_generation = " +
+                    "requested_generation + 1 WHERE singleton_id = 1; END",
+            )
+        }
+    }
+
     private fun projectionSnapshot(id: String): List<String?> =
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
             database.query(
@@ -542,8 +799,19 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
             }
         }
 
+    private fun projectionStatusCount(status: String, idPattern: String): Int =
+        SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->
+            database.rawQuery(
+                "SELECT COUNT(*) FROM scheduled_notifications WHERE status = ? AND id LIKE ?",
+                arrayOf(status, idPattern),
+            ).use { cursor ->
+                check(cursor.moveToFirst())
+                cursor.getInt(0)
+            }
+        }
+
     private fun deleteDatabaseAndSidecars() {
-        targetContext.deleteDatabase(DatabaseContract.DATABASE_FILE_NAME)
+        databaseFile.delete()
         listOf("-wal", "-shm", "-journal").forEach { sidecar(it).delete() }
     }
 

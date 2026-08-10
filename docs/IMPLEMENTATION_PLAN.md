@@ -163,8 +163,9 @@ CAS、取消债务投影、封闭诊断码、fake Scheduler、真实文件数据
 数据库、WorkManager 重试状态机和 API 36 进程外矩阵。M4B Task 1 已于 2026-08-07 完成
 Kotlin 严格契约、schema gate、最小投影网关、条件 CAS 与非破坏性 corruption 处理。M4B Task 2
 已完成 AlarmManager 普通/精确调度、固定渠道、四层能力查询和生产 MethodChannel 接线；Task 3
-已完成 Receiver 原子终态、延迟合并、真实通知展示与安全 content Intent。当前执行门为 Task 4
-系统事件与恢复；M4 的页面和完整设备验收仍未完成。
+已完成 Receiver 原子终态、延迟合并、真实通知展示与安全 content Intent；Task 4 已完成五类
+系统事件、BOOT 恢复、唯一 WorkManager、12 小时安全网和冷/热进程 generation 收敛。当前执行门
+为 Task 5 通知冷/热启动一次性目标；M4 的页面和完整设备验收仍未完成。
 
 **固定工作包（按顺序）：**
 
@@ -328,22 +329,28 @@ Skill 负责约束工作流和复审；具体 Flutter、SQLite、Kotlin 实现�
 总计划不维护阶段完成状态；实时状态和证据只查看
 [`DELIVERY_STATUS.md`](DELIVERY_STATUS.md)。
 
-当前执行门是 M4B Task 4。G2 工程评审已通过且无未决项；M4A～M4C 三份详细计划已通过
+当前执行门是 M4B Task 5。G2 工程评审已通过且无未决项；M4A～M4C 三份详细计划已通过
 执行性和跨文档一致性复核并冻结。M4A Task 1～6 的代码、自动化、独立复审与主流程全量
-门禁已完成；M4B Task 0～3 的 headless、Kotlin contract/storage、AlarmManager/固定渠道、
-Receiver/CAS/真实通知、API 36 证据及独立双复审也已完成。用户提醒入口、系统恢复、通知导航、
-权限页面和 Xiaomi 验证仍未开始，后续 Android 平台实现继续按 M4B Task 4～6 顺序推进。
+门禁已完成；M4B Task 0～4 的 headless、Kotlin contract/storage、AlarmManager/固定渠道、
+Receiver/CAS/真实通知、系统事件恢复、唯一 WorkManager、API 36 证据及独立双复审也已完成。
+用户提醒入口、通知导航、权限页面和 Xiaomi 验证仍未开始，后续 Android 平台实现继续按
+M4B Task 5～6 顺序推进。
 
 ### 13.1 当前开发迭代与远端基线
 
 当前已推送代码基线为 `origin/main@778d4d2`，其中 `ecdda74` 包含 M4A Task 1～6 与 M4B
 Task 0～1 的代码，`7f623c2` 包含对应设计、执行计划和交付状态，`778d4d2` 重置 Task 2
 开发检查点。Task 2 已以 `f0feefe` 推送至远端任务分支；当前分支为
-`codex/m4b-task3-receiver-notification`，Task 3 已完成并形成 C2 检查点。
+`codex/m4b-task4-system-recovery`，Task 4 代码、自动化、API 36 与双复审已完成，尚未提交或 push。
 
-当前开发目标为 **M4B Task 4：系统事件、唯一 WorkManager 与恢复**，不提前实现 Task 5 导航、
-M4C 页面或小组件。进入条件 C2 已满足：Task 3 的机器契约事务、Receiver、通知展示、API 36
-instrumentation、正式产物隔离与独立双复审均通过。
+当前开发目标为 **M4B Task 5：通知冷/热启动一次性目标**，不提前实现 M4C 页面或小组件。
+进入条件已满足：Task 4 的系统事件恢复、WorkManager generation 链、12 小时安全网、API 36
+冷/热进程证据、正式产物隔离与独立双复审均通过。Task 4 authority SHA-256 为
+`5b50803ef31e014077a31ecf8b8eb2ed9e59defda647b19db08af2af6d73bd08`；全仓 859/859、
+plugin API 36 56/56、静态分析 0。App connected 报告 4/4，但其中两个 host-phase 方法在默认
+phase 下直接返回；冷进程完成证据来自独立 prepare → `am kill` → assert 两阶段链。当前两个
+非阻断 P2 为：host-only 方法在默认 connected 报告中显示 pass 而非 skipped；生产 Receiver
+保留 internal 可变 operations factory 测试注入点。二者不阻断 Task 5，也不扩大当前范围。
 
 ### 13.2 后续交付检查点
 
@@ -351,7 +358,7 @@ instrumentation、正式产物隔离与独立双复审均通过。
 |---|---|---|---|
 | C1 | M4B Task 2：Alarm/渠道/能力 | 计划调整已推送；基线为 `778d4d2`；Task 1 已关闭 | 已关闭；`f0feefe` 已推送远端任务分支 |
 | C2 | M4B Task 3：Receiver/通知/CAS | C1 已验证并形成干净基线 | 已关闭；机器契约、真实 Receiver/通知链、35/35 instrumentation 与双复审通过 |
-| C3 | M4B Task 4～5：系统恢复/通知导航 | C2 已关闭 | BOOT/TIME/PACKAGE 恢复、WorkManager 链及冷/热启动通过 |
+| C3 | M4B Task 4～5：系统恢复/通知导航 | C2 已关闭；Task 4 已关闭，当前 Task 5 | BOOT/TIME/PACKAGE 恢复、WorkManager 链、通知目标及冷/热启动通过 |
 | C4 | M4B Task 6：完整 Android 门禁 | C3 已关闭 | 全门禁、API 36 外路径、产物和状态刷新通过 |
 | C5 | M4C Task 1～6：页面与设备闭环 | M4B 全部完成 | 提醒页面、今天优先级、API 36 与 Xiaomi 矩阵全部通过 |
 

@@ -1528,6 +1528,327 @@
         ]
       },
       {
+        "id": "read_system_recovery_future_scheduled_notifications",
+        "action": "select",
+        "transaction": "none",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "fire_at_utc",
+          "expires_at_utc",
+          "status",
+          "schedule_revision",
+          "scheduled_mode",
+          "payload_version",
+          "payload"
+        ],
+        "predicates": [
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "fire_at_utc",
+            "operator": "greater_than",
+            "operand": {
+              "source": "parameter",
+              "parameter": "now_utc"
+            }
+          }
+        ],
+        "resultCardinality": "many",
+        "updateColumns": []
+      },
+      {
+        "id": "read_system_recovery_generation",
+        "action": "select",
+        "transaction": "system_recovery_record_and_advance",
+        "table": "reminder_runtime_state",
+        "columns": [
+          "singleton_id",
+          "requested_generation"
+        ],
+        "predicates": [
+          {
+            "column": "singleton_id",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": 1
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": []
+      },
+      {
+        "id": "reset_failed_system_recovery_notification",
+        "action": "update_conditional",
+        "transaction": "system_recovery_record_and_advance",
+        "table": "scheduled_notifications",
+        "columns": [
+          "id",
+          "status",
+          "schedule_revision",
+          "scheduled_mode",
+          "updated_at_utc"
+        ],
+        "predicates": [
+          {
+            "column": "id",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "id"
+            }
+          },
+          {
+            "column": "status",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": "scheduled"
+            }
+          },
+          {
+            "column": "schedule_revision",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "schedule_revision"
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": [
+          "status",
+          "scheduled_mode",
+          "updated_at_utc"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "type": "TEXT",
+            "nullable": false
+          },
+          {
+            "name": "schedule_revision",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "updated_at_utc",
+            "type": "INTEGER",
+            "nullable": false
+          }
+        ],
+        "assignments": [
+          {
+            "column": "status",
+            "value": {
+              "source": "literal",
+              "value": "planned"
+            }
+          },
+          {
+            "column": "scheduled_mode",
+            "value": {
+              "source": "literal",
+              "value": null
+            }
+          },
+          {
+            "column": "updated_at_utc",
+            "value": {
+              "source": "parameter",
+              "parameter": "updated_at_utc"
+            }
+          }
+        ]
+      },
+      {
+        "id": "record_system_recovery_and_advance_generation",
+        "action": "update_conditional",
+        "transaction": "system_recovery_record_and_advance",
+        "table": "reminder_runtime_state",
+        "columns": [
+          "singleton_id",
+          "last_recovery_event",
+          "last_recovery_at_utc",
+          "requested_generation"
+        ],
+        "predicates": [
+          {
+            "column": "singleton_id",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": 1
+            }
+          },
+          {
+            "column": "requested_generation",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "expected_generation"
+            }
+          },
+          {
+            "column": "requested_generation",
+            "operator": "less_than",
+            "operand": {
+              "source": "literal",
+              "value": 9223372036854775807
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": [
+          "last_recovery_event",
+          "last_recovery_at_utc",
+          "requested_generation"
+        ],
+        "parameters": [
+          {
+            "name": "expected_generation",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "next_generation",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "recovery_event",
+            "type": "TEXT",
+            "nullable": false
+          },
+          {
+            "name": "now_utc",
+            "type": "INTEGER",
+            "nullable": false
+          }
+        ],
+        "assignments": [
+          {
+            "column": "last_recovery_event",
+            "value": {
+              "source": "parameter",
+              "parameter": "recovery_event",
+              "allowedValues": [
+                "boot",
+                "time_changed",
+                "timezone_changed",
+                "exact_alarm_permission_changed"
+              ]
+            }
+          },
+          {
+            "column": "last_recovery_at_utc",
+            "value": {
+              "source": "parameter",
+              "parameter": "now_utc"
+            }
+          },
+          {
+            "column": "requested_generation",
+            "value": {
+              "source": "parameter",
+              "parameter": "next_generation"
+            }
+          }
+        ]
+      },
+      {
+        "id": "read_system_generation",
+        "action": "select",
+        "transaction": "system_generation_advance",
+        "table": "reminder_runtime_state",
+        "columns": [
+          "singleton_id",
+          "requested_generation"
+        ],
+        "predicates": [
+          {
+            "column": "singleton_id",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": 1
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": []
+      },
+      {
+        "id": "advance_system_generation",
+        "action": "update_conditional",
+        "transaction": "system_generation_advance",
+        "table": "reminder_runtime_state",
+        "columns": [
+          "singleton_id",
+          "requested_generation"
+        ],
+        "predicates": [
+          {
+            "column": "singleton_id",
+            "operator": "equals",
+            "operand": {
+              "source": "literal",
+              "value": 1
+            }
+          },
+          {
+            "column": "requested_generation",
+            "operator": "equals",
+            "operand": {
+              "source": "parameter",
+              "parameter": "expected_generation"
+            }
+          },
+          {
+            "column": "requested_generation",
+            "operator": "less_than",
+            "operand": {
+              "source": "literal",
+              "value": 9223372036854775807
+            }
+          }
+        ],
+        "resultCardinality": "exactly_one",
+        "updateColumns": [
+          "requested_generation"
+        ],
+        "parameters": [
+          {
+            "name": "expected_generation",
+            "type": "INTEGER",
+            "nullable": false
+          },
+          {
+            "name": "next_generation",
+            "type": "INTEGER",
+            "nullable": false
+          }
+        ],
+        "assignments": [
+          {
+            "column": "requested_generation",
+            "value": {
+              "source": "parameter",
+              "parameter": "next_generation"
+            }
+          }
+        ]
+      },
+      {
         "id": "read_reminder_runtime_state",
         "action": "select",
         "transaction": "none",
@@ -1871,6 +2192,44 @@
           "revision_mismatch",
           "not_due"
         ]
+      },
+      {
+        "id": "system_recovery_record_and_advance",
+        "mode": "short",
+        "atomic": true,
+        "orderedOperationIds": [
+          "read_system_recovery_generation",
+          "reset_failed_system_recovery_notification",
+          "record_system_recovery_and_advance_generation"
+        ],
+        "repeatableOperationId": "reset_failed_system_recovery_notification",
+        "minimumRepeatCount": 0,
+        "maximumRepeatCount": 128,
+        "expectedAffectedRowsPerWrite": 1,
+        "rollbackOnUnexpectedAffectedRows": true,
+        "generationAdvance": {
+          "expectedParameter": "expected_generation",
+          "nextParameter": "next_generation",
+          "relation": "exact_successor",
+          "maximumValue": 9223372036854775807
+        }
+      },
+      {
+        "id": "system_generation_advance",
+        "mode": "short",
+        "atomic": true,
+        "orderedOperationIds": [
+          "read_system_generation",
+          "advance_system_generation"
+        ],
+        "expectedAffectedRowsPerWrite": 1,
+        "rollbackOnUnexpectedAffectedRows": true,
+        "generationAdvance": {
+          "expectedParameter": "expected_generation",
+          "nextParameter": "next_generation",
+          "relation": "exact_successor",
+          "maximumValue": 9223372036854775807
+        }
       }
     ],
     "schemaMismatchBehavior": "reject",

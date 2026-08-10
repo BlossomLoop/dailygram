@@ -9,10 +9,10 @@ DailyGram 是一个完全离线的日常打卡与纪念日应用方案，第一�
 - 支持 Android 与 iOS 之间的手动加密备份迁移。
 
 当前仓库已完成 Android 工程骨架、M2A～M2C 数据/规则基础，以及 M3A～M3C 的生产组合根、
-本地设置、首次引导、习惯管理、今天打卡和历史记录闭环，以及 M4A 提醒规则和 M4B Task 0～3
-后台运行、原生契约、数据库网关、AlarmManager、Receiver 与通知展示。Android 安装包已可创建四种习惯，
+本地设置、首次引导、习惯管理、今天打卡和历史记录闭环，以及 M4A 提醒规则和 M4B Task 0～4
+后台运行、原生契约、数据库网关、AlarmManager、Receiver、通知展示与系统恢复。Android 安装包已可创建四种习惯，
 支持固定星期与每周目标，并可编辑、排序、暂停、恢复、归档、永久删除、打卡、撤销和历史改值。
-M1 因 iOS smoke build 未验证仍为部分完成；提醒配置页面和系统恢复尚不可达，桌面小组件、
+M1 因 iOS smoke build 未验证仍为部分完成；提醒配置页面和通知导航尚不可达，桌面小组件、
 纪念日、日历、统计、备份和应用锁仍由 M4～M9 交付。当前仍是工程预览，不是可用 Beta。
 
 ## 方案文档
@@ -41,7 +41,7 @@ M1 因 iOS smoke build 未验证仍为部分完成；提醒配置页面和系统
 | M2B | 完成 | Repository、事务服务、精确一次记录语义和真实数据库回滚测试 |
 | M2C | 完成 | 派生规则、历史投影、共享数据库契约、迁移 fixture 和 10 年性能回归 |
 | M3 | 完成 | M3A～M3C 功能、完整门禁和 Android API 36 模拟器用户闭环均已完成 |
-| M4 | 进行中 | M4A 与 M4B Task 0～3 代码完成；API 36 已验证 headless、数据库网关、AlarmManager、Receiver CAS、真实通知展示；系统恢复、通知导航、页面和 Xiaomi 验证仍待 Task 4～M4C |
+| M4 | 进行中 | M4A 与 M4B Task 0～4 代码完成；API 36 已验证 headless、数据库网关、AlarmManager、Receiver CAS、真实通知、系统事件恢复与冷进程 WorkManager 链；当前为 Task 5 通知导航，页面和 Xiaomi 验证仍待 M4C |
 | M5～M9 | 未开始 | 小组件、纪念日、统计、备份、应用锁和 Beta 硬化均未形成用户闭环 |
 
 最近一次 M3 完整门禁记录：契约 10/10、迁移 11/11、集成测试 1/1、全仓测试 592/592、
@@ -51,8 +51,11 @@ M1 因 iOS smoke build 未验证仍为部分完成；提醒配置页面和系统
 编辑与状态管理，以及覆盖安装和强停冷启动后的本地数据保持。完整证据、61 条 FR、19 个页面和状态刷新规则见
 [`docs/DELIVERY_STATUS.md`](docs/DELIVERY_STATUS.md)。
 
-最近一次 M4B Task 3 门禁记录：严格 Receiver 身份、原子终态 claim、延迟合并、能力阻断、
-零等待异步 admission、通知快照与安全 content Intent 已实现；全仓测试 840/840、静态分析 0、
-API 36 原生测试 35/35，Debug/Release APK 与 Release AAR 构建及隔离检查通过，独立规格与代码
-质量复审均为 GO。真实 AlarmManager 已进入 manifest Receiver 并产生数据库 fired 与活动通知；
-该证据不代表系统事件恢复、提醒页面、通知导航或 Xiaomi 真机完成。
+最近一次 M4B Task 4 门禁记录：五类受保护系统事件、BOOT 闹钟恢复、私有重试 Receiver、
+唯一 WorkManager、12 小时安全网、generation 最终检查与有界收敛已实现；全仓测试 859/859、
+静态分析 0，API 36 plugin 矩阵 56/56。App connected 报告 4/4，其中两条 host-phase 用例在
+默认 phase 下直接返回；真实证据是两条前台/后台 engine 链，以及独立的 prepare → `am kill`
+确认 PID 为空 → Alarm 拉起 → assert 两阶段冷进程链。Debug/Release APK 与 AAR 构建和测试类
+隔离检查通过，数据库 authority SHA-256 为
+`5b50803ef31e014077a31ecf8b8eb2ed9e59defda647b19db08af2af6d73bd08`，独立规格与代码质量复审
+均为 GO。该证据不代表 Task 5 通知导航、M4C 页面或 Xiaomi 真机完成。

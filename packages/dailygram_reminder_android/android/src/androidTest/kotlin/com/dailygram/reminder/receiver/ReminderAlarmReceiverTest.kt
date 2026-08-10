@@ -25,7 +25,7 @@ import java.util.concurrent.TimeUnit
 @Suppress("DEPRECATION")
 class ReminderAlarmReceiverTest : InstrumentationTestCase() {
     private val targetContext get() = instrumentation.targetContext
-    private val databaseFile get() = targetContext.getDatabasePath(DatabaseContract.DATABASE_FILE_NAME)
+    private val databaseFile get() = DatabaseContract.databaseFile(targetContext)
     private val delivered = mutableListOf<ReminderProjection>()
     private var notificationPermissionAtSetUp = false
 
@@ -712,7 +712,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         }
 
     private fun deleteDatabaseAndSidecars() {
-        targetContext.deleteDatabase(DatabaseContract.DATABASE_FILE_NAME)
+        databaseFile.delete()
         listOf("-wal", "-shm", "-journal").forEach { File(databaseFile.path + it).delete() }
     }
 

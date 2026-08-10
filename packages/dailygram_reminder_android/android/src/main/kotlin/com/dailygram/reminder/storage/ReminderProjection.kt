@@ -188,6 +188,7 @@ class FutureReminderProjection private constructor(
     val scheduleRevision: Long,
     val scheduledMode: String,
     val payloadVersion: Int,
+    internal val payloadJson: String,
     val payload: ReminderNotificationPayload,
 ) {
     companion object {
@@ -221,6 +222,7 @@ class FutureReminderProjection private constructor(
                 scheduleRevision = scheduleRevision,
                 scheduledMode = scheduledMode,
                 payloadVersion = payloadVersion,
+                payloadJson = payloadJson,
                 payload = payload,
             )
         }

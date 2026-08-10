@@ -20,6 +20,11 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        testInstrumentationRunner = "com.dailygram.app.DailyGramHostTestRunner"
+    }
+
+    sourceSets {
+        getByName("androidTest").assets.srcDir("../../test/fixtures/database")
     }
 
     buildTypes {
@@ -29,6 +34,22 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+}
+
+val androidTestFrameworkJars = providers.provider {
+    val optionalDirectory = File(
+        android.sdkDirectory,
+        "platforms/android-${android.compileSdk}/optional",
+    )
+    listOf(
+        File(optionalDirectory, "android.test.base.jar"),
+        File(optionalDirectory, "android.test.runner.jar"),
+    )
+}
+
+dependencies {
+    androidTestCompileOnly(files(androidTestFrameworkJars))
+    androidTestImplementation("androidx.work:work-runtime:2.11.2")
 }
 
 kotlin {

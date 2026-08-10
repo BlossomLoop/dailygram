@@ -11,11 +11,15 @@ import 'package:workmanager/workmanager.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   initializeTimezoneData();
+  final reminderWorkRequests = ReminderWorkRequestService.production();
   unawaited(
     bootstrapDailyGram(
       runApplication: () => runApp(const ProviderScope(child: DailyGramApp())),
       initializeBackgroundWork: () =>
           Workmanager().initialize(reminderBackgroundDispatcher),
+      registerPeriodicWork: reminderWorkRequests.registerPeriodicSafetyNet,
+      enqueueCurrentBackgroundWork:
+          reminderWorkRequests.enqueueCurrentGeneration,
       reportError: FlutterError.reportError,
     ),
   );

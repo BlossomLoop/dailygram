@@ -1,6 +1,7 @@
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/reminders/application/local_notification_scheduler.dart';
+import 'package:dailygram/features/reminders/application/reminder_generation.dart';
 import 'package:dailygram/features/reminders/application/reminder_reconciler.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_planning_repository.dart';
 import 'package:dailygram/features/reminders/domain/reminder_plan.dart';
@@ -112,6 +113,34 @@ void main() {
       final runtime = await repository.readRuntimeState();
       expect(runtime.requestedGeneration, 2);
       expect(runtime.completedGeneration, 1);
+    },
+  );
+
+  test('system safety net advances requested generation atomically', () async {
+    expect(await repository.advanceSystemGeneration(), 2);
+
+    final runtime = await repository.readRuntimeState();
+    expect(runtime.requestedGeneration, 2);
+    expect(runtime.completedGeneration, 0);
+  });
+
+  test(
+    'system safety net rejects signed 64-bit overflow without write',
+    () async {
+      await database.customStatement(
+        'UPDATE reminder_runtime_state SET requested_generation = ? '
+        'WHERE singleton_id = 1',
+        [reminderBackgroundMaxGeneration],
+      );
+
+      await expectLater(
+        repository.advanceSystemGeneration(),
+        throwsA(isA<ReminderGenerationOverflow>()),
+      );
+      expect(
+        (await repository.readRuntimeState()).requestedGeneration,
+        reminderBackgroundMaxGeneration,
+      );
     },
   );
 

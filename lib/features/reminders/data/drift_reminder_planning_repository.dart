@@ -1,5 +1,6 @@
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/features/reminders/application/local_notification_scheduler.dart';
+import 'package:dailygram/features/reminders/application/reminder_generation.dart';
 import 'package:dailygram/features/reminders/application/reminder_reconciler.dart';
 import 'package:dailygram/features/reminders/domain/reminder_plan.dart';
 import 'package:drift/drift.dart';
@@ -21,6 +22,36 @@ final class DriftReminderPlanningRepository
       retryCount: row.retryCount,
     );
   }
+
+  Future<int> advanceSystemGeneration() => _database.transaction(() async {
+    final runtime = await (_database.select(
+      _database.reminderRuntimeState,
+    )..where((row) => row.singletonId.equals(1))).getSingle();
+    final expected = runtime.requestedGeneration;
+    if (expected == reminderBackgroundMaxGeneration) {
+      throw const ReminderGenerationOverflow();
+    }
+    final next = expected + 1;
+    final changed = await _database.customUpdate(
+      '''
+        UPDATE reminder_runtime_state
+        SET requested_generation = ?
+        WHERE singleton_id = 1
+          AND requested_generation = ?
+          AND requested_generation < ?
+      ''',
+      variables: [
+        Variable<int>(next),
+        Variable<int>(expected),
+        Variable<int>(reminderBackgroundMaxGeneration),
+      ],
+      updates: {_database.reminderRuntimeState},
+    );
+    if (changed != 1) {
+      throw const ReminderGenerationConflict();
+    }
+    return next;
+  });
 
   @override
   Future<List<ReminderProjectionIdentity>> listCancelPending() =>

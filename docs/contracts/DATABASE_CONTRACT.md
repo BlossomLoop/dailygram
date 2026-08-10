@@ -26,11 +26,11 @@ Kotlin 只能执行 JSON `allowedOperations` 中 action、table、columns、pred
 - 只读取 `app_settings.key = rollover_minute`；
 - 按 `platform_widget_id` 读取对应 widget binding；
 - 按 singleton `1` 读取 schema metadata。
-- 按固定 `scheduled` 状态与 UTC 边界读取到期或未来提醒投影；
+- 按固定 `scheduled` 状态与 UTC 边界读取到期或未来提醒投影；系统恢复专用读取只返回 `fire_at_utc > now_utc`，等于当前时刻的提醒不纳入 BOOT 恢复；
 - Receiver 仅在 `receiver_delivery_claim` 短事务中，按触发稳定 ID/revision 读取锚点，并按同一 `owner_type + owner_id + business_date` 读取已经到期的 `scheduled` 候选；
 - 按 singleton `1` 读取脱敏 reminder runtime 状态。
 
-`equals`、`in`、`less_than`、`less_than_or_equal`、`greater_than_or_equal`、`is_null_or_greater_than` 和 `is_null_or_greater_than_or_equal` 是封闭的 predicate operator 集合。`less_than` 用于 `completed_generation < processed_generation` 的单调完成门；后两个 nullable operator 分别表达上界的“为空或严格大于”和“为空或大于等于”，对应 schedule 结束日不含、pause 结束日包含。`many`、`zero_or_one`、`exactly_one` 是封闭的结果基数集合；写操作的结果基数表示该步骤实际执行时允许影响的行数。
+`equals`、`in`、`less_than`、`less_than_or_equal`、`greater_than`、`greater_than_or_equal`、`is_null_or_greater_than` 和 `is_null_or_greater_than_or_equal` 是封闭的 predicate operator 集合。`greater_than` 仅表达系统恢复的严格未来边界；`less_than` 用于 generation overflow 门和 `completed_generation < processed_generation` 的单调完成门；后两个 nullable operator 分别表达上界的“为空或严格大于”和“为空或大于等于”，对应 schedule 结束日不含、pause 结束日包含。`many`、`zero_or_one`、`exactly_one` 是封闭的结果基数集合；写操作的结果基数表示该步骤实际执行时允许影响的行数。
 
 网关不得接受表名、列名、WHERE 字段、operator、literal 或 SQL 片段作为外部参数。未列出的 SELECT、predicate、operand source 和结果基数同样拒绝。`read_rollover_setting` 的 literal 必须固定为 `rollover_minute`，`read_schema_metadata` 的 literal 必须固定为 singleton `1`，不能用同一 operation ID 查询其他 key 或 metadata 行。
 
@@ -62,6 +62,9 @@ M4 原生提醒只有以下额外写能力：
 - Receiver 将 `expires_at_utc <= now_utc` 的候选原子写为 `suppressed/stale`，将剩余有效项按 `fire_at_utc DESC, id ASC` 选出唯一项写为 `fired`，其余写为 `suppressed/superseded`。每次写仍须匹配稳定 ID、literal `scheduled` 和 revision，影响行数必须恰好为 `1`，否则整个事务回滚且不展示；
 - 通知权限、应用通知或渠道不可用时仍必须进入 `receiver_delivery_claim`，先按广播中的 ID、revision、fire/expires、payload version 和 payload 全量交叉验证已到期的 `scheduled` 锚点，再仅将该锚点写为 `suppressed/permission_blocked` 或 `suppressed/channel_blocked`；缺失、未到期、旧 revision、重复广播、快照不匹配或 CAS 未应用均为无写 `no-op`；
 - `update_reminder_runtime_state` 只匹配 singleton `1`，且必须满足 `requested_generation >= processed_generation`、`completed_generation = expected_completed_generation` 和 `completed_generation < processed_generation`；`completed_generation` assignment 必须直接绑定同一个 `processed_generation` 参数，调用方不能另传目标完成代。operation 只写脱敏结果码、恢复事件、诊断计数和本次处理代，`requested_generation` 由 SQLite trigger 独占写入。
+- BOOT、时间变化、时区变化或 exact alarm 权限变化完成平台调度尝试后，网关执行唯一的 `system_recovery_record_and_advance` 短原子事务：先对 `0..128` 个失败 identity 逐个按 ID、literal `scheduled` 和 revision CAS 降回 `planned`，同时清空 `scheduled_mode` 并写 `updated_at_utc`；再把对应的四种封闭恢复事件、恢复时间和下一代写入 runtime singleton。任一 reset 或 runtime write 影响行数不为 `1` 时整笔回滚。
+- `system_recovery_record_and_advance` 必须先执行固定 `read_system_recovery_generation`，`system_generation_advance` 必须先执行固定 `read_system_generation`；两者都只投影 singleton `1` 的 `singleton_id + requested_generation`，并在各自事务内位于任何写操作之前。随后 `record_system_recovery_and_advance_generation` 与 `advance_system_generation` 只按同一 expected generation 执行 CAS，并把值精确写为 `expected + 1`。`Long.MAX_VALUE` 必须在任何写入前拒绝，不能依赖 SQLite 数值提升或溢出行为。
+- `package_replaced` 不属于恢复事件 allowlist，只执行 `system_generation_advance`；该事务仅推进 generation，不修改 `last_recovery_event` 或 `last_recovery_at_utc`。重复失败 identity、超过 `128` 项、CAS 冲突或 busy 都必须以封闭错误失败且不得留下部分写。
 
 这些 operation ID 由网关映射到固定 SQL；调用方不能提供目标表、列、operator、状态 literal 或 SQL 片段。所有 `update_conditional` operation 都必须声明完整的 typed `parameters` 和 `assignments`；字段缺失、参数未声明、类型不匹配、列集合不闭合或不满足 `allowedValues` 时，网关必须拒绝加载契约。影响行数不满足契约时必须拒绝展示或更新。
 

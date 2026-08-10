@@ -49,6 +49,8 @@ def androidTestFrameworkJars = providers.provider {
     ]
 }
 dependencies {
+    compileOnly project(':workmanager_android')
+    androidTestImplementation project(':workmanager_android')
     androidTestCompileOnly files(androidTestFrameworkJars)
 }
 

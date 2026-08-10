@@ -66,6 +66,7 @@ final class ReminderHeadlessCompositionRoot {
   final bool closeDatabase;
 
   static DateTime _systemNowUtc() => DateTime.now().toUtc();
+  static const _maxConvergencePasses = 8;
 
   Future<ReminderHeadlessRunResult> run({required int generation}) async {
     AppDatabase? database;
@@ -73,82 +74,85 @@ final class ReminderHeadlessCompositionRoot {
       database = _databaseFactory();
       await database.customSelect('SELECT 1').getSingle();
       final repository = DriftReminderPlanningRepository(database);
-      final runtime = await repository.readRuntimeState();
-      var processedGeneration = generation;
-      var expectedCompletedGeneration = runtime.completedGeneration;
-      if (runtime.completedGeneration >= runtime.requestedGeneration) {
-        if (generation > runtime.requestedGeneration) {
-          return ReminderHeadlessRunResult.failure;
+      var admitted = false;
+      var attemptedSettledRetry = false;
+      for (var pass = 0; pass < _maxConvergencePasses; pass++) {
+        final runtime = await repository.readRuntimeState();
+        if (!admitted) {
+          if (generation > runtime.requestedGeneration) {
+            return ReminderHeadlessRunResult.failure;
+          }
+          if (runtime.completedGeneration < runtime.requestedGeneration) {
+            final resumesPendingRetry =
+                generation <= runtime.completedGeneration &&
+                runtime.requestedGeneration ==
+                    runtime.completedGeneration + 1 &&
+                runtime.retryCount > 0;
+            if (generation < runtime.requestedGeneration &&
+                !resumesPendingRetry) {
+              return ReminderHeadlessRunResult.success;
+            }
+          }
+          admitted = true;
         }
-        if (runtime.retryCount == 0) {
-          return ReminderHeadlessRunResult.success;
+        if (runtime.completedGeneration >= runtime.requestedGeneration) {
+          if (runtime.retryCount == 0 || attemptedSettledRetry) {
+            return ReminderHeadlessRunResult.success;
+          }
+          if (runtime.requestedGeneration == reminderBackgroundMaxGeneration) {
+            return ReminderHeadlessRunResult.failure;
+          }
+          attemptedSettledRetry = true;
+          final advanced = await repository.requestRetryGeneration(
+            expectedGeneration: runtime.requestedGeneration,
+          );
+          if (!advanced) continue;
+          continue;
         }
-        if (runtime.requestedGeneration == reminderBackgroundMaxGeneration) {
-          return ReminderHeadlessRunResult.failure;
-        }
-        final advanced = await repository.requestRetryGeneration(
-          expectedGeneration: runtime.requestedGeneration,
-        );
-        if (!advanced) {
-          return ReminderHeadlessRunResult.success;
-        }
-        expectedCompletedGeneration = runtime.requestedGeneration;
-        processedGeneration = runtime.requestedGeneration + 1;
-      } else {
-        final resumesPendingRetry =
-            generation <= runtime.completedGeneration &&
-            runtime.requestedGeneration == runtime.completedGeneration + 1 &&
-            runtime.retryCount > 0;
-        if (generation < runtime.requestedGeneration && !resumesPendingRetry) {
-          return ReminderHeadlessRunResult.success;
-        }
-        if (generation > runtime.requestedGeneration) {
-          return ReminderHeadlessRunResult.failure;
-        }
-        if (resumesPendingRetry) {
-          processedGeneration = runtime.requestedGeneration;
-        }
-      }
 
-      final probe = await _platform.probe();
-      initializeTimezoneData();
-      final timezoneId = probe.timezoneId.trim();
-      timezone.getLocation(timezoneId == 'UTC' ? 'Etc/UTC' : timezoneId);
-      final reportedCapacity = await _platform.capacity();
-      if (reportedCapacity < 0) {
-        return ReminderHeadlessRunResult.failure;
+        final processedGeneration = runtime.requestedGeneration;
+        final probe = await _platform.probe();
+        initializeTimezoneData();
+        final timezoneId = probe.timezoneId.trim();
+        timezone.getLocation(timezoneId == 'UTC' ? 'Etc/UTC' : timezoneId);
+        final reportedCapacity = await _platform.capacity();
+        if (reportedCapacity < 0) {
+          return ReminderHeadlessRunResult.failure;
+        }
+        final now = _nowUtc();
+        if (!now.isUtc) {
+          return ReminderHeadlessRunResult.failure;
+        }
+        final snapshot = await DriftReminderPlanningSnapshotRepository(database)
+            .load(
+              capturedAtUtc: now,
+              timezoneId: probe.timezoneId,
+              platformCapacity: reportedCapacity,
+            );
+        final planning = const ReminderPlanner().plan(snapshot);
+        final preferences = await DriftAppSettingsRepository(database).load();
+        final preferredMode = switch (preferences.reminderPrecisionMode) {
+          ReminderPrecisionMode.ordinary => NotificationScheduleMode.ordinary,
+          ReminderPrecisionMode.exactPreferred =>
+            NotificationScheduleMode.exact,
+        };
+        await _platform.runCanary(generation: processedGeneration);
+        final result =
+            await ReminderReconciler(
+              repository: repository,
+              scheduler: _scheduler,
+              nowUtc: () => now,
+            ).reconcile(
+              generation: processedGeneration,
+              expectedCompletedGeneration: runtime.completedGeneration,
+              planning: planning,
+              preferredMode: preferredMode,
+            );
+        if (result.retryableFailures != 0) {
+          return ReminderHeadlessRunResult.retry;
+        }
       }
-      final now = _nowUtc();
-      if (!now.isUtc) {
-        return ReminderHeadlessRunResult.failure;
-      }
-      final snapshot = await DriftReminderPlanningSnapshotRepository(database)
-          .load(
-            capturedAtUtc: now,
-            timezoneId: probe.timezoneId,
-            platformCapacity: reportedCapacity,
-          );
-      final planning = const ReminderPlanner().plan(snapshot);
-      final preferences = await DriftAppSettingsRepository(database).load();
-      final preferredMode = switch (preferences.reminderPrecisionMode) {
-        ReminderPrecisionMode.ordinary => NotificationScheduleMode.ordinary,
-        ReminderPrecisionMode.exactPreferred => NotificationScheduleMode.exact,
-      };
-      await _platform.runCanary(generation: processedGeneration);
-      final result =
-          await ReminderReconciler(
-            repository: repository,
-            scheduler: _scheduler,
-            nowUtc: () => now,
-          ).reconcile(
-            generation: processedGeneration,
-            expectedCompletedGeneration: expectedCompletedGeneration,
-            planning: planning,
-            preferredMode: preferredMode,
-          );
-      return result.retryableFailures == 0
-          ? ReminderHeadlessRunResult.success
-          : ReminderHeadlessRunResult.retry;
+      return ReminderHeadlessRunResult.retry;
     } on UnsupportedDatabaseVersionException {
       return ReminderHeadlessRunResult.failure;
     } on FormatException {

@@ -1,5 +1,8 @@
 package com.dailygram.reminder.storage
 
+import android.content.Context
+import io.flutter.util.PathUtils
+import java.io.File
 import java.lang.StringBuilder
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
@@ -45,6 +48,9 @@ object DatabaseContract {
     const val METADATA_SINGLETON_ID = 1
     const val BUSY_TIMEOUT_MILLIS = 3000
 
+    fun databaseFile(context: Context): File =
+        File(PathUtils.getDataDirectory(context.applicationContext), DATABASE_FILE_NAME)
+
     internal const val SCHEMA_METADATA_TABLE = "schema_metadata"
     internal const val SCHEDULED_NOTIFICATIONS_TABLE = "scheduled_notifications"
 
@@ -83,6 +89,12 @@ object DatabaseContract {
         "read_receiver_delivery_candidates",
         "receiver_suppress_scheduled_notification",
         "receiver_mark_scheduled_notification_fired",
+        "read_system_recovery_future_scheduled_notifications",
+        "read_system_recovery_generation",
+        "reset_failed_system_recovery_notification",
+        "record_system_recovery_and_advance_generation",
+        "read_system_generation",
+        "advance_system_generation",
         "read_reminder_runtime_state",
         "update_reminder_runtime_state",
     )
@@ -119,7 +131,7 @@ object DatabaseContract {
         "assignments",
     )
     private const val AUTHORITY_SHA256 =
-        "6a310ea15b2df426b5853c54bde778c058f900bf92fe79898139402d02db96d3"
+        "5b50803ef31e014077a31ecf8b8eb2ed9e59defda647b19db08af2af6d73bd08"
     private val fixedTableShapes = mapOf(
         SCHEMA_METADATA_TABLE to listOf(
             ColumnShape("singleton_id", "INTEGER", nullable = false, primaryKeyPosition = 1),
@@ -235,6 +247,9 @@ object DatabaseContract {
             }
             if (id == "receiver_mark_scheduled_notification_fired") {
                 receiverFiredOperation = operation
+            }
+            systemRecoveryOperationShapes[id]?.let { expected ->
+                requireContract(operation == expected)
             }
         }
         requireContract(seenOperations == operationIds)
@@ -515,6 +530,138 @@ object DatabaseContract {
             ),
         ),
     )
+    private const val SYSTEM_RECOVERY_TRANSACTION_ID =
+        "system_recovery_record_and_advance"
+    private const val SYSTEM_GENERATION_TRANSACTION_ID = "system_generation_advance"
+    private const val MAXIMUM_GENERATION = Long.MAX_VALUE
+    private val generationPredicates = listOf(
+        predicate("singleton_id", "equals", literal(1L)),
+        predicate("requested_generation", "equals", parameter("expected_generation")),
+        predicate("requested_generation", "less_than", literal(MAXIMUM_GENERATION)),
+    )
+    private val systemRecoveryOperationShapes = mapOf(
+        "read_system_recovery_future_scheduled_notifications" to mapOf(
+            "id" to "read_system_recovery_future_scheduled_notifications",
+            "action" to "select",
+            "transaction" to "none",
+            "table" to SCHEDULED_NOTIFICATIONS_TABLE,
+            "columns" to listOf(
+                "id",
+                "fire_at_utc",
+                "expires_at_utc",
+                "status",
+                "schedule_revision",
+                "scheduled_mode",
+                "payload_version",
+                "payload",
+            ),
+            "predicates" to listOf(
+                predicate("status", "equals", literal("scheduled")),
+                predicate("fire_at_utc", "greater_than", parameter("now_utc")),
+            ),
+            "resultCardinality" to "many",
+            "updateColumns" to emptyList<String>(),
+        ),
+        "read_system_recovery_generation" to generationReadOperationShape(
+            id = "read_system_recovery_generation",
+            transactionId = SYSTEM_RECOVERY_TRANSACTION_ID,
+        ),
+        "reset_failed_system_recovery_notification" to mapOf(
+            "id" to "reset_failed_system_recovery_notification",
+            "action" to "update_conditional",
+            "transaction" to SYSTEM_RECOVERY_TRANSACTION_ID,
+            "table" to SCHEDULED_NOTIFICATIONS_TABLE,
+            "columns" to listOf(
+                "id",
+                "status",
+                "schedule_revision",
+                "scheduled_mode",
+                "updated_at_utc",
+            ),
+            "predicates" to receiverTerminalPredicates,
+            "resultCardinality" to "exactly_one",
+            "updateColumns" to listOf("status", "scheduled_mode", "updated_at_utc"),
+            "parameters" to listOf(
+                parameterShape("id", "TEXT"),
+                parameterShape("schedule_revision", "INTEGER"),
+                parameterShape("updated_at_utc", "INTEGER"),
+            ),
+            "assignments" to listOf(
+                assignment("status", literal("planned")),
+                assignment("scheduled_mode", literal(null)),
+                assignment("updated_at_utc", parameter("updated_at_utc")),
+            ),
+        ),
+        "record_system_recovery_and_advance_generation" to mapOf(
+            "id" to "record_system_recovery_and_advance_generation",
+            "action" to "update_conditional",
+            "transaction" to SYSTEM_RECOVERY_TRANSACTION_ID,
+            "table" to "reminder_runtime_state",
+            "columns" to listOf(
+                "singleton_id",
+                "last_recovery_event",
+                "last_recovery_at_utc",
+                "requested_generation",
+            ),
+            "predicates" to generationPredicates,
+            "resultCardinality" to "exactly_one",
+            "updateColumns" to listOf(
+                "last_recovery_event",
+                "last_recovery_at_utc",
+                "requested_generation",
+            ),
+            "parameters" to listOf(
+                parameterShape("expected_generation", "INTEGER"),
+                parameterShape("next_generation", "INTEGER"),
+                parameterShape("recovery_event", "TEXT"),
+                parameterShape("now_utc", "INTEGER"),
+            ),
+            "assignments" to listOf(
+                assignment(
+                    "last_recovery_event",
+                    mapOf(
+                        "source" to "parameter",
+                        "parameter" to "recovery_event",
+                        "allowedValues" to listOf(
+                            "boot",
+                            "time_changed",
+                            "timezone_changed",
+                            "exact_alarm_permission_changed",
+                        ),
+                    ),
+                ),
+                assignment("last_recovery_at_utc", parameter("now_utc")),
+                assignment("requested_generation", parameter("next_generation")),
+            ),
+        ),
+        "read_system_generation" to generationReadOperationShape(
+            id = "read_system_generation",
+            transactionId = SYSTEM_GENERATION_TRANSACTION_ID,
+        ),
+        "advance_system_generation" to mapOf(
+            "id" to "advance_system_generation",
+            "action" to "update_conditional",
+            "transaction" to SYSTEM_GENERATION_TRANSACTION_ID,
+            "table" to "reminder_runtime_state",
+            "columns" to listOf("singleton_id", "requested_generation"),
+            "predicates" to generationPredicates,
+            "resultCardinality" to "exactly_one",
+            "updateColumns" to listOf("requested_generation"),
+            "parameters" to listOf(
+                parameterShape("expected_generation", "INTEGER"),
+                parameterShape("next_generation", "INTEGER"),
+            ),
+            "assignments" to listOf(
+                assignment("requested_generation", parameter("next_generation")),
+            ),
+        ),
+    )
+    private val generationAdvanceShape = mapOf(
+        "expectedParameter" to "expected_generation",
+        "nextParameter" to "next_generation",
+        "relation" to "exact_successor",
+        "maximumValue" to MAXIMUM_GENERATION,
+    )
     private val transactionShapes = mapOf(
         "record_write" to mapOf(
             "id" to "record_write",
@@ -565,6 +712,34 @@ object DatabaseContract {
                 "not_due",
             ),
         ),
+        SYSTEM_RECOVERY_TRANSACTION_ID to mapOf(
+            "id" to SYSTEM_RECOVERY_TRANSACTION_ID,
+            "mode" to "short",
+            "atomic" to true,
+            "orderedOperationIds" to listOf(
+                "read_system_recovery_generation",
+                "reset_failed_system_recovery_notification",
+                "record_system_recovery_and_advance_generation",
+            ),
+            "repeatableOperationId" to "reset_failed_system_recovery_notification",
+            "minimumRepeatCount" to 0L,
+            "maximumRepeatCount" to 128L,
+            "expectedAffectedRowsPerWrite" to 1L,
+            "rollbackOnUnexpectedAffectedRows" to true,
+            "generationAdvance" to generationAdvanceShape,
+        ),
+        SYSTEM_GENERATION_TRANSACTION_ID to mapOf(
+            "id" to SYSTEM_GENERATION_TRANSACTION_ID,
+            "mode" to "short",
+            "atomic" to true,
+            "orderedOperationIds" to listOf(
+                "read_system_generation",
+                "advance_system_generation",
+            ),
+            "expectedAffectedRowsPerWrite" to 1L,
+            "rollbackOnUnexpectedAffectedRows" to true,
+            "generationAdvance" to generationAdvanceShape,
+        ),
     )
 
     private fun predicate(
@@ -580,7 +755,7 @@ object DatabaseContract {
     private fun parameter(name: String): Map<String, Any?> =
         mapOf("source" to "parameter", "parameter" to name)
 
-    private fun literal(value: String): Map<String, Any?> =
+    private fun literal(value: Any?): Map<String, Any?> =
         mapOf("source" to "literal", "value" to value)
 
     private fun parameterShape(name: String, type: String): Map<String, Any?> =
@@ -598,6 +773,22 @@ object DatabaseContract {
         "columns" to receiverProjectionColumns,
         "predicates" to predicates,
         "resultCardinality" to resultCardinality,
+        "updateColumns" to emptyList<String>(),
+    )
+
+    private fun generationReadOperationShape(
+        id: String,
+        transactionId: String,
+    ): Map<String, Any?> = mapOf(
+        "id" to id,
+        "action" to "select",
+        "transaction" to transactionId,
+        "table" to "reminder_runtime_state",
+        "columns" to listOf("singleton_id", "requested_generation"),
+        "predicates" to listOf(
+            predicate("singleton_id", "equals", literal(1L)),
+        ),
+        "resultCardinality" to "exactly_one",
         "updateColumns" to emptyList<String>(),
     )
 

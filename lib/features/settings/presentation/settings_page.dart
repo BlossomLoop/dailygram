@@ -25,6 +25,18 @@ class SettingsPage extends StatelessWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/rollover'),
           ),
+          ListTile(
+            leading: const Icon(Icons.notifications_outlined),
+            title: Text(localizations.reminderSettingsEntry),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/reminders'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.monitor_heart_outlined),
+            title: Text(localizations.reminderDiagnosticsTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/diagnostics'),
+          ),
         ],
       ),
     );

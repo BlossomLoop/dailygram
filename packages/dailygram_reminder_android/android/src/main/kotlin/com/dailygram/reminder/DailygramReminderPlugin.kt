@@ -1,10 +1,14 @@
 package com.dailygram.reminder
 
+import android.Manifest
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import com.dailygram.reminder.notification.AndroidReminderCapabilitySource
@@ -27,11 +31,13 @@ class DailygramReminderPlugin :
     MethodChannel.MethodCallHandler,
     ActivityAware,
     PluginRegistry.NewIntentListener,
+    PluginRegistry.RequestPermissionsResultListener,
     ActivityPluginBinding.OnSaveInstanceStateListener {
     private var applicationContext: Context? = null
     private var channel: MethodChannel? = null
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingInitialIntent: Intent? = null
+    private val permissionRequests = ReminderPermissionRequestCoordinator()
     private val notificationLaunchDelivery = NotificationLaunchDelivery(
         neutralizeActivityIntent = ::neutralizeActivityIntent,
         notifyTargetAvailable = {
@@ -65,6 +71,36 @@ class DailygramReminderPlugin :
             "takeNotificationLaunchTarget" ->
                 result.success(notificationLaunchDelivery.takeForDart())
             "capabilities" -> readCapabilities(context, result)
+            "settingsSnapshot" -> withNoArguments(call, result) {
+                readSettingsSnapshot(context, result)
+            }
+            "requestNotificationPermission" -> withNoArguments(call, result) {
+                requestNotificationPermission(context, result)
+            }
+            "openAppNotificationSettings" -> withNoArguments(call, result) {
+                openSettings(
+                    ReminderSettingsIntents.appNotifications(context.packageName),
+                    result,
+                )
+            }
+            "openChannelSettings" -> withNoArguments(call, result) {
+                openSettings(
+                    ReminderSettingsIntents.reminderChannel(context.packageName),
+                    result,
+                )
+            }
+            "openExactAlarmSettings" -> withNoArguments(call, result) {
+                openSettings(
+                    ReminderSettingsIntents.exactAlarms(context.packageName),
+                    result,
+                )
+            }
+            "openBatterySettings" -> withNoArguments(call, result) {
+                openSettings(ReminderSettingsIntents.batteryOptimization(), result)
+            }
+            "scheduleTestReminder" -> withNoArguments(call, result) {
+                scheduleTestReminder(context, result)
+            }
             "schedule" -> schedule(context, call, result)
             "cancel" -> cancel(context, call, result)
             "scheduleCanary" -> withGeneration(call, result) { generation ->
@@ -103,6 +139,24 @@ class DailygramReminderPlugin :
 
     override fun onNewIntent(intent: Intent): Boolean = receiveLaunchIntent(intent)
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ): Boolean {
+        if (requestCode != NOTIFICATION_PERMISSION_REQUEST_CODE) return false
+        if (!permissionRequests.hasPending) return false
+        val context = applicationContext
+        if (context == null) {
+            permissionRequests.detach()
+            return true
+        }
+        val granted = permissions.singleOrNull() == Manifest.permission.POST_NOTIFICATIONS &&
+            grantResults.singleOrNull() == PackageManager.PERMISSION_GRANTED
+        permissionRequests.complete(permissionStatus(context, granted))
+        return true
+    }
+
     override fun onSaveInstanceState(bundle: Bundle) {
         NotificationLaunchSavedState.write(
             bundle,
@@ -122,13 +176,16 @@ class DailygramReminderPlugin :
         detachFromActivity()
         activityBinding = binding
         binding.addOnNewIntentListener(this)
+        binding.addRequestPermissionsResultListener(this)
         binding.addOnSaveStateListener(this)
         pendingInitialIntent = binding.activity.intent
     }
 
     private fun detachFromActivity() {
         activityBinding?.removeOnNewIntentListener(this)
+        activityBinding?.removeRequestPermissionsResultListener(this)
         activityBinding?.removeOnSaveStateListener(this)
+        permissionRequests.detach()
         activityBinding = null
         pendingInitialIntent = null
     }
@@ -164,6 +221,128 @@ class DailygramReminderPlugin :
         } catch (error: RuntimeException) {
             result.error("capabilities_failed", error.message, null)
         }
+    }
+
+    private fun readSettingsSnapshot(context: Context, result: MethodChannel.Result) {
+        try {
+            val capabilities = scheduler(context).capabilities()
+            result.success(
+                mapOf(
+                    "permissionStatus" to permissionStatus(context).code,
+                    "appNotificationsEnabled" to capabilities.appNotificationsEnabled,
+                    "channelEnabled" to capabilities.channelEnabled,
+                    "exactSchedulingAvailable" to capabilities.exactSchedulingAvailable,
+                ),
+            )
+        } catch (_: RuntimeException) {
+            result.error(
+                "settings_snapshot_failed",
+                "Unable to read reminder settings.",
+                null,
+            )
+        }
+    }
+
+    private fun requestNotificationPermission(
+        context: Context,
+        result: MethodChannel.Result,
+    ) {
+        val current = permissionStatus(context)
+        if (current != ReminderNotificationPermissionStatus.DENIED ||
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+        ) {
+            result.success(mapOf("permissionStatus" to current.code))
+            return
+        }
+        val activity = activityBinding?.activity
+        if (activity == null) {
+            result.error("activity_unavailable", "No activity is attached.", null)
+            return
+        }
+        val started = permissionRequests.start(result) {
+            activity.requestPermissions(
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                NOTIFICATION_PERMISSION_REQUEST_CODE,
+            )
+        }
+        if (!started) return
+        requestedPermissionPreferences(context)
+            .edit()
+            .putBoolean(REQUESTED_PERMISSION_KEY, true)
+            .apply()
+    }
+
+    private fun permissionStatus(
+        context: Context,
+        grantedOverride: Boolean? = null,
+    ): ReminderNotificationPermissionStatus {
+        val granted = grantedOverride ?: (
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+            )
+        val requestedBefore = requestedPermissionPreferences(context)
+            .getBoolean(REQUESTED_PERMISSION_KEY, false)
+        val shouldShowRationale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            activityBinding?.activity?.shouldShowRequestPermissionRationale(
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) ?: false
+        } else {
+            false
+        }
+        return ReminderNotificationPermissionResolver.resolve(
+            sdkInt = Build.VERSION.SDK_INT,
+            granted = granted,
+            requestedBefore = requestedBefore,
+            shouldShowRationale = shouldShowRationale,
+        )
+    }
+
+    private fun requestedPermissionPreferences(context: Context) =
+        context.getSharedPreferences(SETTINGS_PREFERENCES, Context.MODE_PRIVATE)
+
+    private fun openSettings(
+        spec: ReminderSettingsIntentSpec,
+        result: MethodChannel.Result,
+    ) {
+        val activity = activityBinding?.activity
+        if (activity == null) {
+            result.error("activity_unavailable", "No activity is attached.", null)
+            return
+        }
+        try {
+            activity.startActivity(ReminderSettingsAndroidGateway.intentFor(activity, spec))
+            result.success(null)
+        } catch (_: RuntimeException) {
+            result.error("settings_open_failed", "Unable to open system settings.", null)
+        }
+    }
+
+    private fun scheduleTestReminder(context: Context, result: MethodChannel.Result) {
+        val code = when (ReminderTestNotificationScheduler(context).schedule()) {
+            ReminderTestNotificationScheduleCode.SCHEDULED -> "scheduled"
+            ReminderTestNotificationScheduleCode.PERMISSION_BLOCKED -> "permissionBlocked"
+            ReminderTestNotificationScheduleCode.APP_BLOCKED -> "appBlocked"
+            ReminderTestNotificationScheduleCode.CHANNEL_BLOCKED -> "channelBlocked"
+            ReminderTestNotificationScheduleCode.PLATFORM_FAILURE -> "platformFailure"
+        }
+        result.success(mapOf("code" to code))
+    }
+
+    private fun withNoArguments(
+        call: MethodCall,
+        result: MethodChannel.Result,
+        operation: () -> Unit,
+    ) {
+        if (!ReminderSettingsMethodArguments.accepts(call.arguments)) {
+            result.error(
+                "invalid_settings_arguments",
+                "Reminder settings methods accept no arguments.",
+                null,
+            )
+            return
+        }
+        operation()
     }
 
     private fun schedule(
@@ -280,5 +459,8 @@ class DailygramReminderPlugin :
         const val CANARY_URI_AUTHORITY = "reminder-canary"
         const val CAPACITY = 128
         const val CANARY_DELAY_MILLIS = 60_000L
+        const val NOTIFICATION_PERMISSION_REQUEST_CODE = 0x44544750
+        const val SETTINGS_PREFERENCES = "dailygram_reminder_settings"
+        const val REQUESTED_PERMISSION_KEY = "notification_permission_requested"
     }
 }

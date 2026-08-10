@@ -83,7 +83,7 @@ G5 设备与发布闭环
 | M3C 今天与历史记录 | M3B | FR-TODAY-001～003、005、006 习惯部分；FR-RECORD-001～005；P-003、P-006 | `PRD.md` §5.1/5.3、`PAGES.md` §3 | [`M3C`](superpowers/plans/2026-08-01-m3c-today-recording.md) | projection/controller/page/full regression | API 36 用户闭环 | 完成 |
 | M4A 提醒规则与 schema v3 | M3C | FR-REMINDER-001～005；FR-HABIT-002/003/005 提醒部分 | [`M4 设计`](superpowers/plans/2026-08-03-m4-local-reminders-design.md) §3～6 | [`M4A`](superpowers/plans/2026-08-03-m4a-reminder-rules-schema-v3.md)，Task 1～6 已完成 | planner/reconciler/schema/migration/fixture；全仓 800/800 | 不单独宣称设备完成 | 完成 |
 | M4B Android 调度与恢复 | M4A | FR-REMINDER-006～008；P-015、P-019 平台能力 | `M4 设计` §4/6/8/9/14 | [`M4B`](superpowers/plans/2026-08-03-m4b-android-reminder-runtime.md)，Task 0～6 完成 | 全仓 882/882、API 36 plugin 59/59、App 默认安全门禁 7/7、显式 chain phase suite 5/5（其中 2 条真实链）、通知 cold/hot/Recents 与完整系统外路径矩阵 | headless、数据库、Alarm/渠道、Receiver CAS、真实通知、系统恢复、WorkManager 收敛、通知一次性导航与正式 APK 通过 | 完成；C1～C4 已关闭 |
-| M4C 页面、诊断与提醒验收 | M4B | FR-TODAY-001 提醒优先级；P-003、P-004、P-005、P-014、P-015、P-019 提醒部分 | `M4 设计` §7/10 | [`M4C`](superpowers/plans/2026-08-03-m4c-reminder-ui-device-acceptance.md)，G3 已冻结 | Flutter widget/integration/full regression | API 36 + Xiaomi 真机矩阵 | G3 已冻结，代码未开始 |
+| M4C 页面、诊断与提醒验收 | M4B | FR-TODAY-001 提醒优先级；P-003、P-004、P-005、P-014、P-015、P-019 提醒部分 | `M4 设计` §7/10 | [`M4C`](superpowers/plans/2026-08-03-m4c-reminder-ui-device-acceptance.md)，Task 1～2 已完成、当前 Task 3 | Task 2：Flutter 932/932、analyze 0、native JVM、API 36 8/8、APK/AAR 构建 | Xiaomi 真机矩阵仍待 Task 5 | 进行中；Task 1～2 已关闭 |
 | M5 Android 小组件 | M4C | FR-WIDGET-001～007；系统桌面入口 | `PRD.md` §5.5、`PAGES.md` §6、`ARCHITECTURE.md` §6 | 阶段开始前建立 | Kotlin/Dart 契约、instrumentation、回归 | API 28/36 + Xiaomi 启动器 | 概要基线 |
 | M6 纪念日 | M4C | FR-ANNIV-001～006、FR-TODAY-004/006 纪念日部分；P-011、P-012、P-013 | `PRD.md` §4.4/5.6、`DATA_MODEL.md` 纪念日表 | 阶段开始前建立 | 公历/农历/闰月/提醒 fixture | Android 模拟器；iOS 仅共享规则 | 概要基线 |
 | M7 日历与统计 | M3C；按路线在 M6 后 | FR-STATS-001～006、FR-RECORD-004 可见闭环；P-005、P-008、P-009、P-010 | `PRD.md` §5.7、`DATA_MODEL.md` §6 | 阶段开始前建立 | 统计规则、查询、图表、性能 | Android 模拟器大数据路径 | 概要基线 |
@@ -128,7 +128,7 @@ AlarmManager/固定渠道、Receiver CAS/真实通知、系统事件恢复、Wor
 矩阵及独立规格与代码质量复审；Task 6 已以 882/882、plugin 59/59、App 默认 7/7、显式
 chain phase suite 5/5（其中 2 条真实链）和完整 API 36
 外路径矩阵关闭。Task 5 已以严格 API 36 冷通知 ActivityRecord → HOME → `am kill` → 真实最近
-任务恢复链关闭。当前进入 M4C，每完成
+任务恢复链关闭。M4C Task 1～2 已完成，当前执行 Task 3；每完成
 一项同步本矩阵与 `DELIVERY_STATUS.md`；只有 M4C 页面和设备矩阵完成后才关闭 M4。
 
 M4A Task 1～6 与 M4B Task 0～1 已随 `ecdda74` 推送至 `origin/main`，计划与交付状态已随

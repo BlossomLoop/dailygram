@@ -548,4 +548,185 @@ class AppLocalizationsZh extends AppLocalizations {
   String habitReminderEnabledSummary(String times, int count, int minutes) {
     return '$times · 追提醒 $count 次，每 $minutes 分钟';
   }
+
+  @override
+  String get reminderSettingsTitle => '提醒设置';
+
+  @override
+  String get reminderSettingsEntry => '提醒与通知';
+
+  @override
+  String get reminderDiagnosticsTitle => '提醒诊断';
+
+  @override
+  String get reminderPermissionAllowed => '通知权限：已允许';
+
+  @override
+  String get reminderPermissionDenied => '通知权限：未允许';
+
+  @override
+  String get reminderPermissionPermanentlyDenied => '通知权限：已永久拒绝';
+
+  @override
+  String get reminderAppNotificationsEnabled => '应用通知：已开启';
+
+  @override
+  String get reminderAppNotificationsDisabled => '应用通知：已关闭';
+
+  @override
+  String get reminderChannelEnabled => '提醒渠道：已开启';
+
+  @override
+  String get reminderChannelDisabled => '提醒渠道：已关闭';
+
+  @override
+  String get reminderExactAvailable => '精确提醒：可用';
+
+  @override
+  String get reminderExactUnavailable => '精确提醒：不可用';
+
+  @override
+  String reminderCapacitySummary(int enabled, int capacity) {
+    return '已启用提醒 $enabled / 容量 $capacity';
+  }
+
+  @override
+  String get reminderPrecisionSection => '提醒精度';
+
+  @override
+  String get reminderPrecisionOrdinary => '普通模式';
+
+  @override
+  String get reminderPrecisionExactPreferred => '尽量准点';
+
+  @override
+  String get reminderRequestPermission => '请求通知权限';
+
+  @override
+  String get reminderOpenAppSettings => '打开通知设置';
+
+  @override
+  String get reminderOpenChannelSettings => '提醒渠道设置';
+
+  @override
+  String get reminderOpenExactSettings => '精确提醒设置';
+
+  @override
+  String get reminderOpenBatterySettings => '电池与后台设置';
+
+  @override
+  String get reminderXiaomiGuidance => '小米手机可能限制后台提醒。若提醒延迟，请允许自启动，并将省电策略设为无限制。';
+
+  @override
+  String get reminderSendTestNotification => '发送测试提醒（10 秒）';
+
+  @override
+  String get reminderTestScheduled => '测试提醒已安排，将在约 10 秒后出现';
+
+  @override
+  String get reminderTestPermissionBlocked => '测试提醒未安排：请先允许通知权限';
+
+  @override
+  String get reminderTestAppBlocked => '测试提醒未安排：应用通知已关闭';
+
+  @override
+  String get reminderTestChannelBlocked => '测试提醒未安排：提醒渠道已关闭';
+
+  @override
+  String get reminderTestPlatformFailure => '暂时无法安排测试提醒，请重试';
+
+  @override
+  String get reminderSettingsReadFailed => '暂时无法读取提醒设置，请重试';
+
+  @override
+  String get reminderSettingsActionFailed => '系统操作未完成，请重试';
+
+  @override
+  String get reminderSettingsCoordinationDeferred => '设置已保存，提醒将在后台继续同步';
+
+  @override
+  String get reminderDiagnosticsReadFailed => '暂时无法读取提醒诊断，请重试';
+
+  @override
+  String get reminderDiagnosticsNoData => '暂无运行数据';
+
+  @override
+  String reminderRequestedGeneration(int generation) {
+    return '请求代际：$generation';
+  }
+
+  @override
+  String reminderCompletedGeneration(int generation) {
+    return '完成代际：$generation';
+  }
+
+  @override
+  String reminderScheduledCount(int count) {
+    return '已调度：$count';
+  }
+
+  @override
+  String reminderRetryCount(int count) {
+    return '待重试：$count';
+  }
+
+  @override
+  String reminderCapacityWaitingCount(int count) {
+    return '容量等待：$count';
+  }
+
+  @override
+  String get reminderLastResultIdle => '最近结果：暂无';
+
+  @override
+  String get reminderLastResultSuccess => '最近结果：成功';
+
+  @override
+  String get reminderLastResultPartial => '最近结果：部分完成';
+
+  @override
+  String get reminderLastResultFailure => '最近结果：失败';
+
+  @override
+  String get reminderLastErrorNone => '最近错误：无';
+
+  @override
+  String get reminderLastErrorRetry => '最近错误：等待重试';
+
+  @override
+  String get reminderLastErrorPermission => '最近错误：通知权限受限';
+
+  @override
+  String get reminderLastErrorChannel => '最近错误：提醒渠道受限';
+
+  @override
+  String get reminderLastErrorPayload => '最近错误：提醒数据无效';
+
+  @override
+  String get reminderLastErrorCapacity => '最近错误：容量不足';
+
+  @override
+  String get reminderLastRecoveryNone => '最近系统恢复：无';
+
+  @override
+  String get reminderLastRecoveryBoot => '最近系统恢复：设备启动';
+
+  @override
+  String get reminderLastRecoveryTime => '最近系统恢复：系统时间变化';
+
+  @override
+  String get reminderLastRecoveryTimezone => '最近系统恢复：时区变化';
+
+  @override
+  String get reminderLastRecoveryExact => '最近系统恢复：精确提醒权限变化';
+
+  @override
+  String reminderLastReconciledAt(String time) {
+    return '最近协调时间：$time';
+  }
+
+  @override
+  String reminderLastRecoveryAt(String time) {
+    return '最近恢复时间：$time';
+  }
 }

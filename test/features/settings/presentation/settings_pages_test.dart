@@ -26,6 +26,9 @@ void main() {
     await _pumpApp(tester, repository: repository, router: router);
     await _openSettings(tester);
 
+    expect(find.text('提醒与通知'), findsOneWidget);
+    expect(find.text('提醒诊断'), findsOneWidget);
+
     await tester.tap(find.text('外观与语言'));
     await tester.pumpAndSettle();
 

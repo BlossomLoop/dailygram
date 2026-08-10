@@ -333,7 +333,8 @@ M4B Task 6 已完成。G2 工程评审已通过且无未决项；M4A～M4C 三�
 执行性和跨文档一致性复核并冻结。M4A Task 1～6 的代码、自动化、独立复审与主流程全量
 门禁已完成；M4B Task 0～6 的 headless、Kotlin contract/storage、AlarmManager/固定渠道、
 Receiver/CAS/真实通知、系统事件恢复、唯一 WorkManager、通知冷/热启动一次消费、API 36 证据及独立双复审也已完成。
-用户提醒配置入口、权限页面和 Xiaomi 验证仍未开始，当前进入 M4C。
+M4C Task 1～2 已完成用户提醒配置入口、权限/渠道/精确模式页面、本地诊断和固定 10 秒测试通知；
+当前执行 Task 3 今天页提醒到期优先级。生命周期整体验收与 Xiaomi 真机验证仍未开始。
 
 ### 13.1 当前开发迭代与远端基线
 
@@ -343,7 +344,7 @@ Task 0～1 的代码，`7f623c2` 包含对应设计、执行计划和交付状�
 `codex/m4b-task4-system-recovery`；Task 4 与 Task 5～6 代码已分别形成 `c551456`、`276c9a3`
 检查点，自动化、API 36 与双复审已完成，尚未 push。
 
-当前开发目标为 **M4C：提醒页面、诊断与设备验收**，不提前实现小组件。
+当前开发目标为 **M4C Task 3：今天页提醒到期优先级**，不提前实现 Task 4～6 或小组件。
 进入条件已满足：Task 4 的系统恢复与 Task 5 的通知冷/热启动一次消费、真实最近任务进程恢复、
 正式产物隔离与独立双复审均通过。Task 4 authority SHA-256 为
 `5b50803ef31e014077a31ecf8b8eb2ed9e59defda647b19db08af2af6d73bd08`；全仓 859/859、
@@ -356,6 +357,11 @@ focused Flutter 32/32、native JVM/API 36 与严格 cold OPEN_REMINDER → HOME 
 （其中 2 条真实链）
 和完整系统外路径矩阵。
 
+M4C Task 1 已以习惯提醒表单、同事务保存、详情摘要和真实数据库回归关闭；Task 2 已以提醒/权限
+与诊断页面、固定 10 秒测试通知、Flutter 全仓 932/932、静态分析 0、native JVM、API 36 8/8、
+Debug/Release APK+AAR 构建及独立复审 GO 关闭。Task 2 保留一个非阻断 P2：自动化尚未直接
+断言 TalkBack Semantics 遍历树。该 P2 不替代 Task 5 的 Xiaomi 真机验收。
+
 ### 13.2 后续交付检查点
 
 | 检查点 | 范围 | 进入条件 | 退出条件 |
@@ -364,7 +370,7 @@ focused Flutter 32/32、native JVM/API 36 与严格 cold OPEN_REMINDER → HOME 
 | C2 | M4B Task 3：Receiver/通知/CAS | C1 已验证并形成干净基线 | 已关闭；机器契约、真实 Receiver/通知链、35/35 instrumentation 与双复审通过 |
 | C3 | M4B Task 4～5：系统恢复/通知导航 | C2 已关闭；Task 4～5 已关闭 | 已关闭；BOOT/TIME/PACKAGE 恢复、WorkManager 链、通知目标、冷/热启动及进程恢复一次消费通过 |
 | C4 | M4B Task 6：完整 Android 门禁 | C3 已关闭 | 已关闭；882/882、plugin 59/59、App 默认 7/7、显式 chain phase suite 5/5（其中 2 条真实链）、完整 API 36 外路径和正式 APK 通过 |
-| C5 | M4C Task 1～6：页面与设备闭环 | M4B 全部完成 | 当前执行；提醒页面、今天优先级、API 36 与 Xiaomi 矩阵全部通过后关闭 |
+| C5 | M4C Task 1～6：页面与设备闭环 | M4B 全部完成 | Task 1～2 已关闭，当前执行 Task 3；今天优先级、生命周期、API 36 与 Xiaomi 矩阵全部通过后关闭 |
 
 每个检查点先刷新对应计划和 `DELIVERY_STATUS.md`，再展示拟提交文件与新鲜验证证据；未经用户
 明确确认不得 commit/push。检查点之间禁止复用脏工作区或把后续任务代码提前混入当前提交。

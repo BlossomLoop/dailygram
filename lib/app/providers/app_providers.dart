@@ -26,8 +26,14 @@ import 'package:dailygram/features/habits/domain/schedule_repository.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
 import 'package:dailygram/features/reminders/application/pending_notification_target.dart';
 import 'package:dailygram/features/reminders/application/reminder_config_initializer.dart';
+import 'package:dailygram/features/reminders/application/reminder_diagnostics_controller.dart';
+import 'package:dailygram/features/reminders/application/reminder_settings_controller.dart';
+import 'package:dailygram/features/reminders/application/reminder_work_request_service.dart';
+import 'package:dailygram/features/reminders/data/drift_reminder_diagnostics_reader.dart';
 import 'package:dailygram/features/reminders/data/method_channel_notification_launch_source.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
+import 'package:dailygram/features/reminders/data/drift_reminder_settings_reader.dart';
+import 'package:dailygram/features/reminders/data/method_channel_reminder_settings_gateway.dart';
 import 'package:dailygram/features/reminders/domain/reminder_config_repository.dart';
 import 'package:dailygram/features/today/application/today_projection_service.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
@@ -92,6 +98,38 @@ final reminderConfigInitializerProvider = Provider<ReminderConfigInitializer>(
     configRepository: ref.watch(reminderConfigRepositoryProvider),
   ),
 );
+
+final reminderSettingsGatewayProvider = Provider<ReminderSettingsGateway>(
+  (ref) => const MethodChannelReminderSettingsGateway(),
+);
+
+final reminderSettingsReaderProvider = Provider<DriftReminderSettingsReader>(
+  (ref) => DriftReminderSettingsReader(ref.watch(appDatabaseProvider)),
+);
+
+final reminderSettingsEnqueueProvider = Provider<ReminderGenerationEnqueue>(
+  (ref) =>
+      (generation) => enqueueReminderBackgroundWork(generation: generation),
+);
+
+final reminderSettingsControllerProvider =
+    ChangeNotifierProvider.autoDispose<ReminderSettingsController>((ref) {
+      final reader = ref.watch(reminderSettingsReaderProvider);
+      return ReminderSettingsController(
+        gateway: ref.watch(reminderSettingsGatewayProvider),
+        settingsRepository: ref.watch(appSettingsRepositoryProvider),
+        readEnabledHabitCount: reader.readEnabledHabitCount,
+        readRequestedGeneration: reader.readRequestedGeneration,
+        enqueueGeneration: ref.watch(reminderSettingsEnqueueProvider),
+      );
+    });
+
+final reminderDiagnosticsControllerProvider =
+    ChangeNotifierProvider.autoDispose<ReminderDiagnosticsController>((ref) {
+      return ReminderDiagnosticsController(
+        DriftReminderDiagnosticsReader(ref.watch(appDatabaseProvider)),
+      );
+    });
 
 final habitRepositoryProvider = Provider<HabitRepository>(
   (ref) => DriftHabitRepository(ref.watch(appDatabaseProvider)),

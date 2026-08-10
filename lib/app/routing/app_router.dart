@@ -11,6 +11,8 @@ import 'package:dailygram/features/onboarding/presentation/onboarding_page.dart'
 import 'package:dailygram/features/onboarding/presentation/startup_gate_page.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
 import 'package:dailygram/features/reminders/application/pending_notification_target.dart';
+import 'package:dailygram/features/reminders/presentation/reminder_diagnostics_page.dart';
+import 'package:dailygram/features/reminders/presentation/reminder_settings_page.dart';
 import 'package:dailygram/features/records/presentation/historical_record_page.dart';
 import 'package:dailygram/features/settings/presentation/appearance_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/rollover_settings_page.dart';
@@ -124,6 +126,16 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
                         path: 'rollover',
                         builder: (context, state) =>
                             const RolloverSettingsPage(),
+                      ),
+                      GoRoute(
+                        path: 'reminders',
+                        builder: (context, state) =>
+                            const ReminderSettingsPage(),
+                      ),
+                      GoRoute(
+                        path: 'diagnostics',
+                        builder: (context, state) =>
+                            const ReminderDiagnosticsPage(),
                       ),
                     ],
                   ),

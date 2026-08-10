@@ -1119,6 +1119,336 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{times} · 追提醒 {count} 次，每 {minutes} 分钟'**
   String habitReminderEnabledSummary(String times, int count, int minutes);
+
+  /// No description provided for @reminderSettingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒设置'**
+  String get reminderSettingsTitle;
+
+  /// No description provided for @reminderSettingsEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒与通知'**
+  String get reminderSettingsEntry;
+
+  /// No description provided for @reminderDiagnosticsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒诊断'**
+  String get reminderDiagnosticsTitle;
+
+  /// No description provided for @reminderPermissionAllowed.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知权限：已允许'**
+  String get reminderPermissionAllowed;
+
+  /// No description provided for @reminderPermissionDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知权限：未允许'**
+  String get reminderPermissionDenied;
+
+  /// No description provided for @reminderPermissionPermanentlyDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知权限：已永久拒绝'**
+  String get reminderPermissionPermanentlyDenied;
+
+  /// No description provided for @reminderAppNotificationsEnabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用通知：已开启'**
+  String get reminderAppNotificationsEnabled;
+
+  /// No description provided for @reminderAppNotificationsDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用通知：已关闭'**
+  String get reminderAppNotificationsDisabled;
+
+  /// No description provided for @reminderChannelEnabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒渠道：已开启'**
+  String get reminderChannelEnabled;
+
+  /// No description provided for @reminderChannelDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒渠道：已关闭'**
+  String get reminderChannelDisabled;
+
+  /// No description provided for @reminderExactAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'精确提醒：可用'**
+  String get reminderExactAvailable;
+
+  /// No description provided for @reminderExactUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'精确提醒：不可用'**
+  String get reminderExactUnavailable;
+
+  /// No description provided for @reminderCapacitySummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'已启用提醒 {enabled} / 容量 {capacity}'**
+  String reminderCapacitySummary(int enabled, int capacity);
+
+  /// No description provided for @reminderPrecisionSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒精度'**
+  String get reminderPrecisionSection;
+
+  /// No description provided for @reminderPrecisionOrdinary.
+  ///
+  /// In zh, this message translates to:
+  /// **'普通模式'**
+  String get reminderPrecisionOrdinary;
+
+  /// No description provided for @reminderPrecisionExactPreferred.
+  ///
+  /// In zh, this message translates to:
+  /// **'尽量准点'**
+  String get reminderPrecisionExactPreferred;
+
+  /// No description provided for @reminderRequestPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求通知权限'**
+  String get reminderRequestPermission;
+
+  /// No description provided for @reminderOpenAppSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开通知设置'**
+  String get reminderOpenAppSettings;
+
+  /// No description provided for @reminderOpenChannelSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒渠道设置'**
+  String get reminderOpenChannelSettings;
+
+  /// No description provided for @reminderOpenExactSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'精确提醒设置'**
+  String get reminderOpenExactSettings;
+
+  /// No description provided for @reminderOpenBatterySettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'电池与后台设置'**
+  String get reminderOpenBatterySettings;
+
+  /// No description provided for @reminderXiaomiGuidance.
+  ///
+  /// In zh, this message translates to:
+  /// **'小米手机可能限制后台提醒。若提醒延迟，请允许自启动，并将省电策略设为无限制。'**
+  String get reminderXiaomiGuidance;
+
+  /// No description provided for @reminderSendTestNotification.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送测试提醒（10 秒）'**
+  String get reminderSendTestNotification;
+
+  /// No description provided for @reminderTestScheduled.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试提醒已安排，将在约 10 秒后出现'**
+  String get reminderTestScheduled;
+
+  /// No description provided for @reminderTestPermissionBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试提醒未安排：请先允许通知权限'**
+  String get reminderTestPermissionBlocked;
+
+  /// No description provided for @reminderTestAppBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试提醒未安排：应用通知已关闭'**
+  String get reminderTestAppBlocked;
+
+  /// No description provided for @reminderTestChannelBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试提醒未安排：提醒渠道已关闭'**
+  String get reminderTestChannelBlocked;
+
+  /// No description provided for @reminderTestPlatformFailure.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法安排测试提醒，请重试'**
+  String get reminderTestPlatformFailure;
+
+  /// No description provided for @reminderSettingsReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取提醒设置，请重试'**
+  String get reminderSettingsReadFailed;
+
+  /// No description provided for @reminderSettingsActionFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统操作未完成，请重试'**
+  String get reminderSettingsActionFailed;
+
+  /// No description provided for @reminderSettingsCoordinationDeferred.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置已保存，提醒将在后台继续同步'**
+  String get reminderSettingsCoordinationDeferred;
+
+  /// No description provided for @reminderDiagnosticsReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取提醒诊断，请重试'**
+  String get reminderDiagnosticsReadFailed;
+
+  /// No description provided for @reminderDiagnosticsNoData.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无运行数据'**
+  String get reminderDiagnosticsNoData;
+
+  /// No description provided for @reminderRequestedGeneration.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求代际：{generation}'**
+  String reminderRequestedGeneration(int generation);
+
+  /// No description provided for @reminderCompletedGeneration.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成代际：{generation}'**
+  String reminderCompletedGeneration(int generation);
+
+  /// No description provided for @reminderScheduledCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已调度：{count}'**
+  String reminderScheduledCount(int count);
+
+  /// No description provided for @reminderRetryCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'待重试：{count}'**
+  String reminderRetryCount(int count);
+
+  /// No description provided for @reminderCapacityWaitingCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'容量等待：{count}'**
+  String reminderCapacityWaitingCount(int count);
+
+  /// No description provided for @reminderLastResultIdle.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近结果：暂无'**
+  String get reminderLastResultIdle;
+
+  /// No description provided for @reminderLastResultSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近结果：成功'**
+  String get reminderLastResultSuccess;
+
+  /// No description provided for @reminderLastResultPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近结果：部分完成'**
+  String get reminderLastResultPartial;
+
+  /// No description provided for @reminderLastResultFailure.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近结果：失败'**
+  String get reminderLastResultFailure;
+
+  /// No description provided for @reminderLastErrorNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近错误：无'**
+  String get reminderLastErrorNone;
+
+  /// No description provided for @reminderLastErrorRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近错误：等待重试'**
+  String get reminderLastErrorRetry;
+
+  /// No description provided for @reminderLastErrorPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近错误：通知权限受限'**
+  String get reminderLastErrorPermission;
+
+  /// No description provided for @reminderLastErrorChannel.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近错误：提醒渠道受限'**
+  String get reminderLastErrorChannel;
+
+  /// No description provided for @reminderLastErrorPayload.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近错误：提醒数据无效'**
+  String get reminderLastErrorPayload;
+
+  /// No description provided for @reminderLastErrorCapacity.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近错误：容量不足'**
+  String get reminderLastErrorCapacity;
+
+  /// No description provided for @reminderLastRecoveryNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近系统恢复：无'**
+  String get reminderLastRecoveryNone;
+
+  /// No description provided for @reminderLastRecoveryBoot.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近系统恢复：设备启动'**
+  String get reminderLastRecoveryBoot;
+
+  /// No description provided for @reminderLastRecoveryTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近系统恢复：系统时间变化'**
+  String get reminderLastRecoveryTime;
+
+  /// No description provided for @reminderLastRecoveryTimezone.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近系统恢复：时区变化'**
+  String get reminderLastRecoveryTimezone;
+
+  /// No description provided for @reminderLastRecoveryExact.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近系统恢复：精确提醒权限变化'**
+  String get reminderLastRecoveryExact;
+
+  /// No description provided for @reminderLastReconciledAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近协调时间：{time}'**
+  String reminderLastReconciledAt(String time);
+
+  /// No description provided for @reminderLastRecoveryAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近恢复时间：{time}'**
+  String reminderLastRecoveryAt(String time);
 }
 
 class _AppLocalizationsDelegate

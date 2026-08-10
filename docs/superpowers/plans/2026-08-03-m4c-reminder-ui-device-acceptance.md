@@ -14,8 +14,8 @@
 **Tech Stack:** Flutter、Riverpod、GoRouter、Drift、Material 3、flutter_test、Android ADB、
 M4B 本地 plugin。
 
-**计划状态：** G3 已冻结；M4B Task 0～6 已完成并通过独立复审；M4C Task 1 已完成，
-当前执行 Task 2。
+**计划状态：** G3 已冻结；M4B Task 0～6 已完成并通过独立复审；M4C Task 1～2 已完成，
+当前执行 Task 3。
 
 **前置：** M4A 完成；M4B Task 0 与全部 Android 执行/恢复路径、API 36 外路径矩阵和正式
 产物门禁已通过，页面实现前置已满足。Xiaomi 真机仍是 Task 5/M4 关闭门，不前置阻塞 Task 1。
@@ -106,7 +106,7 @@ Step 2 命令和完整 `test/features/habits/`。
 
 ### Task 2：实现提醒与权限页、诊断页和测试提醒
 
-**状态：当前执行。**
+**状态：已完成（2026-08-10）。**
 
 **Files:**
 - Create: `lib/features/reminders/application/reminder_settings_controller.dart`
@@ -123,17 +123,17 @@ Step 2 命令和完整 `test/features/habits/`。
 - Create: `test/features/reminders/presentation/reminder_diagnostics_page_test.dart`
 - Modify: `test/app/app_shell_test.dart`
 
-- [ ] **Step 1：写页面状态 RED 测试**
+- [x] **Step 1：写页面状态 RED 测试**
 
 覆盖权限允许/拒绝/永久拒绝、app overall 关闭、channel 关闭、exact 可用/降级、capacity waiting、
 最近 generation/恢复事件/错误码、无诊断数据、读取失败/重试、Xiaomi 说明、系统设置入口。
 
-- [ ] **Step 2：写测试提醒语义**
+- [x] **Step 2：写测试提醒语义**
 
 用户点击后显示“10 秒后”；使用正式渠道与独立 ID；权限/渠道阻断时不假装已发送并给修复入口；
 重复点击只保留一个 canary；结果不写正式投影、不改变 generation 计数。
 
-- [ ] **Step 3：运行并确认 RED**
+- [x] **Step 3：运行并确认 RED**
 
 ```bash
 /Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter test --no-pub \
@@ -143,19 +143,24 @@ Step 2 命令和完整 `test/features/habits/`。
   test/app/app_shell_test.dart
 ```
 
-- [ ] **Step 4：实现 controller 与页面**
+- [x] **Step 4：实现 controller 与页面**
 
 设置页展示用户可行动状态，不显示原始异常或习惯名称。exact 开关保存后 enqueue；请求特殊权限
 使用系统页，返回前台时重新查询。诊断页只展示封闭码的本地化解释、数量和时间；M5/M8 未实现
 模块不显示占位。
 
-- [ ] **Step 5：运行 GREEN 与可访问性回归**
+- [x] **Step 5：运行 GREEN 与可访问性回归**
 
 使用 Step 3 命令；额外覆盖大字体 2.0、窄屏、TalkBack 顺序、深色和无颜色依赖状态。
 
+完成证据：设置/诊断 focused 16/16、Flutter 全仓 932/932、静态分析 0、native JVM 门禁通过、
+API 36 instrumentation 8/8；Debug/Release APK 与插件 Debug/Release AAR 均构建通过且无测试类
+泄漏。独立复审结论为 GO（P0/P1=0）；保留一个非阻断 P2：当前自动化验证的是单列文本顺序，
+尚未直接断言 TalkBack Semantics 遍历树。Xiaomi 真机仍由 Task 5 验收。
+
 ### Task 3：实现今天页提醒到期优先级
 
-**状态：未开始。**
+**状态：当前执行。**
 
 **Files:**
 - Modify: `lib/features/today/domain/today_habit_item.dart`

@@ -351,5 +351,87 @@
       "count": {"type": "int"},
       "minutes": {"type": "int"}
     }
+  },
+  "reminderSettingsTitle": "提醒设置",
+  "reminderSettingsEntry": "提醒与通知",
+  "reminderDiagnosticsTitle": "提醒诊断",
+  "reminderPermissionAllowed": "通知权限：已允许",
+  "reminderPermissionDenied": "通知权限：未允许",
+  "reminderPermissionPermanentlyDenied": "通知权限：已永久拒绝",
+  "reminderAppNotificationsEnabled": "应用通知：已开启",
+  "reminderAppNotificationsDisabled": "应用通知：已关闭",
+  "reminderChannelEnabled": "提醒渠道：已开启",
+  "reminderChannelDisabled": "提醒渠道：已关闭",
+  "reminderExactAvailable": "精确提醒：可用",
+  "reminderExactUnavailable": "精确提醒：不可用",
+  "reminderCapacitySummary": "已启用提醒 {enabled} / 容量 {capacity}",
+  "@reminderCapacitySummary": {
+    "placeholders": {
+      "enabled": {"type": "int"},
+      "capacity": {"type": "int"}
+    }
+  },
+  "reminderPrecisionSection": "提醒精度",
+  "reminderPrecisionOrdinary": "普通模式",
+  "reminderPrecisionExactPreferred": "尽量准点",
+  "reminderRequestPermission": "请求通知权限",
+  "reminderOpenAppSettings": "打开通知设置",
+  "reminderOpenChannelSettings": "提醒渠道设置",
+  "reminderOpenExactSettings": "精确提醒设置",
+  "reminderOpenBatterySettings": "电池与后台设置",
+  "reminderXiaomiGuidance": "小米手机可能限制后台提醒。若提醒延迟，请允许自启动，并将省电策略设为无限制。",
+  "reminderSendTestNotification": "发送测试提醒（10 秒）",
+  "reminderTestScheduled": "测试提醒已安排，将在约 10 秒后出现",
+  "reminderTestPermissionBlocked": "测试提醒未安排：请先允许通知权限",
+  "reminderTestAppBlocked": "测试提醒未安排：应用通知已关闭",
+  "reminderTestChannelBlocked": "测试提醒未安排：提醒渠道已关闭",
+  "reminderTestPlatformFailure": "暂时无法安排测试提醒，请重试",
+  "reminderSettingsReadFailed": "暂时无法读取提醒设置，请重试",
+  "reminderSettingsActionFailed": "系统操作未完成，请重试",
+  "reminderSettingsCoordinationDeferred": "设置已保存，提醒将在后台继续同步",
+  "reminderDiagnosticsReadFailed": "暂时无法读取提醒诊断，请重试",
+  "reminderDiagnosticsNoData": "暂无运行数据",
+  "reminderRequestedGeneration": "请求代际：{generation}",
+  "@reminderRequestedGeneration": {
+    "placeholders": {"generation": {"type": "int"}}
+  },
+  "reminderCompletedGeneration": "完成代际：{generation}",
+  "@reminderCompletedGeneration": {
+    "placeholders": {"generation": {"type": "int"}}
+  },
+  "reminderScheduledCount": "已调度：{count}",
+  "@reminderScheduledCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "reminderRetryCount": "待重试：{count}",
+  "@reminderRetryCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "reminderCapacityWaitingCount": "容量等待：{count}",
+  "@reminderCapacityWaitingCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "reminderLastResultIdle": "最近结果：暂无",
+  "reminderLastResultSuccess": "最近结果：成功",
+  "reminderLastResultPartial": "最近结果：部分完成",
+  "reminderLastResultFailure": "最近结果：失败",
+  "reminderLastErrorNone": "最近错误：无",
+  "reminderLastErrorRetry": "最近错误：等待重试",
+  "reminderLastErrorPermission": "最近错误：通知权限受限",
+  "reminderLastErrorChannel": "最近错误：提醒渠道受限",
+  "reminderLastErrorPayload": "最近错误：提醒数据无效",
+  "reminderLastErrorCapacity": "最近错误：容量不足",
+  "reminderLastRecoveryNone": "最近系统恢复：无",
+  "reminderLastRecoveryBoot": "最近系统恢复：设备启动",
+  "reminderLastRecoveryTime": "最近系统恢复：系统时间变化",
+  "reminderLastRecoveryTimezone": "最近系统恢复：时区变化",
+  "reminderLastRecoveryExact": "最近系统恢复：精确提醒权限变化",
+  "reminderLastReconciledAt": "最近协调时间：{time}",
+  "@reminderLastReconciledAt": {
+    "placeholders": {"time": {"type": "String"}}
+  },
+  "reminderLastRecoveryAt": "最近恢复时间：{time}",
+  "@reminderLastRecoveryAt": {
+    "placeholders": {"time": {"type": "String"}}
   }
 }

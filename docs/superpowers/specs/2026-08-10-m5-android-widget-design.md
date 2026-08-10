@@ -156,8 +156,14 @@ M5 只建立刷新接口和当前已存在事件的接线；M6/M8 在各自实�
 生产日志只允许封闭错误码、操作类别和平台 widget ID；不得记录习惯名称、habit ID、记录
 值、数据库路径、payload 或原始异常文本。
 
-Receiver、Service 和 Provider 使用显式 component。动作 PendingIntent 使用 immutable 标志，
-身份字段进入 data URI，extras 只保留固定闭合字段。配置 Activity 不导出给第三方应用。
+Receiver、Service 和 Provider 使用显式 component。普通动作和打开应用 PendingIntent 使用
+immutable 标志；集合行点击因 Android `fillInIntent` 协议只允许 template 最小 mutable，template
+预先固定 package、显式 receiver component 和 action，所有 fill-in 字段仍由 Receiver 作为不可信
+输入重新核对。身份字段进入 data URI，extras 只保留固定闭合字段。记录动作 Receiver 保持
+`exported=false`；
+配置 Activity 因 Android Launcher 协议必须 `exported=true`，但只声明标准
+`android.appwidget.action.APPWIDGET_CONFIGURE`，并在访问数据库前严格校验
+`EXTRA_APPWIDGET_ID`、widget kind 和当前绑定。
 
 ## 8. UI 与可访问性
 

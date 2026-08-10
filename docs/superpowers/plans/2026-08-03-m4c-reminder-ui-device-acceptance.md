@@ -14,10 +14,10 @@
 **Tech Stack:** Flutter、Riverpod、GoRouter、Drift、Material 3、flutter_test、Android ADB、
 M4B 本地 plugin。
 
-**计划状态：** G3 已冻结，实施未开始；M4B 全部门禁通过后才进入 Task 1。
+**计划状态：** G3 已冻结；M4B Task 0～6 已完成并通过独立复审，当前执行 Task 1。
 
-**前置：** M4A 完成；M4B Task 0 与全部 Android 执行/恢复路径通过；没有 M4B 真实平台证据
-不得开始页面实现。
+**前置：** M4A 完成；M4B Task 0 与全部 Android 执行/恢复路径、API 36 外路径矩阵和正式
+产物门禁已通过，页面实现前置已满足。Xiaomi 真机仍是 Task 5/M4 关闭门，不前置阻塞 Task 1。
 
 **范围：** FR-REMINDER-001～008、FR-TODAY-001 提醒优先级、FR-HABIT-002/003/005 提醒部分；
 P-003/004/005/014/015/019 提醒部分。M8 通知隐私 UI、M5 小组件、M6 纪念日不在本计划。
@@ -51,7 +51,7 @@ Task 1 表单/事务
 
 ### Task 1：在习惯创建、编辑和详情中交付提醒配置
 
-**状态：未开始。**
+**状态：当前执行。**
 
 **Files:**
 - Create: `lib/features/reminders/application/reminder_form_draft.dart`

@@ -1,6 +1,6 @@
 # M4 本地提醒设计
 
-> 状态：G1/G2/G3 已完成；M4A 与 M4B Task 0～2 代码完成，当前为 Task 2 C1 提交确认门
+> 状态：G1/G2/G3、M4A 与 M4B Task 0～6 已完成；当前进入 M4C 页面与设备验收
 > 日期：2026-08-03  
 > 里程碑：M4 本地提醒  
 > 覆盖：FR-REMINDER-001～008、P-015、P-019 的提醒诊断部分，以及
@@ -801,8 +801,9 @@ Flutter test、Debug APK、Release merged manifest 和 APK 哈希。
 - M4A → M4B Task 0 → M4B 其余任务 → M4C 为硬依赖链，禁止并行修改共享 schema/契约；
 - M4B Task 0 未通过时，M4B 其余代码和 M4C 页面均不得开始；
 - 同一工作包内按 TDD 顺序串行实现；独立只读评审可并行，但修改必须由主执行线整合；
-- 当前远端基线已收口到 `origin/main@778d4d2`；Task 2 当前在
-  `codex/m4b-task2-alarm-scheduler` 分支等待 C1 提交确认；后续每个交付检查点从该检查点的干净远端基线创建 `codex/` 前缀任务分支，
+- 当前远端基线为 `origin/main@778d4d2`；Task 2 已以 `f0feefe` 推送至
+  `origin/codex/m4b-task2-alarm-scheduler`，当前 `codex/m4b-task4-system-recovery` 已完成
+  M4B Task 4～6，下一执行门为 M4C；后续每个交付检查点从已验证基线创建 `codex/` 前缀任务分支，
   不直接在 `main` 上编码，也不跨检查点复用脏工作区；
 - 每个工作包独立运行目标测试和相关回归，M4C 最终运行全仓及设备门禁；
 - 未获明确确认，不执行 commit、push、全局安装、删除或其他高风险操作。
@@ -835,7 +836,8 @@ AlarmManager/Notification/WorkManager、页面可达性、测试、性能、安�
 14 天清理均有明确上限；不允许 N+1 或无限系统闹钟。
 
 **VERDICT:** CODEX + ENG CLEARED — G2 与 G3 已通过，M4A～M4C 三份详细计划已冻结；
-M4A Task 1～6 与 M4B Task 0～2 已通过各自规格、代码质量和主流程门禁，当前为 Task 2 C1
-commit/push 确认门。Receiver、Android 正式通知、页面和完整设备验收仍未开始。
+M4A Task 1～6 与 M4B Task 0～6 已通过各自规格、代码质量和主流程门禁。Receiver、Android
+正式通知、系统恢复、通知一次性导航与 API 36 外路径矩阵已完成；当前进入 M4C 页面和 Xiaomi
+真机验收，M4 尚未关闭。
 
 NO UNRESOLVED DECISIONS

@@ -133,8 +133,9 @@ Android 官方把可勾选集合项归为集合/控制型小组件。DailyGram �
 
 实现状态边界：M4A 已落地以下 Dart/SQLite 部分并通过真实文件与性能门禁：提醒配置、
 `ReminderEligibilityEvaluator`、`ReminderPlanner`、`ReminderReconciler`、generation CAS、
-取消债务、invalidation trigger 和 fake Scheduler。下文 Android Scheduler、Receiver、
-WorkManager、权限/通知通道与系统恢复仍是 M4B 目标；页面和设备验收仍是 M4C 目标。
+取消债务和 invalidation trigger。Android Scheduler、Receiver、WorkManager、权限/通知通道、
+系统恢复与通知一次性启动目标已由 M4B 落地并通过 API 36 完整矩阵；页面、诊断和 Xiaomi
+真机验收仍是 M4C 目标。
 
 - 用户配置由提醒配置表保存，是业务源数据；`scheduled_notifications` 只是可清空重建的
   本地调度投影；

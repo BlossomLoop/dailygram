@@ -15,17 +15,17 @@
 **Tech Stack:** Flutter/Dart、workmanager 0.9.0+3、AndroidX WorkManager、Kotlin/JVM 17、
 AlarmManager、NotificationManager、SQLiteDatabase、Android API 28～36。
 
-**计划状态：** G3 已冻结；Task 0～4 的代码、自动化、API 36 与独立复审已完成，C1/C2
-与 Task 4 均已关闭；当前执行门为 Task 5 通知冷/热启动一次性目标。
+**计划状态：** 已完成（2026-08-10）；Task 0～6 的代码、自动化、API 36 与独立复审已完成，
+C1～C4 均已关闭；下一执行门为 M4C。
 
 **远端基线：** `main` 与 `origin/main` 均为 `778d4d2`；M4 基础代码位于 `ecdda74`，计划与
 交付状态位于 `7f623c2`，Task 2 开发检查点重置位于 `778d4d2`。Task 2 已以 `f0feefe`
 推送至 `origin/codex/m4b-task2-alarm-scheduler`；当前任务分支为
-`codex/m4b-task4-system-recovery`，Task 4 代码、门禁与文档已完成，尚未提交或 push。
+`codex/m4b-task4-system-recovery`；Task 4 与 Task 5～6 代码已分别形成 `c551456`、`276c9a3`
+检查点，门禁与文档已完成，尚未 push。
 
 **前置：** M4A 完成且 schema v3/contract v3/共享 fixture 已冻结；用户明确授权项目依赖下载
-后才能执行 Task 0。该授权和 Task 0 阻断门已关闭；Task 1～6 仍须按硬依赖链顺序实施，
-M4C 继续等待 M4B 完成。
+后才能执行 Task 0。该授权和 Task 0 阻断门已关闭；Task 1～6 已按硬依赖链完成，M4C 前置已满足。
 
 **范围：** FR-REMINDER-006～008，以及 FR-REMINDER-004/005 的 Android 执行部分；P-015、
 P-019 的平台能力前置。无页面、不实现 iOS、不增加通知栏打卡动作。
@@ -353,7 +353,7 @@ Release AAR 129110 bytes，SHA-256 `d1cd5c4756e6380d1bbf360d002e101b4026317e576f
 
 ### Task 4：实现系统事件、唯一 WorkManager 与恢复
 
-**状态：已完成（2026-08-10）；当前执行门为 Task 5。**
+**状态：已完成（2026-08-10）。**
 
 **Files:**
 - Create: `packages/dailygram_reminder_android/android/src/main/kotlin/com/dailygram/reminder/receiver/ReminderSystemEventReceiver.kt`
@@ -428,7 +428,7 @@ Task 4 不实现 Task 5 导航，也不代表 M4C 页面或 Xiaomi 真机完成�
 
 ### Task 5：实现通知冷/热启动一次性目标
 
-**状态：当前执行门；尚未开始。**
+**状态：已完成（2026-08-10）；规格与质量复审 GO。**
 
 **Files:**
 - Create: `lib/features/reminders/application/pending_notification_target.dart`
@@ -440,18 +440,18 @@ Task 4 不实现 Task 5 导航，也不代表 M4C 页面或 Xiaomi 真机完成�
 - Modify: `test/features/onboarding/presentation/onboarding_flow_test.dart`
 - Create: `test/features/reminders/presentation/notification_launch_flow_test.dart`
 
-- [ ] **Step 1：写导航失败测试**
+- [x] **Step 1：写导航失败测试**
 
 覆盖冷启动穿过 `/startup`、热启动、重复 Intent 一次消费、首次引导未完成、目标删除/归档、
 旧 payload、进程恢复后过期目标。不得用任意 route 字符串。
 
-- [ ] **Step 2：实现 ActivityAware 启动源**
+- [x] **Step 2：实现 ActivityAware 启动源**
 
 本地 plugin 缓存 initial Intent，并监听 `onNewIntent`；只解析封闭字段。Dart pending target 在
 startup gate 完成后查询真实 habit 状态，再内部构造 `/habits/:id`；无效目标回今天页并显示
 安全提示。
 
-- [ ] **Step 3：运行 GREEN**
+- [x] **Step 3：运行 GREEN**
 
 ```bash
 /Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter test --no-pub \
@@ -460,9 +460,15 @@ startup gate 完成后查询真实 habit 状态，再内部构造 `/habits/:id`�
   test/features/onboarding/presentation/onboarding_flow_test.dart
 ```
 
+结果：focused Flutter 32/32、native JVM 与 API 36 Intent/saved-state 边界通过；真实 API 36
+严格链验证 cold `OPEN_REMINDER` ActivityRecord、HOME 保存、`am kill` 后进程为空、Recents
+创建新 PID，恢复后立即与延迟 3 秒均保持 Today 且不重复详情/安全提示。规格复审 P0/P1/P2
+为 0/0/0；质量复审 GO，保留两个非阻断 P2（exported Launcher 结构化 Intent、saved-state
+stableId 摘要化）。
+
 ### Task 6：M4B 完整门禁与 API 36 证据
 
-**状态：未开始。**
+**状态：已完成（2026-08-10）。**
 
 **Files:**
 - Modify: `tool/quality_gate.sh`
@@ -471,7 +477,7 @@ startup gate 完成后查询真实 habit 状态，再内部构造 `/habits/:id`�
 - Modify: `docs/REQUIREMENTS_TRACEABILITY.md`
 - Modify: `docs/superpowers/plans/2026-08-03-m4-local-reminders-design.md`
 
-- [ ] **Step 1：扩展门禁**
+- [x] **Step 1：扩展门禁**
 
 将 `packages/` 纳入 format/analyze，并加入 plugin Kotlin unit test；保留 contract、migration、
 integration、全量 Flutter test、Debug APK 和 Release merged manifest 检查。若正式 worker 不使用
@@ -480,7 +486,7 @@ foreground execution，通过 manifest merger 移除 Workmanager 合并但未使
 同时复核 Workmanager/Flutter 对 built-in Kotlin 的兼容版本；若上游已支持则移除 Task 0 的窄范围
 AGP 9 补丁，否则保留警告与明确升级边界，不在发布门禁中静默忽略。
 
-- [ ] **Step 2：运行全门禁**
+- [x] **Step 2：运行全门禁**
 
 ```bash
 bash tool/quality_gate.sh
@@ -488,21 +494,29 @@ cd android
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-- [ ] **Step 3：真实 APK API 36 用户外路径**
+- [x] **Step 3：真实 APK API 36 用户外路径**
 
 清数据/安装→创建数据 fixture→普通/精确→拒绝/授权/撤销→渠道关闭/恢复→杀前台→通知→点击
 冷启动→时间/时区变化→任务划除→重启→覆盖安装。记录 AVD/API、命令、截图、数据库状态、
 延迟和 APK SHA-256。
 
-- [ ] **Step 4：复审与状态刷新**
+- [x] **Step 4：复审与状态刷新**
 
 使用 `superpowers:requesting-code-review`，重点审 exported、PendingIntent、schema gate、CAS、
 后台注册和无丢唤醒。M4B 可标代码/自动化/API36 完成，但 M4 总体仍等待 M4C 页面和 Xiaomi。
 
-- [ ] **Step 5：等待用户确认提交**
+- [x] **Step 5：创建 M4B 收口提交**
 
-该步骤只处理 Task 6/M4B 收口提交；若 C1～C3 已独立推送，不重复提交其历史。未经明确确认不提交；
-获确认时 trailer 包含 `Co-authored-by: codex`，不暂存构建目录或其他无关内容。
+Task 4 与 Task 5～6 代码已分别提交为 `c551456`、`276c9a3`，文档由当前收口提交刷新；三个
+提交均包含 `Co-authored-by: codex`，未暂存构建目录或其他无关内容。
+
+**Task 6 证据：** `tool/quality_gate.sh` fresh GREEN：格式 179/0、静态分析 0、契约 27/27、
+迁移 15/15、集成 21/21、全仓 882/882；plugin API 36 59/59，App 默认安全门禁 7/7、显式
+chain phase suite 5/5（其中 2 条真实链）。真实 APK
+覆盖通知拒绝/授权/撤销、渠道关闭/恢复、普通/精确、精确权限撤销/恢复、通知点击冷启动、
+TIME_SET、TIMEZONE_CHANGED、任务划除、覆盖安装与 reboot，最终 generation 15/15、18 条 exact
+future alarm。Debug/Release APK SHA-256 为 `2492fb6b350bedd33031f18dab57bc6a39b724bd4c1981727f8936564b3a9a81`、
+`9b344ce822621f149c0ebc1c98da6515652828c9970099807fb9f68fb77e518d`。
 
 ## 4. M4B 完成条件
 

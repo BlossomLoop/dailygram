@@ -129,11 +129,23 @@ def alarmIdentityJvmTest = tasks.register(
     }
 }
 
+def notificationLaunchIntentStoreJvmTest = tasks.register(
+    'notificationLaunchIntentStoreJvmTest',
+    JavaExec,
+) {
+    dependsOn 'bundleLibRuntimeToJarDebug', 'compileDebugUnitTestKotlin'
+    mainClass = 'com.dailygram.reminder.NotificationLaunchIntentStoreJvmTest'
+    doFirst {
+        classpath = tasks.named('testDebugUnitTest').get().classpath
+    }
+}
+
 tasks.matching { it.name == 'testDebugUnitTest' }.configureEach {
     failOnNoDiscoveredTests = false
     finalizedBy(
         strictGenerationArgumentsTest,
         databaseContractJvmTest,
         alarmIdentityJvmTest,
+        notificationLaunchIntentStoreJvmTest,
     )
 }

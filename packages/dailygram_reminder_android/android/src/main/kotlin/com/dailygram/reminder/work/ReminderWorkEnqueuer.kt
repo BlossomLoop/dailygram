@@ -23,6 +23,7 @@ class ReminderWorkEnqueuer internal constructor(
                 uniqueName = UNIQUE_WORK_NAME,
                 taskName = TASK_NAME,
                 inputData = mapOf(GENERATION_INPUT_KEY to generation),
+                initialDelaySeconds = INITIAL_DELAY_SECONDS,
                 backoffPolicy = BackoffPolicyConfig(
                     backoffPolicy = BackoffPolicy.EXPONENTIAL,
                     backoffDelayMillis = BACKOFF_DELAY_MILLIS,
@@ -37,5 +38,6 @@ class ReminderWorkEnqueuer internal constructor(
         const val TASK_NAME = "dailygram.reminder.reconcile.v1"
         const val GENERATION_INPUT_KEY = "generation"
         const val BACKOFF_DELAY_MILLIS = 30_000L
+        const val INITIAL_DELAY_SECONDS = 1L
     }
 }

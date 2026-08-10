@@ -483,4 +483,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get habitNotStartedYet => '这个习惯尚未生效，暂时没有可编辑的日期';
+
+  @override
+  String get notificationLaunchUnavailableMessage => '无法打开这条提醒，已返回今天。';
 }

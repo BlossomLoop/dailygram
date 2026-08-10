@@ -140,6 +140,7 @@ class ReminderSystemEventReceiver : BroadcastReceiver() {
         private const val LOG_TAG = "DailygramSystemEvent"
         private const val TIME_PREFERENCE_EXTRA =
             "android.intent.extra.TIME_PREF_24_HOUR_FORMAT"
+        private const val SYSTEM_USER_HANDLE_EXTRA = "android.intent.extra.user_handle"
         internal val executor = ThreadPoolExecutor(
             2,
             2,
@@ -241,6 +242,12 @@ class ReminderSystemEventReceiver : BroadcastReceiver() {
             val extras = intent.extras
             val keys = extras?.keySet().orEmpty()
             return when (event) {
+                SystemEvent.BOOT,
+                SystemEvent.PACKAGE_REPLACED -> event.takeIf {
+                    keys.isEmpty() ||
+                        keys == setOf(SYSTEM_USER_HANDLE_EXTRA) &&
+                        (extras?.getInt(SYSTEM_USER_HANDLE_EXTRA, -1) ?: -1) >= 0
+                }
                 SystemEvent.TIMEZONE_CHANGED -> event.takeIf {
                     keys == setOf(Intent.EXTRA_TIMEZONE) &&
                         !intent.getStringExtra(Intent.EXTRA_TIMEZONE).isNullOrBlank()

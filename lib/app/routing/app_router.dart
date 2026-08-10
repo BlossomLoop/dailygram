@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/app/view/app_shell.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/calendar/presentation/calendar_page.dart';
@@ -7,100 +10,122 @@ import 'package:dailygram/features/habits/presentation/habits_page.dart';
 import 'package:dailygram/features/onboarding/presentation/onboarding_page.dart';
 import 'package:dailygram/features/onboarding/presentation/startup_gate_page.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
+import 'package:dailygram/features/reminders/application/pending_notification_target.dart';
 import 'package:dailygram/features/records/presentation/historical_record_page.dart';
 import 'package:dailygram/features/settings/presentation/appearance_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/rollover_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/settings_page.dart';
 import 'package:dailygram/features/statistics/presentation/statistics_page.dart';
 import 'package:dailygram/features/today/presentation/today_page.dart';
+import 'package:dailygram/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-GoRouter createAppRouter({String initialLocation = '/startup'}) {
+const _habitDetailRouteName = 'habit-detail';
+const _todayRouteName = 'today';
+
+GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
-      GoRoute(
-        path: '/startup',
-        builder: (context, state) => const StartupGatePage(),
-      ),
-      GoRoute(
-        path: '/onboarding',
-        builder: (context, state) => const OnboardingPage(),
-      ),
-      GoRoute(path: '/habits', builder: (context, state) => const HabitsPage()),
-      GoRoute(
-        path: '/habits/new',
-        builder: (context, state) => const HabitFormPage(),
-      ),
-      GoRoute(
-        path: '/habits/:habitId/edit',
-        builder: (context, state) =>
-            HabitFormPage(habitId: state.pathParameters['habitId']!),
-      ),
-      GoRoute(
-        path: '/habits/:habitId/history/:businessDate',
-        builder: (context, state) {
-          try {
-            return HistoricalRecordPage(
-              keyValue: HistoricalRecordKey(
-                habitId: state.pathParameters['habitId']!,
-                businessDate: BusinessDate.parse(
-                  state.pathParameters['businessDate']!,
-                ),
-              ),
-            );
-          } on FormatException {
-            return const InvalidHistoricalRecordDatePage();
-          }
-        },
-      ),
-      GoRoute(
-        path: '/habits/:habitId',
-        builder: (context, state) =>
-            HabitDetailPage(habitId: state.pathParameters['habitId']!),
-      ),
-      StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) {
-          return AppShell(navigationShell: navigationShell);
-        },
-        branches: [
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/today',
-                builder: (context, state) => const TodayPage(),
-              ),
-            ],
+      ShellRoute(
+        builder: (context, state, child) => _NotificationLaunchCoordinator(
+          currentPath: state.uri.path,
+          child: child,
+        ),
+        routes: [
+          GoRoute(
+            path: StartupGatePage.routePath,
+            builder: (context, state) => const StartupGatePage(),
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/calendar',
-                builder: (context, state) => const CalendarPage(),
-              ),
-            ],
+          GoRoute(
+            path: '/onboarding',
+            builder: (context, state) => const OnboardingPage(),
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/statistics',
-                builder: (context, state) => const StatisticsPage(),
-              ),
-            ],
+          GoRoute(
+            path: '/habits',
+            builder: (context, state) => const HabitsPage(),
           ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/settings',
-                builder: (context, state) => const SettingsPage(),
+          GoRoute(
+            path: '/habits/new',
+            builder: (context, state) => const HabitFormPage(),
+          ),
+          GoRoute(
+            path: '/habits/:habitId/edit',
+            builder: (context, state) =>
+                HabitFormPage(habitId: state.pathParameters['habitId']!),
+          ),
+          GoRoute(
+            path: '/habits/:habitId/history/:businessDate',
+            builder: (context, state) {
+              try {
+                return HistoricalRecordPage(
+                  keyValue: HistoricalRecordKey(
+                    habitId: state.pathParameters['habitId']!,
+                    businessDate: BusinessDate.parse(
+                      state.pathParameters['businessDate']!,
+                    ),
+                  ),
+                );
+              } on FormatException {
+                return const InvalidHistoricalRecordDatePage();
+              }
+            },
+          ),
+          GoRoute(
+            name: _habitDetailRouteName,
+            path: '/habits/:habitId',
+            builder: (context, state) =>
+                HabitDetailPage(habitId: state.pathParameters['habitId']!),
+          ),
+          StatefulShellRoute.indexedStack(
+            builder: (context, state, navigationShell) {
+              return AppShell(navigationShell: navigationShell);
+            },
+            branches: [
+              StatefulShellBranch(
                 routes: [
                   GoRoute(
-                    path: 'appearance',
-                    builder: (context, state) => const AppearanceSettingsPage(),
+                    name: _todayRouteName,
+                    path: '/today',
+                    builder: (context, state) => const TodayPage(),
                   ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
                   GoRoute(
-                    path: 'rollover',
-                    builder: (context, state) => const RolloverSettingsPage(),
+                    path: '/calendar',
+                    builder: (context, state) => const CalendarPage(),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/statistics',
+                    builder: (context, state) => const StatisticsPage(),
+                  ),
+                ],
+              ),
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: '/settings',
+                    builder: (context, state) => const SettingsPage(),
+                    routes: [
+                      GoRoute(
+                        path: 'appearance',
+                        builder: (context, state) =>
+                            const AppearanceSettingsPage(),
+                      ),
+                      GoRoute(
+                        path: 'rollover',
+                        builder: (context, state) =>
+                            const RolloverSettingsPage(),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -110,6 +135,96 @@ GoRouter createAppRouter({String initialLocation = '/startup'}) {
       ),
     ],
   );
+}
+
+class _NotificationLaunchCoordinator extends ConsumerStatefulWidget {
+  const _NotificationLaunchCoordinator({
+    required this.currentPath,
+    required this.child,
+  });
+
+  final String currentPath;
+  final Widget child;
+
+  @override
+  ConsumerState<_NotificationLaunchCoordinator> createState() =>
+      _NotificationLaunchCoordinatorState();
+}
+
+class _NotificationLaunchCoordinatorState
+    extends ConsumerState<_NotificationLaunchCoordinator> {
+  late final PendingNotificationTarget _coordinator;
+  late final StreamSubscription<NotificationLaunchOutcome> _subscription;
+  bool? _scheduledReadiness;
+
+  @override
+  void initState() {
+    super.initState();
+    _coordinator = ref.read(pendingNotificationTargetProvider);
+    _subscription = _coordinator.outcomes.listen(_handleOutcome);
+    unawaited(_coordinator.start());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final onboardingComplete = ref
+        .watch(appPreferencesProvider)
+        .maybeWhen(
+          data: (preferences) => preferences.onboardingComplete,
+          orElse: () => false,
+        );
+    final ready =
+        onboardingComplete &&
+        widget.currentPath != StartupGatePage.routePath &&
+        widget.currentPath != '/onboarding';
+    _scheduleReadiness(ready);
+    return widget.child;
+  }
+
+  void _scheduleReadiness(bool ready) {
+    if (_scheduledReadiness == ready) return;
+    _scheduledReadiness = ready;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _scheduledReadiness != ready) return;
+      _coordinator.setNavigationReady(ready);
+    });
+  }
+
+  void _handleOutcome(NotificationLaunchOutcome outcome) {
+    if (!mounted) return;
+    switch (outcome.type) {
+      case NotificationLaunchOutcomeType.openHabit:
+        context.goNamed(
+          _habitDetailRouteName,
+          pathParameters: {'habitId': outcome.habitId!},
+        );
+        return;
+      case NotificationLaunchOutcomeType.todayWithWarning:
+        context.goNamed(_todayRouteName);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final messenger = ScaffoldMessenger.of(context);
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text(
+                  AppLocalizations.of(
+                    context,
+                  ).notificationLaunchUnavailableMessage,
+                ),
+              ),
+            );
+        });
+        return;
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
+  }
 }
 
 final appRouter = createAppRouter();

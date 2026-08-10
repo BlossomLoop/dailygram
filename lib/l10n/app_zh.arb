@@ -313,5 +313,9 @@
   "historicalRecordDeleteConfirm": "删除",
   "historicalRecordReadFailed": "暂时无法读取这一天的记录，请重试",
   "historicalRecordInvalidDate": "日期无效",
-  "habitNotStartedYet": "这个习惯尚未生效，暂时没有可编辑的日期"
+  "habitNotStartedYet": "这个习惯尚未生效，暂时没有可编辑的日期",
+  "notificationLaunchUnavailableMessage": "无法打开这条提醒，已返回今天。",
+  "@notificationLaunchUnavailableMessage": {
+    "description": "通知目标不存在、已归档或版本不受支持时的安全提示"
+  }
 }

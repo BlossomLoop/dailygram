@@ -13,18 +13,21 @@ const reminderBackgroundPeriodicTaskName =
 const reminderBackgroundPeriodicUniqueWorkName =
     'dailygram-reminder-reconcile-periodic';
 const reminderBackgroundGenerationInputKey = 'generation';
+const reminderBackgroundInitialDelay = Duration(seconds: 1);
 const reminderBackgroundPeriodicFrequency = Duration(hours: 12);
 
 final class ReminderBackgroundWorkRequest {
   ReminderBackgroundWorkRequest({
     required this.uniqueName,
     required this.taskName,
+    required this.initialDelay,
     required Map<String, dynamic> inputData,
     required this.updateExisting,
   }) : inputData = Map.unmodifiable(inputData);
 
   final String uniqueName;
   final String taskName;
+  final Duration initialDelay;
   final Map<String, dynamic> inputData;
   final bool updateExisting;
 }
@@ -68,6 +71,7 @@ Future<void> enqueueReminderBackgroundWork({
   final request = ReminderBackgroundWorkRequest(
     uniqueName: reminderBackgroundUniqueWorkName,
     taskName: reminderBackgroundTaskName,
+    initialDelay: reminderBackgroundInitialDelay,
     inputData: {reminderBackgroundGenerationInputKey: generation},
     updateExisting: true,
   );
@@ -80,6 +84,7 @@ Future<void> _registerReminderOneOffWork(
   request.uniqueName,
   request.taskName,
   inputData: request.inputData,
+  initialDelay: request.initialDelay,
   existingWorkPolicy: ExistingWorkPolicy.update,
 );
 
@@ -96,12 +101,24 @@ final class ReminderWorkRequestService {
     registerPeriodic,
   );
 
-  factory ReminderWorkRequestService.production() => ReminderWorkRequestService(
-    readRuntime: _readProductionRuntime,
-    advanceGeneration: _advanceProductionGeneration,
-    registerOneOff: _registerReminderOneOffWork,
-    registerPeriodic: _registerReminderPeriodicWork,
-  );
+  factory ReminderWorkRequestService.production({AppDatabase? database}) {
+    return ReminderWorkRequestService(
+      readRuntime: database == null
+          ? _readProductionRuntime
+          : () => _withOpenDatabase(
+              database,
+              (repository) => repository.readRuntimeState(),
+            ),
+      advanceGeneration: database == null
+          ? _advanceProductionGeneration
+          : () => _withOpenDatabase(
+              database,
+              (repository) => repository.advanceSystemGeneration(),
+            ),
+      registerOneOff: _registerReminderOneOffWork,
+      registerPeriodic: _registerReminderPeriodicWork,
+    );
+  }
 
   const ReminderWorkRequestService._(
     this._readRuntime,
@@ -127,8 +144,10 @@ final class ReminderWorkRequestService {
     ),
   );
 
-  Future<void> enqueueCurrentGeneration() async {
-    final generation = (await _readRuntime()).requestedGeneration;
+  Future<void> enqueueRecoveryGeneration() => _advanceAndEnqueue();
+
+  Future<void> _advanceAndEnqueue() async {
+    final generation = await _advanceGeneration();
     await enqueueReminderBackgroundWork(
       generation: generation,
       register: _registerOneOff,
@@ -163,11 +182,7 @@ final class ReminderWorkRequestService {
 
   Future<ReminderHeadlessRunResult> runPeriodic() async {
     try {
-      final generation = await _advanceGeneration();
-      await enqueueReminderBackgroundWork(
-        generation: generation,
-        register: _registerOneOff,
-      );
+      await _advanceAndEnqueue();
       return ReminderHeadlessRunResult.success;
     } on ReminderGenerationOverflow {
       return ReminderHeadlessRunResult.failure;
@@ -196,9 +211,7 @@ Future<void> _registerReminderPeriodicWork(
 );
 
 Future<ReminderRuntimeSnapshot> _readProductionRuntime() =>
-    _withProductionRepository(
-      (repository) => repository.readRuntimeState(),
-    );
+    _withProductionRepository((repository) => repository.readRuntimeState());
 
 Future<int> _advanceProductionGeneration() => _withProductionRepository(
   (repository) => repository.advanceSystemGeneration(),
@@ -209,9 +222,16 @@ Future<T> _withProductionRepository<T>(
 ) async {
   final database = AppDatabase.production();
   try {
-    await database.customSelect('SELECT 1').getSingle();
-    return await operation(DriftReminderPlanningRepository(database));
+    return await _withOpenDatabase(database, operation);
   } finally {
     await database.close();
   }
+}
+
+Future<T> _withOpenDatabase<T>(
+  AppDatabase database,
+  Future<T> Function(DriftReminderPlanningRepository repository) operation,
+) async {
+  await database.customSelect('SELECT 1').getSingle();
+  return operation(DriftReminderPlanningRepository(database));
 }

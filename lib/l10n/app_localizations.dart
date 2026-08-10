@@ -1005,6 +1005,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'这个习惯尚未生效，暂时没有可编辑的日期'**
   String get habitNotStartedYet;
+
+  /// 通知目标不存在、已归档或版本不受支持时的安全提示
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开这条提醒，已返回今天。'**
+  String get notificationLaunchUnavailableMessage;
 }
 
 class _AppLocalizationsDelegate

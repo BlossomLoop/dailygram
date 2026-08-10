@@ -10,7 +10,7 @@ Future<void> bootstrapDailyGram({
   required DailyGramAppRunner runApplication,
   required DailyGramBackgroundInitializer initializeBackgroundWork,
   required DailyGramBackgroundRegistrar registerPeriodicWork,
-  required DailyGramBackgroundRegistrar enqueueCurrentBackgroundWork,
+  required DailyGramBackgroundRegistrar enqueueRecoveryBackgroundWork,
   required DailyGramBootstrapErrorReporter reportError,
 }) async {
   runApplication();
@@ -21,7 +21,7 @@ Future<void> bootstrapDailyGram({
     return;
   }
   await _runFailOpen(registerPeriodicWork, reportError);
-  await _runFailOpen(enqueueCurrentBackgroundWork, reportError);
+  await _runFailOpen(enqueueRecoveryBackgroundWork, reportError);
 }
 
 Future<void> _runFailOpen(

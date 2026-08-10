@@ -15,14 +15,14 @@ void main() {
           events.add('initialize');
         },
         registerPeriodicWork: () async => events.add('periodic'),
-        enqueueCurrentBackgroundWork: () async => events.add('current'),
+        enqueueRecoveryBackgroundWork: () async => events.add('recovery'),
         reportError: (_) => events.add('report'),
       );
 
       expect(events, ['run', 'initialize']);
       await initialization;
       expect(initializeCalls, 1);
-      expect(events, ['run', 'initialize', 'periodic', 'current']);
+      expect(events, ['run', 'initialize', 'periodic', 'recovery']);
     },
   );
 
@@ -37,7 +37,7 @@ void main() {
         throw StateError('workmanager unavailable');
       },
       registerPeriodicWork: () async => events.add('periodic'),
-      enqueueCurrentBackgroundWork: () async => events.add('current'),
+      enqueueRecoveryBackgroundWork: () async => events.add('recovery'),
       reportError: (details) {
         events.add('report');
         reportedError = details.exception;
@@ -60,27 +60,27 @@ void main() {
         events.add('periodic');
         throw StateError('periodic unavailable');
       },
-      enqueueCurrentBackgroundWork: () async => events.add('current'),
+      enqueueRecoveryBackgroundWork: () async => events.add('recovery'),
       reportError: (_) => events.add('report'),
     );
 
-    expect(events, ['run', 'initialize', 'periodic', 'report', 'current']);
+    expect(events, ['run', 'initialize', 'periodic', 'report', 'recovery']);
   });
 
-  test('current generation enqueue failure is fail-open and reported', () async {
+  test('startup recovery enqueue failure is fail-open and reported', () async {
     final events = <String>[];
 
     await bootstrapDailyGram(
       runApplication: () => events.add('run'),
       initializeBackgroundWork: () async => events.add('initialize'),
       registerPeriodicWork: () async => events.add('periodic'),
-      enqueueCurrentBackgroundWork: () async {
-        events.add('current');
+      enqueueRecoveryBackgroundWork: () async {
+        events.add('recovery');
         throw StateError('one-off unavailable');
       },
       reportError: (_) => events.add('report'),
     );
 
-    expect(events, ['run', 'initialize', 'periodic', 'current', 'report']);
+    expect(events, ['run', 'initialize', 'periodic', 'recovery', 'report']);
   });
 }

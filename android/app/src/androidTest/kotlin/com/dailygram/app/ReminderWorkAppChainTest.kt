@@ -27,13 +27,17 @@ class ReminderWorkAppChainTest : InstrumentationTestCase() {
         DatabaseContract.databaseFile(targetContext)
     private var activity: Activity? = null
     private val workerEvents = CopyOnWriteArrayList<String>()
+    private var fixturePrepared = false
 
     override fun setUp() {
         super.setUp()
-        if (name == "testPrepareDelayedSystemRetryForHostProcessDeath" && hostPhase() != "prepare") {
-            return
-        }
-        if (name == "testAssertAlarmRevivedADeadProcessAndCompletedGeneration") return
+        prepareFixtureIfAuthorized()
+    }
+
+    private fun prepareFixtureIfAuthorized() {
+        if (!fixtureSetupAuthorized()) return
+        setupInvocationCount++
+        fixturePrepared = true
         val workManager = WorkManager.getInstance(targetContext)
         workManager.cancelAllWork().result.get(5, TimeUnit.SECONDS)
         cancelSystemRetryAlarms()
@@ -41,11 +45,17 @@ class ReminderWorkAppChainTest : InstrumentationTestCase() {
             allBackgroundWork().all { it.state.isFinished }
         }
         workManager.pruneWork().result.get(5, TimeUnit.SECONDS)
-        if (!databaseFile.exists()) {
-            databaseFile.parentFile?.mkdirs()
-            instrumentation.context.assets.open("schema_v3.sqlite").use { input ->
-                databaseFile.outputStream().use(input::copyTo)
-            }
+        databaseFile.parentFile?.mkdirs()
+        listOf(
+            databaseFile,
+            java.io.File("${databaseFile.path}-wal"),
+            java.io.File("${databaseFile.path}-shm"),
+            java.io.File("${databaseFile.path}-journal"),
+        ).forEach { file ->
+            check(!file.exists() || file.delete()) { "Unable to reset ${file.name}" }
+        }
+        instrumentation.context.assets.open("schema_v3.sqlite").use { input ->
+            databaseFile.outputStream().use(input::copyTo)
         }
         resetReminderState()
         WorkmanagerDebug.setCurrent(object : WorkmanagerDebug() {
@@ -71,22 +81,33 @@ class ReminderWorkAppChainTest : InstrumentationTestCase() {
 
     override fun tearDown() {
         try {
-            WorkManager.getInstance(targetContext)
-                .cancelUniqueWork(ReminderWorkEnqueuer.UNIQUE_WORK_NAME)
-                .result.get(5, TimeUnit.SECONDS)
-            activity?.finish()
+            if (fixturePrepared || hostPhase() == "assert") {
+                WorkManager.getInstance(targetContext)
+                    .cancelUniqueWork(ReminderWorkEnqueuer.UNIQUE_WORK_NAME)
+                    .result.get(5, TimeUnit.SECONDS)
+                activity?.finish()
+                WorkmanagerDebug.setCurrent(object : WorkmanagerDebug() {})
+            }
         } finally {
-            WorkmanagerDebug.setCurrent(object : WorkmanagerDebug() {})
             super.tearDown()
         }
     }
 
     fun testTwoNativeGenerationsConvergeThroughRealHeadlessBackgroundWorkerAndDartDispatcher() {
+        if (hostPhase() != CHAIN_PHASE) return
         runTwoGenerationChain(closeActivityBeforeEnqueue = true)
     }
 
     fun testTwoNativeGenerationsConvergeWhileMainActivityIsActive() {
+        if (hostPhase() != CHAIN_PHASE) return
         runTwoGenerationChain(closeActivityBeforeEnqueue = false)
+    }
+
+    fun testDefaultRunDoesNotInvokeWorkChainFixtureSetup() {
+        if (hostPhase() != null) return
+        setupInvocationCount = 0
+        prepareFixtureIfAuthorized()
+        assertEquals(0, setupInvocationCount)
     }
 
     fun testPrepareDelayedSystemRetryForHostProcessDeath() {
@@ -154,12 +175,8 @@ class ReminderWorkAppChainTest : InstrumentationTestCase() {
             SharedPreferenceHelper.getCallbackHandle(targetContext) != -1L
         }
 
-        val gateway = ReminderDatabaseGateway(targetContext)
-        awaitCondition("production database was not initialized") {
-            runCatching { gateway.verifyReady() }.isSuccess
-        }
-        awaitCondition("bootstrap one-off did not settle", 1200) {
-            currentWork().let { it.isNotEmpty() && it.all { info -> info.state.isFinished } }
+        awaitCondition("bootstrap recovery work was not registered") {
+            currentWork().isNotEmpty()
         }
         quiesceBootstrapWorkForChain()
         val baselineWorkIds = currentWork().map { it.id }.toSet()
@@ -169,6 +186,7 @@ class ReminderWorkAppChainTest : InstrumentationTestCase() {
             activity = null
             Thread.sleep(500)
         }
+        val gateway = ReminderDatabaseGateway(targetContext)
         val enqueuer = ReminderWorkEnqueuer(targetContext)
         val firstGeneration = gateway.advanceSystemGeneration().also(enqueuer::enqueue)
         val secondGeneration = gateway.advanceSystemGeneration().also(enqueuer::enqueue)
@@ -312,6 +330,14 @@ class ReminderWorkAppChainTest : InstrumentationTestCase() {
     private fun hostPhase(): String? =
         DailyGramHostTestRunner.arguments.getString(HOST_PHASE_ARGUMENT)
 
+    private fun fixtureSetupAuthorized(): Boolean = when (name) {
+        "testTwoNativeGenerationsConvergeThroughRealHeadlessBackgroundWorkerAndDartDispatcher",
+        "testTwoNativeGenerationsConvergeWhileMainActivityIsActive"
+        -> hostPhase() == CHAIN_PHASE
+        "testPrepareDelayedSystemRetryForHostProcessDeath" -> hostPhase() == "prepare"
+        else -> false
+    }
+
     private companion object {
         const val BACKGROUND_WORKER_TAG = "dev.fluttercommunity.workmanager.BackgroundWorker"
         const val PERIODIC_UNIQUE_WORK_NAME = "dailygram-reminder-reconcile-periodic"
@@ -319,8 +345,10 @@ class ReminderWorkAppChainTest : InstrumentationTestCase() {
         const val TIME_CHANGED_RETRY_REQUEST_CODE = 7_103
         const val HOST_KILL_DELAY_MILLIS = 10_000L
         const val HOST_PHASE_ARGUMENT = "dailygram_host_phase"
+        const val CHAIN_PHASE = "chain"
         const val HOST_STATE_PREFERENCES = "dailygram_host_process_test"
         const val HOST_BASELINE_GENERATION = "baseline_generation"
+        var setupInvocationCount = 0
     }
 }
 

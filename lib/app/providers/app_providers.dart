@@ -24,7 +24,9 @@ import 'package:dailygram/features/habits/domain/pause_repository.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/habits/domain/schedule_repository.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
+import 'package:dailygram/features/reminders/application/pending_notification_target.dart';
 import 'package:dailygram/features/reminders/application/reminder_config_initializer.dart';
+import 'package:dailygram/features/reminders/data/method_channel_notification_launch_source.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
 import 'package:dailygram/features/reminders/domain/reminder_config_repository.dart';
 import 'package:dailygram/features/today/application/today_projection_service.dart';
@@ -63,6 +65,26 @@ final appPreferencesProvider = StreamProvider<AppPreferences>(
 final reminderConfigRepositoryProvider = Provider<ReminderConfigRepository>(
   (ref) => DriftReminderConfigRepository(ref.watch(appDatabaseProvider)),
 );
+
+final notificationLaunchSourceProvider = Provider<NotificationLaunchSource>((
+  ref,
+) {
+  final source = MethodChannelNotificationLaunchSource();
+  ref.onDispose(() => unawaited(source.dispose()));
+  return source;
+});
+
+final pendingNotificationTargetProvider = Provider<PendingNotificationTarget>((
+  ref,
+) {
+  final coordinator = PendingNotificationTarget(
+    source: ref.watch(notificationLaunchSourceProvider),
+    habitLookup: (habitId) =>
+        ref.read(habitRepositoryProvider).getById(habitId),
+  );
+  ref.onDispose(() => unawaited(coordinator.dispose()));
+  return coordinator;
+});
 
 final reminderConfigInitializerProvider = Provider<ReminderConfigInitializer>(
   (ref) => ReminderConfigInitializer(

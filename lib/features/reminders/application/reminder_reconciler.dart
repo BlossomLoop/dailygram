@@ -44,6 +44,7 @@ abstract interface class ReminderPlanningRepository {
     required int processedGeneration,
     required int expectedCompletedGeneration,
     required DateTime nowUtc,
+    NotificationScheduleMode? expectedMode,
   });
 
   Future<bool> requestRetryGeneration({required int expectedGeneration});
@@ -162,6 +163,11 @@ final class ReminderReconciler {
     final alreadyAttemptedCancels = <String>{};
     final capacity = await platformCapacity();
     final capabilities = await _scheduler.capabilities();
+    final actualPreference =
+        preferredMode == NotificationScheduleMode.exact &&
+            !capabilities.exactSchedulingAvailable
+        ? NotificationScheduleMode.ordinary
+        : preferredMode;
     final capacitySelected = planning.withinCapacity.take(capacity).toList();
     final selected = capabilities.canDisplay
         ? capacitySelected
@@ -173,6 +179,7 @@ final class ReminderReconciler {
       processedGeneration: generation,
       expectedCompletedGeneration: expectedCompletedGeneration,
       nowUtc: now,
+      expectedMode: capabilities.canDisplay ? actualPreference : null,
     );
 
     if (!prepared.generationAccepted) {
@@ -205,6 +212,7 @@ final class ReminderReconciler {
       processedGeneration: generation,
       expectedCompletedGeneration: expectedCompletedGeneration,
       nowUtc: now,
+      expectedMode: capabilities.canDisplay ? actualPreference : null,
     );
     if (!prepared.generationAccepted) {
       return ReminderReconcileResult(
@@ -225,11 +233,6 @@ final class ReminderReconciler {
         : 'permission_blocked';
     var payloadInvalid = false;
     if (capabilities.canDisplay) {
-      final actualPreference =
-          preferredMode == NotificationScheduleMode.exact &&
-              !capabilities.exactSchedulingAvailable
-          ? NotificationScheduleMode.ordinary
-          : preferredMode;
       for (final plan in prepared.readyToSchedule) {
         NotificationScheduleResult result;
         try {

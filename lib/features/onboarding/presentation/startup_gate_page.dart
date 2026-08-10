@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 class StartupGatePage extends ConsumerStatefulWidget {
   const StartupGatePage({super.key});
 
+  static const routePath = '/startup';
   static const retryButtonKey = ValueKey('startup-retry-button');
 
   @override
@@ -47,7 +48,9 @@ class _StartupGatePageState extends ConsumerState<StartupGatePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || generation != _navigationGeneration) return;
       final currentPath = GoRouterState.of(context).uri.path;
-      if (currentPath != '/startup' || currentPath == target) return;
+      if (currentPath != StartupGatePage.routePath || currentPath == target) {
+        return;
+      }
       context.go(target);
     });
   }

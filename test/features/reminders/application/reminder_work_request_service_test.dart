@@ -58,6 +58,7 @@ void main() {
 
       expect(result, ReminderHeadlessRunResult.success);
       expect(events, ['advance', 'enqueue']);
+      expect(requests.single.initialDelay, const Duration(seconds: 1));
       expect(requests.single.inputData, const {
         reminderBackgroundGenerationInputKey: 9,
       });
@@ -65,8 +66,9 @@ void main() {
   );
 
   test(
-    'bootstrap supplement enqueues the current generation unchanged',
+    'bootstrap recovery advances once before enqueueing the successor',
     () async {
+      final events = <String>[];
       final requests = <ReminderBackgroundWorkRequest>[];
       final service = ReminderWorkRequestService(
         readRuntime: () async => const ReminderRuntimeSnapshot(
@@ -74,15 +76,23 @@ void main() {
           completedGeneration: 12,
           retryCount: 0,
         ),
-        advanceGeneration: () async => 13,
-        registerOneOff: (request) async => requests.add(request),
+        advanceGeneration: () async {
+          events.add('advance');
+          return 13;
+        },
+        registerOneOff: (request) async {
+          events.add('enqueue');
+          requests.add(request);
+        },
         registerPeriodic: (_) async {},
       );
 
-      await service.enqueueCurrentGeneration();
+      await service.enqueueRecoveryGeneration();
 
+      expect(events, ['advance', 'enqueue']);
+      expect(requests.single.initialDelay, const Duration(seconds: 1));
       expect(requests.single.inputData, const {
-        reminderBackgroundGenerationInputKey: 12,
+        reminderBackgroundGenerationInputKey: 13,
       });
     },
   );
@@ -152,22 +162,25 @@ void main() {
     expect(enqueueCalls, 0);
   });
 
-  test('periodic generation overflow fails permanently without enqueueing', () async {
-    var enqueueCalls = 0;
-    final service = ReminderWorkRequestService(
-      readRuntime: () async => const ReminderRuntimeSnapshot(
-        requestedGeneration: reminderBackgroundMaxGeneration,
-        completedGeneration: reminderBackgroundMaxGeneration,
-        retryCount: 0,
-      ),
-      advanceGeneration: () async => throw const ReminderGenerationOverflow(),
-      registerOneOff: (_) async => enqueueCalls++,
-      registerPeriodic: (_) async {},
-    );
+  test(
+    'periodic generation overflow fails permanently without enqueueing',
+    () async {
+      var enqueueCalls = 0;
+      final service = ReminderWorkRequestService(
+        readRuntime: () async => const ReminderRuntimeSnapshot(
+          requestedGeneration: reminderBackgroundMaxGeneration,
+          completedGeneration: reminderBackgroundMaxGeneration,
+          retryCount: 0,
+        ),
+        advanceGeneration: () async => throw const ReminderGenerationOverflow(),
+        registerOneOff: (_) async => enqueueCalls++,
+        registerPeriodic: (_) async {},
+      );
 
-    expect(await service.runPeriodic(), ReminderHeadlessRunResult.failure);
-    expect(enqueueCalls, 0);
-  });
+      expect(await service.runPeriodic(), ReminderHeadlessRunResult.failure);
+      expect(enqueueCalls, 0);
+    },
+  );
 
   test('periodic permanent database and payload errors do not retry', () async {
     for (final error in <Object>[

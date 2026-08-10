@@ -23,6 +23,30 @@ check_offline_manifest() {
     fail "Android manifest must reference legacy backup rules: ${manifest}"
 }
 
+check_reminder_release_manifest() {
+  local manifest="$1"
+  local permission
+  for permission in \
+    'android.permission.POST_NOTIFICATIONS' \
+    'android.permission.SCHEDULE_EXACT_ALARM' \
+    'android.permission.RECEIVE_BOOT_COMPLETED' \
+    'android.permission.WAKE_LOCK'; do
+    grep -Fq "${permission}" "${manifest}" ||
+      fail "Required reminder permission is missing: ${permission}"
+  done
+  for permission in \
+    'android.permission.FOREGROUND_SERVICE' \
+    'android.permission.FOREGROUND_SERVICE_DATA_SYNC' \
+    'android.permission.FOREGROUND_SERVICE_SHORT_SERVICE'; do
+    if grep -Fq "${permission}" "${manifest}"; then
+      fail "Unused foreground permission must be removed: ${permission}"
+    fi
+  done
+  if grep -Fq 'androidx.work.impl.foreground.SystemForegroundService' "${manifest}"; then
+    fail 'Unused WorkManager foreground service must be removed'
+  fi
+}
+
 if [[ -z "${FLUTTER_BIN:-}" ]]; then
   FLUTTER_BIN="$(command -v "flutter" || true)"
   FLUTTER_BIN="${FLUTTER_BIN:-/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter}"
@@ -54,8 +78,10 @@ check_offline_manifest "${MAIN_MANIFEST}"
 
 "${FLUTTER_BIN}" gen-l10n
 "${DART_BIN}" run "tool/generate_database_fixtures.dart" --check
-"${DART_BIN}" format --output=none --set-exit-if-changed "lib" "test" "tool"
+"${DART_BIN}" format --output=none --set-exit-if-changed \
+  "lib" "test" "tool" "packages/dailygram_reminder_android/lib"
 "${FLUTTER_BIN}" analyze --no-pub
+"${DART_BIN}" analyze "packages/dailygram_reminder_android/lib"
 "${FLUTTER_BIN}" test --no-pub "test/contract/"
 "${FLUTTER_BIN}" test --no-pub "test/core/database/migration_test.dart"
 "${FLUTTER_BIN}" test --no-pub "test/integration/"
@@ -63,17 +89,14 @@ check_offline_manifest "${MAIN_MANIFEST}"
 "${FLUTTER_BIN}" build apk --debug --no-pub
 (
   cd "android"
-  ./gradlew --offline :app:processReleaseMainManifest
+  ./gradlew --offline \
+    :app:testDebugUnitTest \
+    :dailygram_reminder_android:testDebugUnitTest \
+    :app:processReleaseMainManifest
 )
 
-MERGED_RELEASE_MANIFEST=""
-while IFS= read -r candidate; do
-  MERGED_RELEASE_MANIFEST="${candidate}"
-  break
-done < <(
-  find "build/app/intermediates" -type f -name "AndroidManifest.xml" \
-    -path "*merged_manifest*release*" -print
-)
-[[ -n "${MERGED_RELEASE_MANIFEST}" ]] ||
+MERGED_RELEASE_MANIFEST="build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml"
+[[ -f "${MERGED_RELEASE_MANIFEST}" ]] ||
   fail "Merged Release Android manifest was not produced"
 check_offline_manifest "${MERGED_RELEASE_MANIFEST}"
+check_reminder_release_manifest "${MERGED_RELEASE_MANIFEST}"

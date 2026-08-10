@@ -64,6 +64,7 @@ final class DriftReminderPlanningRepository
     required int processedGeneration,
     required int expectedCompletedGeneration,
     required DateTime nowUtc,
+    NotificationScheduleMode? expectedMode,
   }) {
     _requireUtc(nowUtc);
     final candidateById = <String, ReminderPlan>{};
@@ -88,6 +89,17 @@ final class DriftReminderPlanningRepository
           generationAccepted: false,
           cancelPending: const [],
           readyToSchedule: const [],
+        );
+      }
+      if (expectedMode != null) {
+        await _database.customUpdate(
+          '''
+            UPDATE scheduled_notifications
+            SET status = 'cancel_pending', updated_at_utc = ?
+            WHERE status = 'scheduled' AND scheduled_mode <> ?
+          ''',
+          variables: [Variable<int>(now), Variable<String>(expectedMode.name)],
+          updates: {_database.scheduledNotifications},
         );
       }
       await _database.customStatement(

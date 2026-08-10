@@ -969,6 +969,53 @@ void main() {
   );
 
   test(
+    'completed newer generation rejects stale mode migration without writes',
+    () async {
+      final plan = _plan('stale-mode', 10);
+      await reconciler.reconcile(
+        generation: 1,
+        expectedCompletedGeneration: 0,
+        planning: ReminderPlanningResult(
+          candidates: [plan],
+          withinCapacity: [plan],
+        ),
+        preferredMode: NotificationScheduleMode.ordinary,
+      );
+      await database.customStatement(
+        'UPDATE reminder_runtime_state SET requested_generation = 2 '
+        'WHERE singleton_id = 1',
+      );
+      await reconciler.reconcile(
+        generation: 2,
+        expectedCompletedGeneration: 1,
+        planning: ReminderPlanningResult(
+          candidates: [plan],
+          withinCapacity: [plan],
+        ),
+        preferredMode: NotificationScheduleMode.ordinary,
+      );
+
+      await reconciler.reconcile(
+        generation: 1,
+        expectedCompletedGeneration: 0,
+        planning: ReminderPlanningResult(
+          candidates: [plan],
+          withinCapacity: [plan],
+        ),
+        preferredMode: NotificationScheduleMode.exact,
+      );
+
+      final current = await _row(database, plan.id);
+      expect(current.status, 'scheduled');
+      expect(current.scheduledMode, 'ordinary');
+      expect(scheduler.cancelCalls, isEmpty);
+      final state = await repository.readRuntimeState();
+      expect(state.requestedGeneration, 2);
+      expect(state.completedGeneration, 2);
+    },
+  );
+
+  test(
     'mode-mismatched stale registration survives failed compensation and replans',
     () async {
       final firstScheduleStarted = Completer<void>();
@@ -1266,12 +1313,14 @@ final class _FailOnceMarkScheduledRepository
     required int processedGeneration,
     required int expectedCompletedGeneration,
     required DateTime nowUtc,
+    NotificationScheduleMode? expectedMode,
   }) => delegate.preparePlans(
     candidates: candidates,
     selectedIds: selectedIds,
     processedGeneration: processedGeneration,
     expectedCompletedGeneration: expectedCompletedGeneration,
     nowUtc: nowUtc,
+    expectedMode: expectedMode,
   );
 
   @override

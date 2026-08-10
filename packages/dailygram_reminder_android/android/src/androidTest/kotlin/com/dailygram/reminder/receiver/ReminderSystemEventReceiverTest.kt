@@ -24,6 +24,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 @Suppress("DEPRECATION")
 class ReminderSystemEventReceiverTest : InstrumentationTestCase() {
+    private val systemUserHandleExtra = "android.intent.extra.user_handle"
     private val targetContext get() = instrumentation.targetContext
     private val databaseFile get() =
         DatabaseContract.databaseFile(targetContext)
@@ -61,7 +62,7 @@ class ReminderSystemEventReceiverTest : InstrumentationTestCase() {
         assertEquals(ExistingWorkPolicy.UPDATE, request.existingWorkPolicy)
         assertEquals(BackoffPolicy.EXPONENTIAL, request.backoffPolicy?.backoffPolicy)
         assertEquals(30_000L, request.backoffPolicy?.backoffDelayMillis)
-        assertNull(request.initialDelaySeconds)
+        assertEquals(1L, request.initialDelaySeconds)
         assertNull(request.constraints)
         assertNull(request.tag)
         assertNull(request.outOfQuotaPolicy)
@@ -70,8 +71,10 @@ class ReminderSystemEventReceiverTest : InstrumentationTestCase() {
 
     fun test03ParserAcceptsOnlyFiveClosedSystemActions() {
         val accepted = listOf(
-            Intent(Intent.ACTION_BOOT_COMPLETED) to SystemEvent.BOOT,
-            Intent(Intent.ACTION_MY_PACKAGE_REPLACED) to SystemEvent.PACKAGE_REPLACED,
+            Intent(Intent.ACTION_BOOT_COMPLETED)
+                .putExtra(systemUserHandleExtra, 0) to SystemEvent.BOOT,
+            Intent(Intent.ACTION_MY_PACKAGE_REPLACED)
+                .putExtra(systemUserHandleExtra, 0) to SystemEvent.PACKAGE_REPLACED,
             Intent(Intent.ACTION_TIME_CHANGED) to SystemEvent.TIME_CHANGED,
             Intent(Intent.ACTION_TIMEZONE_CHANGED)
                 .putExtra(Intent.EXTRA_TIMEZONE, "Asia/Shanghai") to SystemEvent.TIMEZONE_CHANGED,
@@ -93,6 +96,25 @@ class ReminderSystemEventReceiverTest : InstrumentationTestCase() {
         assertNull(
             ReminderSystemEventReceiver.parseIntent(
                 Intent(Intent.ACTION_BOOT_COMPLETED).putExtra("unexpected", true),
+            ),
+        )
+        assertNull(
+            ReminderSystemEventReceiver.parseIntent(
+                Intent(Intent.ACTION_MY_PACKAGE_REPLACED)
+                    .putExtra(systemUserHandleExtra, -1),
+            ),
+        )
+        assertNull(
+            ReminderSystemEventReceiver.parseIntent(
+                Intent(Intent.ACTION_MY_PACKAGE_REPLACED)
+                    .putExtra(systemUserHandleExtra, "0"),
+            ),
+        )
+        assertNull(
+            ReminderSystemEventReceiver.parseIntent(
+                Intent(Intent.ACTION_MY_PACKAGE_REPLACED)
+                    .putExtra(systemUserHandleExtra, 0)
+                    .putExtra("unexpected", true),
             ),
         )
         assertNull(

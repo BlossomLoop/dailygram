@@ -326,6 +326,50 @@ void main() {
   });
 
   test(
+    'scheduled mode mismatch is locked for platform re-registration',
+    () async {
+      await repository.preparePlans(
+        candidates: [_plan('exact', 1), _plan('ordinary', 2)],
+        selectedIds: const {'exact', 'ordinary'},
+        processedGeneration: 1,
+        expectedCompletedGeneration: 0,
+        nowUtc: now,
+      );
+      await repository.markScheduled(
+        id: 'exact',
+        revision: 1,
+        mode: NotificationScheduleMode.exact,
+        processedGeneration: 1,
+        expectedCompletedGeneration: 0,
+        nowUtc: now,
+      );
+      await repository.markScheduled(
+        id: 'ordinary',
+        revision: 1,
+        mode: NotificationScheduleMode.ordinary,
+        processedGeneration: 1,
+        expectedCompletedGeneration: 0,
+        nowUtc: now,
+      );
+
+      await repository.preparePlans(
+        candidates: [_plan('exact', 1), _plan('ordinary', 2)],
+        selectedIds: const {'exact', 'ordinary'},
+        processedGeneration: 1,
+        expectedCompletedGeneration: 0,
+        nowUtc: now.add(const Duration(minutes: 1)),
+        expectedMode: NotificationScheduleMode.ordinary,
+      );
+
+      expect((await _row(database, 'exact')).status, 'cancel_pending');
+      expect((await _row(database, 'ordinary')).status, 'scheduled');
+      expect((await repository.listCancelPending()).map((item) => item.id), [
+        'exact',
+      ]);
+    },
+  );
+
+  test(
     'same revision content mismatch fails closed before replacement',
     () async {
       await repository.preparePlans(

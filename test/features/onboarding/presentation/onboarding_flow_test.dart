@@ -10,6 +10,7 @@ import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/presentation/habit_form_page.dart';
 import 'package:dailygram/features/onboarding/presentation/onboarding_page.dart';
 import 'package:dailygram/features/onboarding/presentation/startup_gate_page.dart';
+import 'package:dailygram/features/reminders/application/pending_notification_target.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -325,6 +326,9 @@ Widget _app({
   return ProviderScope(
     overrides: [
       todayItemsProvider.overrideWith((ref) async => const []),
+      notificationLaunchSourceProvider.overrideWithValue(
+        const _NoPendingNotificationLaunchSource(),
+      ),
       appSettingsRepositoryProvider.overrideWithValue(repository),
       currentBusinessDateProvider.overrideWith(
         (ref) async => BusinessDate.parse('2026-08-02'),
@@ -332,6 +336,17 @@ Widget _app({
     ],
     child: DailyGramApp(router: router),
   );
+}
+
+final class _NoPendingNotificationLaunchSource
+    implements NotificationLaunchSource {
+  const _NoPendingNotificationLaunchSource();
+
+  @override
+  Stream<void> get pendingTargetAvailable => const Stream.empty();
+
+  @override
+  Future<NotificationLaunchTarget?> takePendingTarget() async => null;
 }
 
 AppPreferences _preferences({required bool onboardingComplete}) {

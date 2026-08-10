@@ -203,7 +203,7 @@ Debug/Release APK 构建通过。`gstack-review` 发现并以 RED→GREEN 关闭
 
 ### Task 4：完成权限生命周期、启动目标与 UI 集成回归
 
-**状态：当前执行。**
+**状态：已完成。**
 
 **Files:**
 - Modify: `lib/app/app.dart`
@@ -213,18 +213,18 @@ Debug/Release APK 构建通过。`gstack-review` 发现并以 RED→GREEN 关闭
 - Modify: `test/features/reminders/presentation/notification_launch_flow_test.dart`
 - Create: `test/integration/m4_reminder_user_flow_test.dart`
 
-- [ ] **Step 1：写 lifecycle/集成 RED 测试**
+- [x] **Step 1：写 lifecycle/集成 RED 测试**
 
 AppLifecycle resumed 重新查询权限/渠道/exact，但相同状态不重复 enqueue；权限恢复只重排未来。
 文件数据库用户流：创建→开启→拒绝权限→配置保留→授权→计划注册 fake→达标失效→撤销未来
 恢复→冷启动通知→目标删除安全回今天。
 
-- [ ] **Step 2：实现最小生命周期协调**
+- [x] **Step 2：实现最小生命周期协调**
 
 应用层只比较前后 capability snapshot 并推进 generation；不在 widget build 中直接调用系统 API。
 启动目标消费与 onboarding 状态保持单一入口，重复 Intent 一次消费。
 
-- [ ] **Step 3：运行 GREEN**
+- [x] **Step 3：运行 GREEN**
 
 ```bash
 /Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter test --no-pub \
@@ -232,9 +232,16 @@ AppLifecycle resumed 重新查询权限/渠道/exact，但相同状态不重复 
   test/integration/m4_reminder_user_flow_test.dart
 ```
 
+完成证据：生命周期协调与 App observer focused 6/6；真实文件数据库用户流 1/1；Task 4
+冻结范围 281/281；Flutter 全仓 947/947；静态分析 0；Dart 格式 199/199；Debug/Release APK
+构建通过。能力快照只在变化时原子推进 generation，相同状态不重复 enqueue，enqueue 失败复用同一
+generation；数据库延迟到确需推进时才打开，避免启动/测试无条件创建第二连接。文件库流程验证拒权
+不丢配置、授权后只注册未来提醒、达标取消、撤销恢复，以及通知目标删除后安全回今天页。
+`gstack-review` 对当前 Task 4 差异复审未发现 P0/P1/P2。
+
 ### Task 5：API 36 与 Xiaomi 真机验收
 
-**状态：未开始。**
+**状态：当前执行。**
 
 **Files:**
 - Create: `docs/evidence/m4-api36-reminder-matrix.md`

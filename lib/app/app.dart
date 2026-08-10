@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/reminder_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
 import 'package:dailygram/app/theme/app_theme.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
@@ -7,13 +10,37 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class DailyGramApp extends ConsumerWidget {
+class DailyGramApp extends ConsumerStatefulWidget {
   const DailyGramApp({this.router, super.key});
 
   final GoRouter? router;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DailyGramApp> createState() => _DailyGramAppState();
+}
+
+class _DailyGramAppState extends ConsumerState<DailyGramApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _coordinateReminderLifecycle();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _coordinateReminderLifecycle();
+    }
+  }
+
+  void _coordinateReminderLifecycle() {
+    unawaited(ref.read(reminderLifecycleResumeProvider)());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref
         .watch(appPreferencesProvider)
         .maybeWhen(
@@ -30,8 +57,14 @@ class DailyGramApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
-      routerConfig: router ?? appRouter,
+      routerConfig: widget.router ?? appRouter,
     );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 }
 

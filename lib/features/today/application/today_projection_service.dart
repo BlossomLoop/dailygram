@@ -5,6 +5,9 @@ import 'package:dailygram/features/habits/domain/habit_pause.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/domain/weekly_quota_calculator.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
+import 'package:dailygram/features/reminders/domain/reminder_eligibility_evaluator.dart';
+import 'package:dailygram/features/reminders/domain/reminder_planner.dart';
 import 'package:dailygram/features/today/domain/today_habit_item.dart';
 
 /// Pure composition of one bounded weekly read into today's stable list.
@@ -12,10 +15,14 @@ final class TodayProjectionService {
   const TodayProjectionService({
     this.requirementProjector = const DailyRequirementProjector(),
     this.weeklyQuotaCalculator = const WeeklyQuotaCalculator(),
+    this.reminderEligibilityEvaluator = const ReminderEligibilityEvaluator(),
+    this.reminderPlanner = const ReminderPlanner(),
   });
 
   final DailyRequirementProjector requirementProjector;
   final WeeklyQuotaCalculator weeklyQuotaCalculator;
+  final ReminderEligibilityEvaluator reminderEligibilityEvaluator;
+  final ReminderPlanner reminderPlanner;
 
   List<TodayHabitItem> project({
     required BusinessDate businessDate,
@@ -23,10 +30,30 @@ final class TodayProjectionService {
     required List<HabitScheduleVersion> schedules,
     required List<HabitPause> pauses,
     required List<HabitRecord> records,
+    List<ReminderConfig> reminderConfigs = const [],
+    DateTime? capturedAtUtc,
+    String timezoneId = 'UTC',
+    int rolloverMinute = 0,
   }) {
+    if (capturedAtUtc != null && !capturedAtUtc.isUtc) {
+      throw ArgumentError.value(
+        capturedAtUtc,
+        'capturedAtUtc',
+        'Must be a UTC DateTime.',
+      );
+    }
     final weekStartsOn = businessDate.addDays(1 - businessDate.weekday);
     final weekEndsOn = weekStartsOn.addDays(6);
     final result = <TodayHabitItem>[];
+    final reminderConfigByHabitId = <String, ReminderConfig>{};
+    for (final config in reminderConfigs) {
+      if (reminderConfigByHabitId.containsKey(config.habitId)) {
+        throw StateError(
+          'Today projection contains duplicate reminder configurations.',
+        );
+      }
+      reminderConfigByHabitId[config.habitId] = config;
+    }
 
     for (final habit in habits) {
       if (habit.status != HabitStatus.active || habit.startsOn > businessDate) {
@@ -60,6 +87,17 @@ final class TodayProjectionService {
       final habitRecords = records
           .where((record) => record.habitId == habit.id)
           .toList(growable: false);
+      final reminderEligible = reminderEligibilityEvaluator
+          .evaluate(
+            ReminderEligibilitySnapshot(
+              habit: habit,
+              scheduleVersions: habitSchedules,
+              pauses: habitPauses,
+              records: habitRecords,
+            ),
+            businessDate,
+          )
+          .eligible;
       final projectionStartsOn = isWeeklyQuota || habit.startsOn <= weekStartsOn
           ? weekStartsOn
           : habit.startsOn;
@@ -91,6 +129,14 @@ final class TodayProjectionService {
           isComplete: today.record?.isComplete ?? false,
           weeklyCompletedDays: weeklyProgress.completedDays,
           weeklyTargetDays: weeklyProgress.targetDays,
+          isReminderDue: _isReminderDue(
+            config: reminderConfigByHabitId[habit.id],
+            eligible: reminderEligible,
+            businessDate: businessDate,
+            capturedAtUtc: capturedAtUtc,
+            timezoneId: timezoneId,
+            rolloverMinute: rolloverMinute,
+          ),
         ),
       );
     }
@@ -100,11 +146,41 @@ final class TodayProjectionService {
         right.isComplete ? 1 : 0,
       );
       if (completion != 0) return completion;
+      final reminderDue = (left.isReminderDue ? 0 : 1).compareTo(
+        right.isReminderDue ? 0 : 1,
+      );
+      if (reminderDue != 0) return reminderDue;
       final order = left.habit.sortOrder.compareTo(right.habit.sortOrder);
       if (order != 0) return order;
       return left.habit.id.compareTo(right.habit.id);
     });
     return List<TodayHabitItem>.unmodifiable(result);
+  }
+
+  bool _isReminderDue({
+    required ReminderConfig? config,
+    required bool eligible,
+    required BusinessDate businessDate,
+    required DateTime? capturedAtUtc,
+    required String timezoneId,
+    required int rolloverMinute,
+  }) {
+    if (!eligible ||
+        config == null ||
+        !config.enabled ||
+        capturedAtUtc == null) {
+      return false;
+    }
+    return config.minuteOfDays.any(
+      (minuteOfDay) => !reminderPlanner
+          .resolveWallTime(
+            businessDate: businessDate,
+            rolloverMinute: rolloverMinute,
+            minuteOfDay: minuteOfDay,
+            timezoneId: timezoneId,
+          )
+          .isAfter(capturedAtUtc),
+    );
   }
 
   HabitScheduleVersion? _effectiveSchedule(

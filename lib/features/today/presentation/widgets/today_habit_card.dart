@@ -99,6 +99,21 @@ class TodayHabitCard extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+              if (item.isReminderDue) ...[
+                const SizedBox(height: 10),
+                Semantics(
+                  label: l10n.todayReminderDueHint,
+                  child: ExcludeSemantics(
+                    child: Row(
+                      children: [
+                        const Icon(Icons.schedule, size: 18),
+                        const SizedBox(width: 6),
+                        Text(l10n.todayReminderDueHint),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               if (failureMessage case final message?) ...[
                 const SizedBox(height: 12),
                 Semantics(

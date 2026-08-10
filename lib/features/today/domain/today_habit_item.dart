@@ -9,6 +9,7 @@ final class TodayHabitItem {
     required this.isComplete,
     required this.weeklyCompletedDays,
     required this.weeklyTargetDays,
+    this.isReminderDue = false,
   });
 
   final Habit habit;
@@ -17,4 +18,5 @@ final class TodayHabitItem {
   final bool isComplete;
   final int weeklyCompletedDays;
   final int weeklyTargetDays;
+  final bool isReminderDue;
 }

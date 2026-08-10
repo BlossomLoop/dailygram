@@ -14,8 +14,8 @@
 **Tech Stack:** Flutter、Riverpod、GoRouter、Drift、Material 3、flutter_test、Android ADB、
 M4B 本地 plugin。
 
-**计划状态：** G3 已冻结；M4B Task 0～6 已完成并通过独立复审；M4C Task 1～2 已完成，
-当前执行 Task 3。
+**计划状态：** G3 已冻结；M4B Task 0～6 已完成并通过独立复审；M4C Task 1～3 已完成，
+当前执行 Task 4。
 
 **前置：** M4A 完成；M4B Task 0 与全部 Android 执行/恢复路径、API 36 外路径矩阵和正式
 产物门禁已通过，页面实现前置已满足。Xiaomi 真机仍是 Task 5/M4 关闭门，不前置阻塞 Task 1。
@@ -160,7 +160,7 @@ API 36 instrumentation 8/8；Debug/Release APK 与插件 Debug/Release AAR 均�
 
 ### Task 3：实现今天页提醒到期优先级
 
-**状态：当前执行。**
+**状态：已完成。**
 
 **Files:**
 - Modify: `lib/features/today/domain/today_habit_item.dart`
@@ -168,36 +168,42 @@ API 36 instrumentation 8/8；Debug/Release APK 与插件 Debug/Release AAR 均�
 - Modify: `lib/features/today/data/drift_today_read_repository.dart`
 - Modify: `lib/features/today/application/today_projection_service.dart`
 - Modify: `lib/app/providers/app_providers.dart`
-- Modify: `lib/app/providers/reminder_providers.dart`
-- Modify: `lib/features/today/presentation/today_page.dart`
+- Modify: `lib/features/today/presentation/widgets/today_habit_card.dart`
+- Modify: `lib/l10n/app_zh.arb`
 - Modify: `test/features/today/data/drift_today_read_repository_test.dart`
 - Modify: `test/features/today/application/today_projection_service_test.dart`
+- Modify: `test/features/today/application/today_providers_test.dart`
 - Modify: `test/features/today/presentation/today_page_test.dart`
 
-- [ ] **Step 1：写排序 RED 测试**
+- [x] **Step 1：写排序 RED 测试**
 
 固定排序键：已完成最后；未完成中已到普通提醒时间优先；再按 sortOrder/id。覆盖权限关闭但时间
 已到仍优先、weekly 已达标不算 due、暂停/非执行日不显示、换日前提醒、多个时间和精确降级。
 
-- [ ] **Step 2：运行并确认 RED**
+- [x] **Step 2：运行并确认 RED**
 
 ```bash
 /Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter test --no-pub test/features/today
 ```
 
-- [ ] **Step 3：扩展批量 read slice**
+- [x] **Step 3：扩展批量 read slice**
 
 在既有固定查询模式中批量读取 reminder config/times；允许增加固定数量查询，不得逐习惯查询。
 ProjectionService 注入共享 `ReminderEligibilityEvaluator` 和明确 now/timezone，不读取系统通知状态。
 
-- [ ] **Step 4：实现页面提示并运行 GREEN**
+- [x] **Step 4：实现页面提示并运行 GREEN**
 
 可显示轻量“已到提醒时间”语义但不依赖颜色；不得显示“通知已送达”。运行完整 today 回归和
 500 习惯查询次数/性能测试。
 
+完成证据：今天页与共享 provider 回归 54/54、Flutter 全仓 940/940、静态分析 0、Dart 格式
+195/195；500 习惯保持单事务 6 个固定 SELECT，快照中位数 275.797 ms、p95 286.987 ms。
+Debug/Release APK 构建通过。`gstack-review` 发现并以 RED→GREEN 关闭日切边界的双时钟快照竞态；
+今天页只显示“已到提醒时间”，不读取权限、精确模式或通知送达状态。
+
 ### Task 4：完成权限生命周期、启动目标与 UI 集成回归
 
-**状态：未开始。**
+**状态：当前执行。**
 
 **Files:**
 - Modify: `lib/app/app.dart`

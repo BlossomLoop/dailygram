@@ -3,6 +3,7 @@ import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_pause.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:dailygram/features/today/application/today_projection_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -174,6 +175,118 @@ void main() {
 
     expect(result.map((item) => item.habit.id), ['new-fixed']);
   });
+
+  test('due ordinary reminders lead unfinished habits before stable order', () {
+    final dueLaterOrder = _habit(id: 'due-b', sortOrder: 9);
+    final dueFirstById = _habit(id: 'due-a', sortOrder: 9);
+    final notDue = _habit(id: 'not-due', sortOrder: 0);
+    final completed = _habit(id: 'completed', sortOrder: 0);
+    final habits = [notDue, dueLaterOrder, completed, dueFirstById];
+    final schedules = habits
+        .map(
+          (habit) =>
+              _weekdaysSchedule(habit.id, monday: monday, weekdaysMask: 0x7f),
+        )
+        .toList();
+
+    final result = const TodayProjectionService().project(
+      businessDate: today,
+      capturedAtUtc: DateTime.utc(2026, 8, 5, 12),
+      timezoneId: 'Asia/Shanghai',
+      rolloverMinute: 0,
+      habits: habits,
+      schedules: schedules,
+      pauses: const [],
+      records: [
+        _record(completed.id, today, valueMilli: 1000, isComplete: true),
+      ],
+      reminderConfigs: [
+        _reminder(dueLaterOrder.id, 19 * 60),
+        _reminder(dueFirstById.id, 19 * 60),
+        _reminder(notDue.id, 21 * 60),
+        _reminder(completed.id, 19 * 60),
+      ],
+    );
+
+    expect(result.map((item) => item.habit.id), [
+      'due-a',
+      'due-b',
+      'not-due',
+      'completed',
+    ]);
+    expect(result.map((item) => item.isReminderDue), [
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  test('rollover assigns an early wall time to the prior business date', () {
+    final habit = _habit(id: 'after-midnight');
+    final schedule = _weekdaysSchedule(
+      habit.id,
+      monday: monday,
+      weekdaysMask: 0x7f,
+    );
+    final config = _reminder(habit.id, 2 * 60);
+
+    List<bool> projectAt(DateTime capturedAtUtc) =>
+        const TodayProjectionService()
+            .project(
+              businessDate: today,
+              capturedAtUtc: capturedAtUtc,
+              timezoneId: 'Asia/Shanghai',
+              rolloverMinute: 4 * 60,
+              habits: [habit],
+              schedules: [schedule],
+              pauses: const [],
+              records: const [],
+              reminderConfigs: [config],
+            )
+            .map((item) => item.isReminderDue)
+            .toList();
+
+    expect(projectAt(DateTime.utc(2026, 8, 5, 17, 30)), [false]);
+    expect(projectAt(DateTime.utc(2026, 8, 5, 18)), [true]);
+  });
+
+  test('weekly quota reached before today is not marked reminder due', () {
+    final habit = _habit(id: 'quota-reached');
+    final schedule = _quotaSchedule(habit.id, monday: monday, targetDays: 2);
+
+    final result = const TodayProjectionService().project(
+      businessDate: today,
+      capturedAtUtc: DateTime.utc(2026, 8, 5, 12),
+      timezoneId: 'Asia/Shanghai',
+      rolloverMinute: 0,
+      habits: [habit],
+      schedules: [schedule],
+      pauses: const [],
+      records: [
+        _record(habit.id, monday, valueMilli: 1000, isComplete: true),
+        _record(
+          habit.id,
+          monday.addDays(1),
+          valueMilli: 1000,
+          isComplete: true,
+        ),
+      ],
+      reminderConfigs: [_reminder(habit.id, 8 * 60)],
+    );
+
+    expect(result, hasLength(1));
+    expect(result.single.isReminderDue, isFalse);
+  });
+}
+
+ReminderConfig _reminder(String habitId, int minuteOfDay) {
+  final result = ReminderConfig.create(
+    habitId: habitId,
+    enabled: true,
+    minuteOfDays: [minuteOfDay],
+  );
+  return (result as ReminderConfigSuccess).value;
 }
 
 Habit _habit({

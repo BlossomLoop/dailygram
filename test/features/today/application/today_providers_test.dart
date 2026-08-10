@@ -1,10 +1,13 @@
 import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/core/errors/app_failure.dart';
+import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_repository.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
+import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
 import 'package:dailygram/features/today/domain/today_read_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -121,6 +124,95 @@ void main() {
       );
     },
   );
+
+  test('today provider passes reminder time context into projection', () async {
+    final habit = _habit();
+    final repository = _TodayReadRepositoryFake(
+      TodayReadSlice(
+        habits: [habit],
+        schedules: [_schedule('schedule-1')],
+        pauses: const [],
+        records: const [],
+        reminderConfigs: [_reminder(habit.id, 19 * 60)],
+      ),
+    );
+    final container = ProviderContainer.test(
+      overrides: [
+        currentBusinessDateProvider.overrideWith(
+          (ref) async => BusinessDate.parse('2026-08-05'),
+        ),
+        todayReadRepositoryProvider.overrideWithValue(repository),
+        currentBusinessTimeSnapshotProvider.overrideWith(
+          (ref) async => (
+            businessDate: BusinessDate.parse('2026-08-05'),
+            capturedAtUtc: DateTime.utc(2026, 8, 5, 12),
+            timezoneId: 'Asia/Shanghai',
+            rolloverMinute: 0,
+          ),
+        ),
+      ],
+    );
+    final items = await container.read(todayItemsProvider.future);
+
+    expect(items.single.isReminderDue, isTrue);
+  });
+
+  test('today provider uses one clock snapshot across rollover', () async {
+    final habit = _habit();
+    final repository = _TodayReadRepositoryFake(
+      TodayReadSlice(
+        habits: [habit],
+        schedules: [_schedule('schedule-1')],
+        pauses: const [],
+        records: const [],
+        reminderConfigs: [_reminder(habit.id, 2 * 60)],
+      ),
+    );
+    final capturedInstants = [
+      DateTime.parse('2026-08-04T19:59:00Z'),
+      DateTime.parse('2026-08-04T20:00:00Z'),
+    ];
+    var utcNowCalls = 0;
+    final container = ProviderContainer.test(
+      retry: (_, _) => null,
+      overrides: [
+        todayReadRepositoryProvider.overrideWithValue(repository),
+        appPreferencesProvider.overrideWith(
+          (ref) => Stream.value(
+            const AppPreferences(
+              themeMode: AppThemePreference.system,
+              rolloverMinute: 240,
+              onboardingComplete: true,
+            ),
+          ),
+        ),
+        deviceTimeContextSourceProvider.overrideWithValue(
+          const _TimeSource(
+            DeviceTimeContext(
+              timezoneId: 'Asia/Shanghai',
+              utcOffsetMinutes: 480,
+            ),
+          ),
+        ),
+        utcNowProvider.overrideWithValue(() {
+          final index = utcNowCalls.clamp(0, capturedInstants.length - 1);
+          utcNowCalls += 1;
+          return capturedInstants[index];
+        }),
+      ],
+    );
+    final subscription = container.listen(todayItemsProvider, (_, _) {});
+    addTearDown(subscription.close);
+
+    final items = await container.read(todayItemsProvider.future);
+
+    expect(items, hasLength(1));
+    expect(utcNowCalls, 1);
+    expect(repository.requests.single, (
+      weekStartsOn: BusinessDate.parse('2026-08-03'),
+      weekEndsOn: BusinessDate.parse('2026-08-09'),
+    ));
+  });
 }
 
 final class _TodayReadRepositoryFake implements TodayReadRepository {
@@ -163,6 +255,15 @@ final class _HabitRepositoryFake implements HabitRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+final class _TimeSource implements DeviceTimeContextSource {
+  const _TimeSource(this.value);
+
+  final DeviceTimeContext value;
+
+  @override
+  Future<DeviceTimeContext> current() async => value;
+}
+
 Habit _habit() {
   return Habit(
     id: 'habit-1',
@@ -191,4 +292,13 @@ HabitScheduleVersion _schedule(String id) {
     effectiveFrom: BusinessDate.parse('2026-08-03'),
     createdAtUtc: DateTime.utc(2026),
   );
+}
+
+ReminderConfig _reminder(String habitId, int minuteOfDay) {
+  final result = ReminderConfig.create(
+    habitId: habitId,
+    enabled: true,
+    minuteOfDays: [minuteOfDay],
+  );
+  return (result as ReminderConfigSuccess).value;
 }

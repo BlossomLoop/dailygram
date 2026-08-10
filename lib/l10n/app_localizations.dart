@@ -226,6 +226,12 @@ abstract class AppLocalizations {
   /// **'正在保存…'**
   String get todaySavingAction;
 
+  /// 今天页提示普通提醒时间已经到达，不表示系统通知已送达
+  ///
+  /// In zh, this message translates to:
+  /// **'已到提醒时间'**
+  String get todayReminderDueHint;
+
   /// No description provided for @todayUnknownReadFailure.
   ///
   /// In zh, this message translates to:

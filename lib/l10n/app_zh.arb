@@ -65,6 +65,10 @@
     }
   },
   "todaySavingAction": "正在保存…",
+  "todayReminderDueHint": "已到提醒时间",
+  "@todayReminderDueHint": {
+    "description": "今天页提示普通提醒时间已经到达，不表示系统通知已送达"
+  },
   "todayUnknownReadFailure": "暂时无法读取今天的数据，请重试",
   "appearanceSettingsTitle": "外观与语言",
   "@appearanceSettingsTitle": {

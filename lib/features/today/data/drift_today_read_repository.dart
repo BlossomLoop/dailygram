@@ -9,6 +9,8 @@ import 'package:dailygram/features/habits/domain/habit_record.dart'
     as record_domain;
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart'
     as schedule_domain;
+import 'package:dailygram/features/reminders/domain/reminder_config.dart'
+    as reminder_domain;
 import 'package:dailygram/features/today/domain/today_read_repository.dart';
 import 'package:drift/drift.dart';
 
@@ -54,6 +56,7 @@ final class DriftTodayReadRepository implements TodayReadRepository {
             schedules: const [],
             pauses: const [],
             records: const [],
+            reminderConfigs: const [],
           );
         }
 
@@ -89,11 +92,29 @@ final class DriftTodayReadRepository implements TodayReadRepository {
           );
         final recordRows = await recordsQuery.get();
 
+        final reminderConfigsQuery = _database.select(
+          _database.habitReminderConfigs,
+        )..where((row) => row.habitId.isIn(habitIds));
+        final reminderConfigRows = await reminderConfigsQuery.get();
+
+        final reminderTimesQuery =
+            _database.select(_database.habitReminderTimes)
+              ..where((row) => row.habitId.isIn(habitIds))
+              ..orderBy([
+                (row) => OrderingTerm.asc(row.habitId),
+                (row) => OrderingTerm.asc(row.minuteOfDay),
+              ]);
+        final reminderTimeRows = await reminderTimesQuery.get();
+
         return TodayReadSlice(
           habits: habits,
           schedules: scheduleRows.map(_scheduleFromRow),
           pauses: pauseRows.map(_pauseFromRow),
           records: recordRows.map(_recordFromRow),
+          reminderConfigs: _reminderConfigsFromRows(
+            reminderConfigRows,
+            reminderTimeRows,
+          ),
         );
       });
     } on AppFailure {
@@ -165,5 +186,55 @@ final class DriftTodayReadRepository implements TodayReadRepository {
       ),
       writeSource: record_domain.WriteSource.fromDatabaseCode(row.writeSource),
     );
+  }
+
+  List<reminder_domain.ReminderConfig> _reminderConfigsFromRows(
+    List<drift_db.HabitReminderConfig> configRows,
+    List<drift_db.HabitReminderTime> timeRows,
+  ) {
+    final timesByHabitId = <String, List<int>>{};
+    for (final row in timeRows) {
+      if (row.id.trim().isEmpty ||
+          row.createdAtUtc < 0 ||
+          row.updatedAtUtc < row.createdAtUtc) {
+        throw const FormatException('Invalid persisted reminder time.');
+      }
+      (timesByHabitId[row.habitId] ??= []).add(row.minuteOfDay);
+    }
+
+    final result = <reminder_domain.ReminderConfig>[];
+    final configHabitIds = <String>{};
+    for (final row in configRows) {
+      if (!configHabitIds.add(row.habitId) ||
+          row.createdAtUtc < 0 ||
+          row.updatedAtUtc < row.createdAtUtc) {
+        throw const FormatException(
+          'Invalid persisted reminder configuration.',
+        );
+      }
+      final mapped = reminder_domain.ReminderConfig.create(
+        habitId: row.habitId,
+        enabled: row.enabled,
+        minuteOfDays: timesByHabitId[row.habitId] ?? const [],
+        followUpCount: row.followUpCount,
+        followUpIntervalMinutes: row.followUpIntervalMinutes,
+      );
+      switch (mapped) {
+        case reminder_domain.ReminderConfigSuccess(:final value):
+          result.add(value);
+        case reminder_domain.ReminderConfigFailure():
+          throw const FormatException(
+            'Invalid persisted reminder configuration.',
+          );
+      }
+    }
+    if (timesByHabitId.keys.any(
+      (habitId) => !configHabitIds.contains(habitId),
+    )) {
+      throw const FormatException(
+        'Reminder times exist without their configuration.',
+      );
+    }
+    return result;
   }
 }

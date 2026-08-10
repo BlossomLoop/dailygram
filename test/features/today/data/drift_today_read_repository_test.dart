@@ -36,49 +36,72 @@ void main() {
       expect(slice.schedules, isEmpty);
       expect(slice.pauses, isEmpty);
       expect(slice.records, isEmpty);
+      expect(slice.reminderConfigs, isEmpty);
       expect(_businessSelects(counter.statements), hasLength(1));
     },
   );
 
-  test('loads one bounded week in at most four business selects', () async {
-    await _insertHabit(database, id: 'active');
-    await _insertHabit(database, id: 'archived', status: 'archived');
-    await _insertSchedule(database, habitId: 'active', monday: monday);
-    await _insertRecord(
-      database,
-      habitId: 'active',
-      date: monday,
-      valueMilli: 1000,
-    );
-    await _insertRecord(
-      database,
-      habitId: 'active',
-      date: BusinessDate.parse('2016-08-03'),
-      valueMilli: 999000,
-    );
-    counter.statements.clear();
+  test(
+    'loads one bounded week and reminders in six business selects',
+    () async {
+      await _insertHabit(database, id: 'active');
+      await _insertHabit(database, id: 'archived', status: 'archived');
+      await _insertSchedule(database, habitId: 'active', monday: monday);
+      await _insertRecord(
+        database,
+        habitId: 'active',
+        date: monday,
+        valueMilli: 1000,
+      );
+      await _insertRecord(
+        database,
+        habitId: 'active',
+        date: BusinessDate.parse('2016-08-03'),
+        valueMilli: 999000,
+      );
+      await _insertReminderConfig(database, habitId: 'active');
+      await _insertReminderTime(
+        database,
+        id: 'later',
+        habitId: 'active',
+        minuteOfDay: 20 * 60,
+      );
+      await _insertReminderTime(
+        database,
+        id: 'earlier',
+        habitId: 'active',
+        minuteOfDay: 8 * 60,
+      );
+      counter.statements.clear();
 
-    final slice = await repository.loadWeek(
-      weekStartsOn: monday,
-      weekEndsOn: sunday,
-    );
+      final slice = await repository.loadWeek(
+        weekStartsOn: monday,
+        weekEndsOn: sunday,
+      );
 
-    expect(slice.habits.map((habit) => habit.id), ['active']);
-    expect(slice.schedules, hasLength(1));
-    expect(slice.pauses, isEmpty);
-    expect(slice.records.map((record) => record.businessDate), [monday]);
-    final businessSelects = _businessSelects(counter.statements);
-    expect(businessSelects, hasLength(4));
-    expect(
-      counter.transactions,
-      1,
-      reason: 'all four reads share one snapshot',
-    );
-    expect(
-      businessSelects.where((sql) => sql.contains('habit_records')).single,
-      allOf(contains('"business_date" >= ?'), contains('"business_date" <= ?')),
-    );
-  });
+      expect(slice.habits.map((habit) => habit.id), ['active']);
+      expect(slice.schedules, hasLength(1));
+      expect(slice.pauses, isEmpty);
+      expect(slice.records.map((record) => record.businessDate), [monday]);
+      expect(slice.reminderConfigs.single.habitId, 'active');
+      expect(slice.reminderConfigs.single.enabled, isTrue);
+      expect(slice.reminderConfigs.single.minuteOfDays, [8 * 60, 20 * 60]);
+      final businessSelects = _businessSelects(counter.statements);
+      expect(businessSelects, hasLength(6));
+      expect(
+        counter.transactions,
+        1,
+        reason: 'all six reads share one snapshot',
+      );
+      expect(
+        businessSelects.where((sql) => sql.contains('habit_records')).single,
+        allOf(
+          contains('"business_date" >= ?'),
+          contains('"business_date" <= ?'),
+        ),
+      );
+    },
+  );
 
   test('applies habit start and interval overlap boundaries', () async {
     await _insertHabit(database, id: 'current');
@@ -125,6 +148,7 @@ void main() {
     expect(() => slice.schedules.clear(), throwsUnsupportedError);
     expect(() => slice.pauses.clear(), throwsUnsupportedError);
     expect(() => slice.records.clear(), throwsUnsupportedError);
+    expect(() => slice.reminderConfigs.clear(), throwsUnsupportedError);
   });
 
   test('invalid mapped storage is closed as today_read_failed', () async {
@@ -168,6 +192,49 @@ void main() {
       ),
     );
   });
+
+  test(
+    'invalid persisted reminder config is closed as today_read_failed',
+    () async {
+      await _insertHabit(database, id: 'broken-reminder');
+      await _insertSchedule(
+        database,
+        habitId: 'broken-reminder',
+        monday: monday,
+      );
+      await _insertReminderConfig(database, habitId: 'broken-reminder');
+
+      await expectLater(
+        repository.loadWeek(weekStartsOn: monday, weekEndsOn: sunday),
+        throwsA(
+          isA<StorageFailure>().having(
+            (failure) => failure.code,
+            'code',
+            'today_read_failed',
+          ),
+        ),
+      );
+    },
+  );
+
+  test('five hundred habits keep the read count fixed at six', () async {
+    await database.transaction(() async {
+      for (var index = 0; index < 500; index++) {
+        await _insertHabit(database, id: 'bulk-$index');
+      }
+    });
+    counter.statements.clear();
+    counter.transactions = 0;
+
+    final slice = await repository.loadWeek(
+      weekStartsOn: monday,
+      weekEndsOn: sunday,
+    );
+
+    expect(slice.habits, hasLength(500));
+    expect(_businessSelects(counter.statements), hasLength(6));
+    expect(counter.transactions, 1);
+  });
 }
 
 List<String> _businessSelects(List<String> statements) {
@@ -177,7 +244,9 @@ List<String> _businessSelects(List<String> statements) {
             statement.contains('FROM "habits"') ||
             statement.contains('FROM "habit_schedule_versions"') ||
             statement.contains('FROM "habit_pauses"') ||
-            statement.contains('FROM "habit_records"'),
+            statement.contains('FROM "habit_records"') ||
+            statement.contains('FROM "habit_reminder_configs"') ||
+            statement.contains('FROM "habit_reminder_times"'),
       )
       .toList(growable: false);
 }
@@ -222,6 +291,37 @@ Future<void> _insertSchedule(
       monday.toString(),
       effectiveUntil?.toString(),
     ],
+  );
+}
+
+Future<void> _insertReminderConfig(
+  AppDatabase database, {
+  required String habitId,
+}) {
+  return database.customStatement(
+    '''
+      INSERT INTO habit_reminder_configs
+        (habit_id, enabled, follow_up_count, follow_up_interval_minutes,
+         created_at_utc, updated_at_utc)
+      VALUES (?, 1, 2, 30, 1, 1)
+    ''',
+    [habitId],
+  );
+}
+
+Future<void> _insertReminderTime(
+  AppDatabase database, {
+  required String id,
+  required String habitId,
+  required int minuteOfDay,
+}) {
+  return database.customStatement(
+    '''
+      INSERT INTO habit_reminder_times
+        (id, habit_id, minute_of_day, created_at_utc, updated_at_utc)
+      VALUES (?, ?, ?, 1, 1)
+    ''',
+    [id, habitId, minuteOfDay],
   );
 }
 

@@ -83,6 +83,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get todaySavingAction => '正在保存…';
 
   @override
+  String get todayReminderDueHint => '已到提醒时间';
+
+  @override
   String get todayUnknownReadFailure => '暂时无法读取今天的数据，请重试';
 
   @override

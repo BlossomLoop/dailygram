@@ -189,6 +189,23 @@ void main() {
     expect(find.text('2/2 已完成'), findsOneWidget);
   });
 
+  testWidgets('shows a semantic due-time hint without delivery claims', (
+    tester,
+  ) async {
+    await _pumpPage(
+      tester,
+      loadItems: () async => [
+        _item(RecordType.count, id: 'due', reminderDue: true),
+        _item(RecordType.count, id: 'later'),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('已到提醒时间'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('已到提醒时间')), findsOneWidget);
+    expect(find.textContaining('已送达'), findsNothing);
+  });
+
   testWidgets('shows only the safe read failure and retries', (tester) async {
     var attempts = 0;
     const failure = AppFailure.storage(
@@ -407,6 +424,7 @@ TodayHabitItem _item(
   String id = 'habit',
   int valueMilli = 0,
   bool complete = false,
+  bool reminderDue = false,
 }) {
   final now = DateTime.utc(2026);
   final duration = type == RecordType.duration;
@@ -446,6 +464,7 @@ TodayHabitItem _item(
     isComplete: complete,
     weeklyCompletedDays: 2,
     weeklyTargetDays: 4,
+    isReminderDue: reminderDue,
   );
 }
 

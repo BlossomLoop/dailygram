@@ -48,6 +48,12 @@ typedef AppDatabaseFactory = AppDatabase Function();
 typedef UtcNow = DateTime Function();
 typedef UuidV4 = String Function();
 typedef BusinessDateResolver = Future<BusinessDate> Function();
+typedef BusinessTimeSnapshot = ({
+  BusinessDate businessDate,
+  DateTime capturedAtUtc,
+  String timezoneId,
+  int rolloverMinute,
+});
 
 final appDatabaseFactoryProvider = Provider<AppDatabaseFactory>(
   (ref) => AppDatabase.production,
@@ -230,6 +236,15 @@ final todayItemsProvider = FutureProvider.autoDispose<List<TodayHabitItem>>((
           weekStartsOn: weekStartsOn,
           weekEndsOn: weekStartsOn.addDays(6),
         );
+    final hasEnabledReminder = slice.reminderConfigs.any(
+      (config) => config.enabled,
+    );
+    final timeSnapshot = hasEnabledReminder
+        ? await ref.watch(currentBusinessTimeSnapshotProvider.future)
+        : null;
+    if (timeSnapshot != null && timeSnapshot.businessDate != businessDate) {
+      throw StateError('Today projection clock snapshot is inconsistent.');
+    }
     return ref
         .watch(todayProjectionServiceProvider)
         .project(
@@ -238,6 +253,10 @@ final todayItemsProvider = FutureProvider.autoDispose<List<TodayHabitItem>>((
           schedules: slice.schedules,
           pauses: slice.pauses,
           records: slice.records,
+          reminderConfigs: slice.reminderConfigs,
+          capturedAtUtc: timeSnapshot?.capturedAtUtc,
+          timezoneId: timeSnapshot?.timezoneId ?? 'UTC',
+          rolloverMinute: timeSnapshot?.rolloverMinute ?? 0,
         );
   } on AppFailure {
     rethrow;
@@ -274,6 +293,27 @@ final businessDateRefreshProvider = StreamProvider.autoDispose<int>(
   _minuteBoundaryRefreshTicks,
 );
 
+final currentBusinessTimeSnapshotProvider =
+    FutureProvider.autoDispose<BusinessTimeSnapshot>((ref) async {
+      ref.watch(businessDateRefreshProvider).requireValue;
+      final preferences = await ref.watch(appPreferencesProvider.future);
+      final deviceTime = await ref
+          .watch(deviceTimeContextSourceProvider)
+          .current();
+      final capturedAtUtc = ref.watch(utcNowProvider)();
+      return (
+        businessDate: _calculateBusinessDate(
+          calculator: ref.watch(businessDateCalculatorProvider),
+          utc: capturedAtUtc,
+          timezoneId: deviceTime.timezoneId,
+          rolloverMinute: preferences.rolloverMinute,
+        ),
+        capturedAtUtc: capturedAtUtc,
+        timezoneId: deviceTime.timezoneId,
+        rolloverMinute: preferences.rolloverMinute,
+      );
+    });
+
 final businessDateResolverProvider = Provider<BusinessDateResolver>((ref) {
   final settingsRepository = ref.watch(appSettingsRepositoryProvider);
   final deviceTimeSource = ref.watch(deviceTimeContextSourceProvider);
@@ -295,15 +335,9 @@ final businessDateResolverProvider = Provider<BusinessDateResolver>((ref) {
 final currentBusinessDateProvider = FutureProvider.autoDispose<BusinessDate>((
   ref,
 ) async {
-  ref.watch(businessDateRefreshProvider).requireValue;
-  final preferences = await ref.watch(appPreferencesProvider.future);
-  final deviceTime = await ref.watch(deviceTimeContextSourceProvider).current();
-  return _calculateBusinessDate(
-    calculator: ref.watch(businessDateCalculatorProvider),
-    utc: ref.watch(utcNowProvider)(),
-    timezoneId: deviceTime.timezoneId,
-    rolloverMinute: preferences.rolloverMinute,
-  );
+  return (await ref.watch(
+    currentBusinessTimeSnapshotProvider.future,
+  )).businessDate;
 });
 
 final habitTransactionServiceProvider = Provider<HabitTransactionService>((

@@ -7,6 +7,8 @@ import 'package:dailygram/app/routing/app_router.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/app_settings_repository.dart';
 import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary_repository.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_repository.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
@@ -25,7 +27,11 @@ void main() {
   ) async {
     final settings = _SettingsRepositoryFake(deferInitial: true);
     final source = _NotificationLaunchSourceFake([
-      const NotificationLaunchTarget(habitId: 'active', payloadVersion: 1),
+      const NotificationLaunchTarget(
+        ownerType: NotificationLaunchOwnerType.habit,
+        ownerId: 'active',
+        payloadVersion: 1,
+      ),
     ]);
     final habits = _HabitRepositoryFake({'active': _habit('active')});
     final router = createAppRouter();
@@ -63,11 +69,49 @@ void main() {
     expect(router.state.uri.path, '/today');
 
     source.emit(
-      const NotificationLaunchTarget(habitId: 'paused', payloadVersion: 1),
+      const NotificationLaunchTarget(
+        ownerType: NotificationLaunchOwnerType.habit,
+        ownerId: 'paused',
+        payloadVersion: 1,
+      ),
     );
     await tester.pumpAndSettle();
 
     expect(router.state.uri.path, '/habits/paused');
+  });
+
+  testWidgets('hot launch opens an active anniversary detail', (tester) async {
+    final settings = _SettingsRepositoryFake(
+      preferences: _preferences(onboardingComplete: true),
+    );
+    final source = _NotificationLaunchSourceFake();
+    final anniversaries = _AnniversaryRepositoryFake({
+      'anniversary-1': _anniversary('anniversary-1', '结婚纪念日'),
+    });
+    final router = createAppRouter();
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      _app(
+        router: router,
+        settings: settings,
+        source: source,
+        habits: _HabitRepositoryFake(const {}),
+        anniversaries: anniversaries,
+      ),
+    );
+    await tester.pumpAndSettle();
+    source.emit(
+      const NotificationLaunchTarget(
+        ownerType: NotificationLaunchOwnerType.anniversary,
+        ownerId: 'anniversary-1',
+        payloadVersion: 2,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.path, '/anniversaries/anniversary-1');
+    expect(find.text('结婚纪念日'), findsWidgets);
   });
 
   testWidgets('repeated availability consumes one native target once', (
@@ -86,7 +130,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     source.queue(
-      const NotificationLaunchTarget(habitId: 'active', payloadVersion: 1),
+      const NotificationLaunchTarget(
+        ownerType: NotificationLaunchOwnerType.habit,
+        ownerId: 'active',
+        payloadVersion: 1,
+      ),
     );
     source.notifyAvailable();
     source.notifyAvailable();
@@ -101,7 +149,11 @@ void main() {
   ) async {
     final settings = _SettingsRepositoryFake();
     final source = _NotificationLaunchSourceFake([
-      const NotificationLaunchTarget(habitId: 'active', payloadVersion: 1),
+      const NotificationLaunchTarget(
+        ownerType: NotificationLaunchOwnerType.habit,
+        ownerId: 'active',
+        payloadVersion: 1,
+      ),
     ]);
     final habits = _HabitRepositoryFake({'active': _habit('active')});
     final router = createAppRouter();
@@ -134,7 +186,8 @@ void main() {
       );
       final source = _NotificationLaunchSourceFake([
         NotificationLaunchTarget(
-          habitId: invalidCase.habitId,
+          ownerType: NotificationLaunchOwnerType.habit,
+          ownerId: invalidCase.habitId,
           payloadVersion: invalidCase.payloadVersion,
         ),
       ]);
@@ -176,7 +229,11 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
       channel,
-      (_) async => <String, Object?>{'habitId': 'active', 'payloadVersion': 0},
+      (_) async => <String, Object?>{
+        'ownerType': 'habit',
+        'ownerId': 'active',
+        'payloadVersion': 0,
+      },
     );
     final source = MethodChannelNotificationLaunchSource(channel: channel);
     addTearDown(() async {
@@ -210,12 +267,16 @@ Widget _app({
   required _SettingsRepositoryFake settings,
   required NotificationLaunchSource source,
   required _HabitRepositoryFake habits,
+  AnniversaryRepository? anniversaries,
 }) {
   return ProviderScope(
     overrides: [
       appSettingsRepositoryProvider.overrideWithValue(settings),
       notificationLaunchSourceProvider.overrideWithValue(source),
       habitRepositoryProvider.overrideWithValue(habits),
+      if (anniversaries != null)
+        anniversaryRepositoryProvider.overrideWithValue(anniversaries),
+      allAnniversariesProvider.overrideWith((ref) async => const []),
       todayItemsProvider.overrideWith((ref) async => const []),
       currentBusinessDateProvider.overrideWith(
         (ref) async => BusinessDate.parse('2026-08-02'),
@@ -262,6 +323,20 @@ Habit _habit(
   updatedAtUtc: DateTime.utc(2026, 8, 1),
 );
 
+Anniversary _anniversary(String id, String name) => Anniversary(
+  id: id,
+  name: name,
+  dateSpec: AnniversaryDateSpec.gregorian(
+    month: 8,
+    day: 15,
+    recurrence: AnniversaryRecurrence.yearly,
+  ),
+  colorToken: 'rose',
+  sortOrder: 0,
+  status: AnniversaryStatus.active,
+  reminders: const [],
+);
+
 HabitScheduleVersion _schedule(String habitId) => HabitScheduleVersion(
   id: 'schedule-$habitId',
   habitId: habitId,
@@ -276,6 +351,51 @@ HabitScheduleVersion _schedule(String habitId) => HabitScheduleVersion(
 ReminderConfig _reminderConfig(String habitId) {
   final result = ReminderConfig.create(habitId: habitId);
   return (result as ReminderConfigSuccess).value;
+}
+
+final class _AnniversaryRepositoryFake implements AnniversaryRepository {
+  _AnniversaryRepositoryFake(this.anniversaries);
+
+  final Map<String, Anniversary> anniversaries;
+
+  @override
+  Future<Anniversary?> getById(String anniversaryId) async =>
+      anniversaries[anniversaryId];
+
+  @override
+  Future<List<Anniversary>> list() async => anniversaries.values.toList();
+
+  @override
+  Future<AnniversaryRecord?> getRecord(String anniversaryId) async => null;
+
+  @override
+  Future<List<AnniversaryReminderRecord>> listReminderRecords(
+    String anniversaryId,
+  ) async => const [];
+
+  @override
+  Future<void> createAnniversary(AnniversaryRecord record) =>
+      throw UnsupportedError('not used');
+
+  @override
+  Future<void> updateAnniversary(AnniversaryRecord record) =>
+      throw UnsupportedError('not used');
+
+  @override
+  Future<void> deleteAnniversary(String anniversaryId) =>
+      throw UnsupportedError('not used');
+
+  @override
+  Future<void> createReminder(AnniversaryReminderRecord record) =>
+      throw UnsupportedError('not used');
+
+  @override
+  Future<void> updateReminder(AnniversaryReminderRecord record) =>
+      throw UnsupportedError('not used');
+
+  @override
+  Future<void> deleteReminder(String reminderId) =>
+      throw UnsupportedError('not used');
 }
 
 final class _NotificationLaunchSourceFake implements NotificationLaunchSource {

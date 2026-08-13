@@ -17,7 +17,8 @@ class NotificationLaunchIntentAdapterTest : InstrumentationTestCase() {
                 .appendPath(stableId)
                 .appendPath("7")
                 .build()
-            putExtra(ReminderNotificationFactory.EXTRA_HABIT_ID, "habit/a b")
+            putExtra(ReminderNotificationFactory.EXTRA_OWNER_TYPE, "habit")
+            putExtra(ReminderNotificationFactory.EXTRA_OWNER_ID, "habit/a b")
             putExtra(ReminderNotificationFactory.EXTRA_PAYLOAD_VERSION, 1)
             putExtra(ReminderNotificationFactory.EXTRA_STABLE_ID, stableId)
             putExtra(ReminderNotificationFactory.EXTRA_REVISION, 7L)
@@ -30,7 +31,7 @@ class NotificationLaunchIntentAdapterTest : InstrumentationTestCase() {
         assertEquals("reminder-open", candidate.uriAuthority)
         assertEquals(listOf(stableId, "7"), candidate.uriPathSegments)
         assertEquals(
-            setOf("habitId", "payloadVersion", "stableId", "revision"),
+            setOf("ownerType", "ownerId", "payloadVersion", "stableId", "revision"),
             candidate.extras.keys,
         )
         assertFalse(candidate.extras.containsKey("route"))

@@ -28,7 +28,7 @@ class WidgetActionReceiverTest : InstrumentationTestCase() {
     override fun setUp() {
         super.setUp()
         deleteDatabaseAndSidecars()
-        installFixture("schema_v3.sqlite")
+        installFixture("schema_v4.sqlite")
         installRecordFixture()
     }
 

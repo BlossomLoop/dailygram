@@ -65,7 +65,7 @@ class WidgetLaunchIntentAdapterTest : InstrumentationTestCase() {
     }
 
     fun testOwnershipValidatorRequiresLiveProviderAndExactCurrentBinding() {
-        installFixture("schema_v3.sqlite")
+        installFixture("schema_v4.sqlite")
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("DELETE FROM widget_bindings")
         }

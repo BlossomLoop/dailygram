@@ -392,7 +392,7 @@ Keep schema version 4 and create a v4 authority file rather than silently changi
 
 Run all reminder domain/data/application tests, both contract suites, and the 500-owner performance test. Expected: anniversary and existing habit reminders pass; query count remains fixed.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add lib/features/reminders lib/core/database docs/contracts packages/dailygram_reminder_android test/features/reminders test/contract
@@ -411,27 +411,27 @@ git commit -m "feat(reminder): schedule anniversary occurrences" -m "Co-authored
 - Modify: `lib/app/routing/app_router.dart`
 - Modify: native/Dart launch tests
 
-- [ ] **Step 1: Write Kotlin payload/identity RED tests**
+- [x] **Step 1: Write Kotlin payload/identity RED tests**
 
 Test exact habit v1 and anniversary v2 payload sets, title/body, immutable explicit content intent, wrong owner/type/id/date/revision rejection, duplicate fingerprint behavior, and no raw payload in errors.
 
-- [ ] **Step 2: Write Dart launch-union RED tests**
+- [x] **Step 2: Write Dart launch-union RED tests**
 
 Test exact `{ownerType, ownerId, payloadVersion}` decoding, active anniversary lookup, archived/missing/error fallback, hot-generation fence, cold start, saved-state duplicate rejection, and existing habit compatibility.
 
-- [ ] **Step 3: Verify RED**
+- [x] **Step 3: Verify RED**
 
 Run focused Kotlin compile/JVM tests and Dart pending-target tests. Expected: anniversary branch missing.
 
-- [ ] **Step 4: Implement strict native and Dart unions**
+- [x] **Step 4: Implement strict native and Dart unions**
 
 Use sealed/enum owner types; never accept both `habitId` and `anniversaryId`. Native notification text comes only from payload snapshot. Dart resolves target against current repository before navigating to `/anniversaries/:id`.
 
-- [ ] **Step 5: Verify GREEN on JVM and API 28/36 focused instrumentation**
+- [x] **Step 5: Verify GREEN on JVM and API 28/36 focused instrumentation**
 
 Run launch/payload/receiver focused tests on both AVDs. Expected: habit and anniversary matrices pass with zero skipped tests.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add packages/dailygram_reminder_android lib/features/reminders lib/app/routing test packages/dailygram_reminder_android/android/src/androidTest

@@ -211,11 +211,16 @@ void main() {
         const DeleteHabitRequest(habitId: habitId),
       );
       final source = _SingleNotificationLaunchSource(
-        const NotificationLaunchTarget(habitId: habitId, payloadVersion: 1),
+        const NotificationLaunchTarget(
+          ownerType: NotificationLaunchOwnerType.habit,
+          ownerId: habitId,
+          payloadVersion: 1,
+        ),
       );
       final target = PendingNotificationTarget(
         source: source,
         habitLookup: graph.habits.getById,
+        anniversaryLookup: (_) async => null,
       );
       addTearDown(target.dispose);
       final outcome = target.outcomes.first;

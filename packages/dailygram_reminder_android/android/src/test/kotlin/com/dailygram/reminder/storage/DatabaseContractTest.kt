@@ -935,8 +935,8 @@ object DatabaseContractTest {
                 replaceWithinOperation(
                     databaseAuthority,
                     operationId = "read_receiver_delivery_candidates",
-                    needle = "\"value\": \"habit\"",
-                    replacement = "\"value\": \"anniversary\"",
+                    needle = "\"parameter\": \"owner_type\"",
+                    replacement = "\"parameter\": \"owner_id\"",
                 ),
             )
         }
@@ -1027,9 +1027,10 @@ object DatabaseContractTest {
                 val decoded = ReminderProjection.decodePayload(
                     json = payload,
                     expectedRevision = expectedRevision,
-                )
+                ) as HabitReminderNotificationPayload
                 check(decoded.scheduleRevision == expectedRevision)
-                check(decoded.habitName?.codePointCount(0, decoded.habitName.length) == 60)
+                val habitName = decoded.habitName
+                check(habitName?.codePointCount(0, habitName.length) == 60)
             } else {
                 val expectedReason = case.requiredString("reason")
                 expectViolation(expectedReason) {
@@ -1095,7 +1096,7 @@ object DatabaseContractTest {
         val validPayload =
             """{"id":"projection","habit_id":"habit-projection","habit_name":"Exercise","kind":"primary","business_date":"2035-08-05","payload_version":1,"schedule_revision":1}"""
         val validProjection = projection(payload = validPayload)
-        check(validProjection.payload.id == "projection")
+        check((validProjection.payload as HabitReminderNotificationPayload).id == "projection")
         listOf<() -> Unit>(
             { projection(ownerType = "anniversary", payload = validPayload) },
             { projection(ownerId = " ", payload = validPayload) },

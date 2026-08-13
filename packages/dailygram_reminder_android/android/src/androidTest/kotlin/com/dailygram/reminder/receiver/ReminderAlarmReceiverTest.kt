@@ -22,6 +22,7 @@ import com.dailygram.reminder.storage.ReminderProjection
 import com.dailygram.reminder.storage.DatabaseLockService
 import com.dailygram.reminder.getReceiverInfoCompat
 import java.io.File
+import java.time.LocalDate
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -88,10 +89,11 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         val contentIntentSource = factory.intentFor(private)
         assertEquals("${targetContext.packageName}.MainActivity", contentIntentSource.component?.className)
         assertEquals(
-            setOf("habitId", "payloadVersion", "stableId", "revision"),
+            setOf("ownerType", "ownerId", "payloadVersion", "stableId", "revision"),
             contentIntentSource.extras?.keySet(),
         )
-        assertEquals("secret-habit", contentIntentSource.getStringExtra("habitId"))
+        assertEquals("habit", contentIntentSource.getStringExtra("ownerType"))
+        assertEquals("secret-habit", contentIntentSource.getStringExtra("ownerId"))
         assertEquals("private", contentIntentSource.getStringExtra("stableId"))
         assertEquals(1, contentIntentSource.getIntExtra("payloadVersion", -1))
         assertEquals(1L, contentIntentSource.getLongExtra("revision", -1))
@@ -358,10 +360,12 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
             assertEquals(listOf("dg1|BB", "7"), secondSource.data?.pathSegments)
             assertEquals("/dg1%7CBB/7", secondSource.data?.encodedPath)
             assertEquals("dg1|Aa", firstSource.getStringExtra("stableId"))
-            assertEquals("habit-a", firstSource.getStringExtra("habitId"))
+            assertEquals("habit", firstSource.getStringExtra("ownerType"))
+            assertEquals("habit-a", firstSource.getStringExtra("ownerId"))
             assertEquals(7L, firstSource.getLongExtra("revision", -1))
             assertEquals("dg1|BB", secondSource.getStringExtra("stableId"))
-            assertEquals("habit-b", secondSource.getStringExtra("habitId"))
+            assertEquals("habit", secondSource.getStringExtra("ownerType"))
+            assertEquals("habit-b", secondSource.getStringExtra("ownerId"))
             assertEquals(7L, secondSource.getLongExtra("revision", -1))
         } finally {
             first.cancel()
@@ -549,6 +553,43 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         }
     }
 
+    fun test18AnniversaryV2UsesSnapshotContentAndClosedLaunchIdentity() {
+        val occurrenceDate = LocalDate.now().plusDays(3).toString()
+        insertAnniversaryProjection(
+            id = "anniversary-notification",
+            ownerId = "anniversary-1",
+            name = "结婚纪念日",
+            occurrenceDate = occurrenceDate,
+        )
+
+        assertEquals(
+            ReceiverProcessingCode.DELIVERED,
+            process(
+                anniversaryIntent(
+                    id = "anniversary-notification",
+                    ownerId = "anniversary-1",
+                    name = "结婚纪念日",
+                    occurrenceDate = occurrenceDate,
+                ),
+            ),
+        )
+        val projection = delivered.single()
+        val notification = ReminderNotificationFactory(targetContext).create(projection)
+        val launchIntent = ReminderNotificationFactory(targetContext).intentFor(projection)
+
+        assertEquals("fired", value("anniversary-notification", "status"))
+        assertEquals("结婚纪念日", notification.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("还有 3 天", notification.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(
+            setOf("ownerType", "ownerId", "payloadVersion", "stableId", "revision"),
+            launchIntent.extras?.keySet(),
+        )
+        assertEquals("anniversary", launchIntent.getStringExtra("ownerType"))
+        assertEquals("anniversary-1", launchIntent.getStringExtra("ownerId"))
+        assertEquals(2, launchIntent.getIntExtra("payloadVersion", -1))
+        assertFalse(launchIntent.hasExtra("route"))
+    }
+
     private fun process(
         intent: android.content.Intent,
         capabilities: ReminderCapabilities = capabilities(),
@@ -595,9 +636,28 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         return AndroidAlarmGateway(targetContext).intentFor(AlarmIdentity(id, revision), request)
     }
 
+    private fun anniversaryIntent(
+        id: String,
+        ownerId: String,
+        name: String,
+        occurrenceDate: String,
+        revision: Long = 1,
+    ): android.content.Intent {
+        val request = ReminderScheduleRequest(
+            id = id,
+            revision = revision,
+            fireAtUtcMillis = NOW - 1,
+            expiresAtUtcMillis = NOW + 60_000,
+            payloadVersion = 2,
+            payloadJson = anniversaryPayload(ownerId, name, occurrenceDate, revision),
+            preferredMode = AlarmScheduleMode.ORDINARY,
+        )
+        return AndroidAlarmGateway(targetContext).intentFor(AlarmIdentity(id, revision), request)
+    }
+
     private fun installFixture() {
         databaseFile.parentFile?.mkdirs()
-        targetContext.assets.open("schema_v3.sqlite").use { input ->
+        targetContext.assets.open("schema_v4.sqlite").use { input ->
             databaseFile.outputStream().use(input::copyTo)
         }
     }
@@ -705,6 +765,36 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         }
     }
 
+    private fun insertAnniversaryProjection(
+        id: String,
+        ownerId: String,
+        name: String,
+        occurrenceDate: String,
+        revision: Long = 1,
+    ) {
+        SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
+            val values = ContentValues().apply {
+                put("id", id)
+                put("owner_type", "anniversary")
+                put("owner_id", ownerId)
+                putNull("source_time_id")
+                put("business_date", occurrenceDate)
+                put("fire_at_utc", NOW - 1)
+                put("expires_at_utc", NOW + 60_000)
+                put("kind", "anniversary")
+                put("sequence", 0)
+                put("status", "scheduled")
+                put("schedule_revision", revision)
+                putNull("terminal_reason")
+                put("scheduled_mode", "ordinary")
+                put("payload_version", 2)
+                put("payload", anniversaryPayload(ownerId, name, occurrenceDate, revision))
+                put("updated_at_utc", NOW - 1)
+            }
+            check(database.insertOrThrow("scheduled_notifications", null, values) != -1L)
+        }
+    }
+
     private fun payload(
         id: String,
         ownerId: String,
@@ -716,6 +806,14 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         val name = habitName?.let { "\"$it\"" } ?: "null"
         return """{"id":"$id","habit_id":"$ownerId","habit_name":$name,"kind":"$kind","business_date":"$businessDate","payload_version":1,"schedule_revision":$revision}"""
     }
+
+    private fun anniversaryPayload(
+        ownerId: String,
+        name: String,
+        occurrenceDate: String,
+        revision: Long,
+    ): String =
+        """{"ownerType":"anniversary","ownerId":"$ownerId","name":"$name","occurrenceDate":"$occurrenceDate","payloadVersion":2,"scheduleRevision":$revision}"""
 
     private fun value(id: String, column: String): String? =
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { database ->

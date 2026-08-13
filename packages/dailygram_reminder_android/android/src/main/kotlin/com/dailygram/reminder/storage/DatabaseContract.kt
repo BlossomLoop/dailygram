@@ -169,7 +169,7 @@ object DatabaseContract {
         "assignments",
     )
     private const val AUTHORITY_SHA256 =
-        "0717d933299343c32d48a4193a3d758220bda802c1d3d04561741b7fd0ddd446"
+        "cbf716335a5e3aa9793919f91fd219f05f44a04df672303fc9d404e49e2ce0df"
     private val fixedTableShapes = mapOf(
         SCHEMA_METADATA_TABLE to listOf(
             ColumnShape("singleton_id", "INTEGER", nullable = false, primaryKeyPosition = 1),
@@ -534,7 +534,7 @@ object DatabaseContract {
         predicate("fire_at_utc", "less_than_or_equal", parameter("now_utc")),
     )
     private val receiverCandidatePredicates = listOf(
-        predicate("owner_type", "equals", literal("habit")),
+        predicate("owner_type", "equals", parameter("owner_type")),
         predicate("owner_id", "equals", parameter("owner_id")),
         predicate("business_date", "equals", parameter("business_date")),
         predicate("status", "equals", literal("scheduled")),

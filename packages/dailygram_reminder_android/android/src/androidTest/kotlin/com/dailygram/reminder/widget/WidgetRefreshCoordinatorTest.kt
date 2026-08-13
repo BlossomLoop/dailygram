@@ -872,7 +872,7 @@ class WidgetRefreshCoordinatorTest : InstrumentationTestCase() {
 
     private fun installFixture() {
         databaseFile.parentFile?.mkdirs()
-        targetContext.assets.open("schema_v3.sqlite").use { input ->
+        targetContext.assets.open("schema_v4.sqlite").use { input ->
             databaseFile.outputStream().use(input::copyTo)
         }
         WidgetDatabaseGateway(targetContext).deleteBinding(

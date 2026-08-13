@@ -197,7 +197,7 @@ class ReminderDatabaseGateway internal constructor(
         blockedReason: ReminderSuppressionReason? = null,
     ): ReceiverDeliveryClaimResult {
         if (id.isBlank() || scheduleRevision <= 0 || fireAtUtc < 0 ||
-            expiresAtUtc <= fireAtUtc || payloadVersion != 1
+            expiresAtUtc <= fireAtUtc || payloadVersion !in setOf(1, 2)
         ) {
             throw ReminderContractException(ContractViolationCode.INVALID_VALUE)
         }
@@ -238,7 +238,12 @@ class ReminderDatabaseGateway internal constructor(
                 }
                 val candidates = database.rawQuery(
                     READ_RECEIVER_CANDIDATES_SQL,
-                    arrayOf(trigger.ownerId, trigger.businessDate, nowUtc.toString()),
+                    arrayOf(
+                        trigger.ownerType,
+                        trigger.ownerId,
+                        trigger.businessDate,
+                        nowUtc.toString(),
+                    ),
                 ).use { cursor -> cursor.readProjections() }
                 val liveCandidates = candidates
                     .filter { it.expiresAtUtc > nowUtc }
@@ -393,7 +398,7 @@ class ReminderDatabaseGateway internal constructor(
             val id = requiredString(0)
             val ownerType = requiredString(1)
             val ownerId = requiredString(2)
-            val sourceTimeId = requiredString(3)
+            val sourceTimeId = requiredNullableString(3)
             val businessDate = requiredString(4)
             val fireAtUtc = requiredLong(5)
             val expiresAtUtc = requiredLong(6)
@@ -443,6 +448,12 @@ class ReminderDatabaseGateway internal constructor(
             throw ReminderContractException(ContractViolationCode.FIELD_TYPE_STRING)
         }
         return getString(index)
+    }
+
+    private fun Cursor.requiredNullableString(index: Int): String? = when (getType(index)) {
+        Cursor.FIELD_TYPE_NULL -> null
+        Cursor.FIELD_TYPE_STRING -> getString(index)
+        else -> throw ReminderContractException(ContractViolationCode.FIELD_TYPE_STRING)
     }
 
     private fun Cursor.requiredLong(index: Int): Long {
@@ -533,7 +544,7 @@ class ReminderDatabaseGateway internal constructor(
             "SELECT id, owner_type, owner_id, source_time_id, business_date, " +
                 "fire_at_utc, expires_at_utc, kind, sequence, status, " +
                 "schedule_revision, scheduled_mode, payload_version, payload " +
-                "FROM scheduled_notifications WHERE owner_type = 'habit' AND owner_id = ? " +
+                "FROM scheduled_notifications WHERE owner_type = ? AND owner_id = ? " +
                 "AND business_date = ? AND status = 'scheduled' AND fire_at_utc <= ?"
         const val RECEIVER_TERMINAL_PREDICATE =
             "id = ? AND status = 'scheduled' AND schedule_revision = ?"

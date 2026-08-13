@@ -2523,8 +2523,8 @@
             "column": "owner_type",
             "operator": "equals",
             "operand": {
-              "source": "literal",
-              "value": "habit"
+              "source": "parameter",
+              "parameter": "owner_type"
             }
           },
           {

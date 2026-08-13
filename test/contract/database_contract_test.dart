@@ -80,23 +80,47 @@ void main() {
     },
   );
 
-  test('v4 preserves every v3 gateway operation', () {
-    final v3 = _decodeStrictJson(
-      File('docs/contracts/database-contract-v3.json').readAsStringSync(),
-    );
-    final v3Operations = _objects(
-      _object(v3['kotlinGateway'], 'v3.kotlinGateway')['allowedOperations'],
-      'v3.allowedOperations',
-    );
-    final v4Operations = _objects(
-      _object(
-        contract['kotlinGateway'],
-        'v4.kotlinGateway',
-      )['allowedOperations'],
-      'v4.allowedOperations',
-    );
-    expect(v4Operations, containsAll(v3Operations));
-  });
+  test(
+    'v4 preserves v3 operations except the closed receiver owner upgrade',
+    () {
+      final v3 = _decodeStrictJson(
+        File('docs/contracts/database-contract-v3.json').readAsStringSync(),
+      );
+      final v3Operations = _objects(
+        _object(v3['kotlinGateway'], 'v3.kotlinGateway')['allowedOperations'],
+        'v3.allowedOperations',
+      );
+      final v4Operations = _objects(
+        _object(
+          contract['kotlinGateway'],
+          'v4.kotlinGateway',
+        )['allowedOperations'],
+        'v4.allowedOperations',
+      );
+      final v4ById = {
+        for (final operation in v4Operations)
+          operation['id']! as String: operation,
+      };
+      for (final operation in v3Operations) {
+        final operationId = operation['id']! as String;
+        expect(v4ById, contains(operationId));
+        if (operationId == 'read_receiver_delivery_candidates') {
+          final expectedUpgrade = _clone(operation);
+          final ownerPredicate = _objects(
+            expectedUpgrade['predicates'],
+            'receiverCandidates.predicates',
+          ).singleWhere((predicate) => predicate['column'] == 'owner_type');
+          ownerPredicate['operand'] = {
+            'source': 'parameter',
+            'parameter': 'owner_type',
+          };
+          expect(v4ById[operationId], expectedUpgrade);
+        } else {
+          expect(v4ById[operationId], operation);
+        }
+      }
+    },
+  );
 
   test(
     'anniversary reminder snapshot authority is exact and mutation resistant',
@@ -3666,7 +3690,7 @@ const _expectedOperations = <String, _ExpectedOperation>{
       {
         'column': 'owner_type',
         'operator': 'equals',
-        'operand': {'source': 'literal', 'value': 'habit'},
+        'operand': {'source': 'parameter', 'parameter': 'owner_type'},
       },
       {
         'column': 'owner_id',

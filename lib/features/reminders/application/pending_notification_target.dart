@@ -1,16 +1,23 @@
 import 'dart:async';
 
+import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 
 typedef NotificationHabitLookup = Future<Habit?> Function(String habitId);
+typedef NotificationAnniversaryLookup =
+    Future<Anniversary?> Function(String anniversaryId);
+
+enum NotificationLaunchOwnerType { habit, anniversary }
 
 final class NotificationLaunchTarget {
   const NotificationLaunchTarget({
-    required this.habitId,
+    required this.ownerType,
+    required this.ownerId,
     required this.payloadVersion,
   });
 
-  final String habitId;
+  final NotificationLaunchOwnerType ownerType;
+  final String ownerId;
   final int payloadVersion;
 }
 
@@ -20,40 +27,59 @@ abstract interface class NotificationLaunchSource {
   Future<NotificationLaunchTarget?> takePendingTarget();
 }
 
-enum NotificationLaunchOutcomeType { openHabit, todayWithWarning }
+enum NotificationLaunchOutcomeType {
+  openHabit,
+  openAnniversary,
+  todayWithWarning,
+}
 
 final class NotificationLaunchOutcome {
   const NotificationLaunchOutcome.openHabit(String targetHabitId)
     : type = NotificationLaunchOutcomeType.openHabit,
-      habitId = targetHabitId;
+      habitId = targetHabitId,
+      anniversaryId = null;
+
+  const NotificationLaunchOutcome.openAnniversary(String targetAnniversaryId)
+    : type = NotificationLaunchOutcomeType.openAnniversary,
+      habitId = null,
+      anniversaryId = targetAnniversaryId;
 
   const NotificationLaunchOutcome.todayWithWarning()
     : type = NotificationLaunchOutcomeType.todayWithWarning,
-      habitId = null;
+      habitId = null,
+      anniversaryId = null;
 
   final NotificationLaunchOutcomeType type;
   final String? habitId;
+  final String? anniversaryId;
 
   @override
   bool operator ==(Object other) =>
       other is NotificationLaunchOutcome &&
       other.type == type &&
-      other.habitId == habitId;
+      other.habitId == habitId &&
+      other.anniversaryId == anniversaryId;
 
   @override
-  int get hashCode => Object.hash(type, habitId);
+  int get hashCode => Object.hash(type, habitId, anniversaryId);
 }
 
 final class PendingNotificationTarget {
   factory PendingNotificationTarget({
     required NotificationLaunchSource source,
     required NotificationHabitLookup habitLookup,
-  }) => PendingNotificationTarget._(source, habitLookup);
+    required NotificationAnniversaryLookup anniversaryLookup,
+  }) => PendingNotificationTarget._(source, habitLookup, anniversaryLookup);
 
-  PendingNotificationTarget._(this._source, this._habitLookup);
+  PendingNotificationTarget._(
+    this._source,
+    this._habitLookup,
+    this._anniversaryLookup,
+  );
 
   final NotificationLaunchSource _source;
   final NotificationHabitLookup _habitLookup;
+  final NotificationAnniversaryLookup _anniversaryLookup;
   final StreamController<NotificationLaunchOutcome> _outcomes =
       StreamController.broadcast();
   StreamSubscription<void>? _subscription;
@@ -127,15 +153,45 @@ final class PendingNotificationTarget {
   Future<NotificationLaunchOutcome> _resolveOutcome(
     NotificationLaunchTarget target,
   ) async {
-    if (target.payloadVersion != 1 || target.habitId.trim().isEmpty) {
+    if (target.ownerId.trim().isEmpty) {
+      return const NotificationLaunchOutcome.todayWithWarning();
+    }
+    return switch (target.ownerType) {
+      NotificationLaunchOwnerType.habit => _resolveHabit(target),
+      NotificationLaunchOwnerType.anniversary => _resolveAnniversary(target),
+    };
+  }
+
+  Future<NotificationLaunchOutcome> _resolveHabit(
+    NotificationLaunchTarget target,
+  ) async {
+    if (target.payloadVersion != 1) {
       return const NotificationLaunchOutcome.todayWithWarning();
     }
     try {
-      final habit = await _habitLookup(target.habitId);
+      final habit = await _habitLookup(target.ownerId);
       if (habit == null || habit.status == HabitStatus.archived) {
         return const NotificationLaunchOutcome.todayWithWarning();
       }
       return NotificationLaunchOutcome.openHabit(habit.id);
+    } on Object {
+      return const NotificationLaunchOutcome.todayWithWarning();
+    }
+  }
+
+  Future<NotificationLaunchOutcome> _resolveAnniversary(
+    NotificationLaunchTarget target,
+  ) async {
+    if (target.payloadVersion != 2) {
+      return const NotificationLaunchOutcome.todayWithWarning();
+    }
+    try {
+      final anniversary = await _anniversaryLookup(target.ownerId);
+      if (anniversary == null ||
+          anniversary.status == AnniversaryStatus.archived) {
+        return const NotificationLaunchOutcome.todayWithWarning();
+      }
+      return NotificationLaunchOutcome.openAnniversary(anniversary.id);
     } on Object {
       return const NotificationLaunchOutcome.todayWithWarning();
     }

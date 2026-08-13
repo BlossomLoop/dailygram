@@ -30,6 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 const _habitDetailRouteName = 'habit-detail';
+const _anniversaryDetailRouteName = 'anniversary-detail';
 const _todayRouteName = 'today';
 
 GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
@@ -67,6 +68,7 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
             ),
           ),
           GoRoute(
+            name: _anniversaryDetailRouteName,
             path: '/anniversaries/:anniversaryId',
             builder: (context, state) => AnniversaryDetailPage(
               anniversaryId: state.pathParameters['anniversaryId']!,
@@ -239,6 +241,12 @@ class _AppLaunchCoordinatorState extends ConsumerState<_AppLaunchCoordinator> {
         context.goNamed(
           _habitDetailRouteName,
           pathParameters: {'habitId': outcome.habitId!},
+        );
+        return;
+      case NotificationLaunchOutcomeType.openAnniversary:
+        context.goNamed(
+          _anniversaryDetailRouteName,
+          pathParameters: {'anniversaryId': outcome.anniversaryId!},
         );
         return;
       case NotificationLaunchOutcomeType.todayWithWarning:

@@ -133,5 +133,5 @@ class DailygramAlarmScheduler(
             request.revision > 0L &&
             request.fireAtUtcMillis >= 0L &&
             request.expiresAtUtcMillis > request.fireAtUtcMillis &&
-            request.payloadVersion == 1
+            request.payloadVersion in setOf(1, 2)
 }

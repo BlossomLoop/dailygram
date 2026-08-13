@@ -26,25 +26,33 @@ final class MethodChannelNotificationLaunchSource
     if (payload == null) return null;
     if (payload is! Map ||
         payload.keys.toSet().difference(const {
-          'habitId',
+          'ownerType',
+          'ownerId',
           'payloadVersion',
         }).isNotEmpty ||
-        payload.length != 2) {
+        payload.length != 3) {
       throw const FormatException(
         'Reminder plugin returned an invalid notification launch target.',
       );
     }
-    final habitId = payload['habitId'];
+    final ownerType = switch (payload['ownerType']) {
+      'habit' => NotificationLaunchOwnerType.habit,
+      'anniversary' => NotificationLaunchOwnerType.anniversary,
+      _ => null,
+    };
+    final ownerId = payload['ownerId'];
     final payloadVersion = payload['payloadVersion'];
-    if (habitId is! String ||
-        habitId.trim().isEmpty ||
+    if (ownerType == null ||
+        ownerId is! String ||
+        ownerId.trim().isEmpty ||
         payloadVersion is! int) {
       throw const FormatException(
         'Reminder plugin returned an invalid notification launch target.',
       );
     }
     return NotificationLaunchTarget(
-      habitId: habitId,
+      ownerType: ownerType,
+      ownerId: ownerId,
       payloadVersion: payloadVersion,
     );
   }

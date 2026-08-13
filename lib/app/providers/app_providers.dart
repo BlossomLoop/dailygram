@@ -155,6 +155,8 @@ final pendingNotificationTargetProvider = Provider<PendingNotificationTarget>((
     source: ref.watch(notificationLaunchSourceProvider),
     habitLookup: (habitId) =>
         ref.read(habitRepositoryProvider).getById(habitId),
+    anniversaryLookup: (anniversaryId) =>
+        ref.read(anniversaryRepositoryProvider).getById(anniversaryId),
   );
   ref.onDispose(() => unawaited(coordinator.dispose()));
   return coordinator;

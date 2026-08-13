@@ -94,7 +94,7 @@ def copyReminderDatabaseAndroidTestAssets = tasks.register(
     'copyReminderDatabaseAndroidTestAssets',
     Copy,
 ) {
-    from(rootProject.file('../test/fixtures/database/schema_v3.sqlite'))
+    from(rootProject.file('../test/fixtures/database/schema_v4.sqlite'))
     from(rootProject.file('../test/fixtures/database/future_schema.sqlite'))
     from(rootProject.file('../test/fixtures/widgets/widget_rules_v1.json'))
     into(generatedReminderDatabaseAssets)
@@ -148,6 +148,17 @@ def notificationLaunchIntentStoreJvmTest = tasks.register(
 ) {
     dependsOn 'bundleLibRuntimeToJarDebug', 'compileDebugUnitTestKotlin'
     mainClass = 'com.dailygram.reminder.NotificationLaunchIntentStoreJvmTest'
+    doFirst {
+        classpath = tasks.named('testDebugUnitTest').get().classpath
+    }
+}
+
+def reminderProjectionOwnerJvmTest = tasks.register(
+    'reminderProjectionOwnerJvmTest',
+    JavaExec,
+) {
+    dependsOn 'bundleLibRuntimeToJarDebug', 'compileDebugUnitTestKotlin'
+    mainClass = 'com.dailygram.reminder.storage.ReminderProjectionOwnerJvmTest'
     doFirst {
         classpath = tasks.named('testDebugUnitTest').get().classpath
     }

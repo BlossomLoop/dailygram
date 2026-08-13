@@ -182,7 +182,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                 return@runCatching null
             }
             if (intent.dataString != identity.dataUri || fireAtUtc < 0 ||
-                expiresAtUtc <= fireAtUtc || payloadVersion != 1
+                expiresAtUtc <= fireAtUtc || payloadVersion !in setOf(1, 2)
             ) {
                 return@runCatching null
             }

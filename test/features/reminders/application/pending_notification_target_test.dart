@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_repository.dart';
 import 'package:dailygram/features/reminders/application/pending_notification_target.dart';
@@ -14,11 +15,16 @@ void main() {
   group('PendingNotificationTarget', () {
     test('cold target waits until startup navigation is ready', () async {
       final source = _NotificationLaunchSourceFake([
-        const NotificationLaunchTarget(habitId: 'active', payloadVersion: 1),
+        const NotificationLaunchTarget(
+          ownerType: NotificationLaunchOwnerType.habit,
+          ownerId: 'active',
+          payloadVersion: 1,
+        ),
       ]);
       final coordinator = PendingNotificationTarget(
         source: source,
         habitLookup: _HabitRepositoryFake({'active': _habit('active')}).getById,
+        anniversaryLookup: _AnniversaryRepositoryFake(const {}).getById,
       );
       addTearDown(coordinator.dispose);
       final outcomes = <NotificationLaunchOutcome>[];
@@ -46,6 +52,7 @@ void main() {
         habitLookup: _HabitRepositoryFake({
           'paused': _habit('paused', status: HabitStatus.paused),
         }).getById,
+        anniversaryLookup: _AnniversaryRepositoryFake(const {}).getById,
       );
       addTearDown(coordinator.dispose);
       final outcome = coordinator.outcomes.first;
@@ -53,7 +60,11 @@ void main() {
       await coordinator.start();
       coordinator.setNavigationReady(true);
       source.emit(
-        const NotificationLaunchTarget(habitId: 'paused', payloadVersion: 1),
+        const NotificationLaunchTarget(
+          ownerType: NotificationLaunchOwnerType.habit,
+          ownerId: 'paused',
+          payloadVersion: 1,
+        ),
       );
 
       expect(
@@ -69,11 +80,16 @@ void main() {
 
       for (final habitId in ['missing', 'archived']) {
         final source = _NotificationLaunchSourceFake([
-          NotificationLaunchTarget(habitId: habitId, payloadVersion: 1),
+          NotificationLaunchTarget(
+            ownerType: NotificationLaunchOwnerType.habit,
+            ownerId: habitId,
+            payloadVersion: 1,
+          ),
         ]);
         final coordinator = PendingNotificationTarget(
           source: source,
           habitLookup: repository.getById,
+          anniversaryLookup: _AnniversaryRepositoryFake(const {}).getById,
         );
         final outcome = coordinator.outcomes.first;
 
@@ -93,11 +109,16 @@ void main() {
       () async {
         final repository = _HabitRepositoryFake({'active': _habit('active')});
         final source = _NotificationLaunchSourceFake([
-          const NotificationLaunchTarget(habitId: 'active', payloadVersion: 0),
+          const NotificationLaunchTarget(
+            ownerType: NotificationLaunchOwnerType.habit,
+            ownerId: 'active',
+            payloadVersion: 0,
+          ),
         ]);
         final coordinator = PendingNotificationTarget(
           source: source,
           habitLookup: repository.getById,
+          anniversaryLookup: _AnniversaryRepositoryFake(const {}).getById,
         );
         addTearDown(coordinator.dispose);
         final outcome = coordinator.outcomes.first;
@@ -120,11 +141,16 @@ void main() {
         pendingReads: {'old': firstLookup},
       );
       final source = _NotificationLaunchSourceFake([
-        const NotificationLaunchTarget(habitId: 'old', payloadVersion: 1),
+        const NotificationLaunchTarget(
+          ownerType: NotificationLaunchOwnerType.habit,
+          ownerId: 'old',
+          payloadVersion: 1,
+        ),
       ]);
       final coordinator = PendingNotificationTarget(
         source: source,
         habitLookup: repository.getById,
+        anniversaryLookup: _AnniversaryRepositoryFake(const {}).getById,
       );
       addTearDown(coordinator.dispose);
       final outcomes = <NotificationLaunchOutcome>[];
@@ -135,7 +161,11 @@ void main() {
       coordinator.setNavigationReady(true);
       await _flushAsyncWork();
       source.emit(
-        const NotificationLaunchTarget(habitId: 'new', payloadVersion: 1),
+        const NotificationLaunchTarget(
+          ownerType: NotificationLaunchOwnerType.habit,
+          ownerId: 'new',
+          payloadVersion: 1,
+        ),
       );
       await _flushAsyncWork();
       firstLookup.complete(_habit('old'));
@@ -151,6 +181,7 @@ void main() {
         final coordinator = PendingNotificationTarget(
           source: source,
           habitLookup: _HabitRepositoryFake(const {}).getById,
+          anniversaryLookup: _AnniversaryRepositoryFake(const {}).getById,
         );
         addTearDown(coordinator.dispose);
         final outcomes = <NotificationLaunchOutcome>[];
@@ -165,6 +196,45 @@ void main() {
 
         expect(outcomes, isEmpty);
         expect(source.takeCalls, greaterThanOrEqualTo(2));
+      },
+    );
+
+    test(
+      'active anniversary opens while archived or missing falls back',
+      () async {
+        final repository = _AnniversaryRepositoryFake({
+          'active': _anniversary('active'),
+          'archived': _anniversary(
+            'archived',
+            status: AnniversaryStatus.archived,
+          ),
+        });
+
+        for (final (id, expected) in [
+          ('active', const NotificationLaunchOutcome.openAnniversary('active')),
+          ('archived', const NotificationLaunchOutcome.todayWithWarning()),
+          ('missing', const NotificationLaunchOutcome.todayWithWarning()),
+        ]) {
+          final source = _NotificationLaunchSourceFake([
+            NotificationLaunchTarget(
+              ownerType: NotificationLaunchOwnerType.anniversary,
+              ownerId: id,
+              payloadVersion: 2,
+            ),
+          ]);
+          final coordinator = PendingNotificationTarget(
+            source: source,
+            habitLookup: _HabitRepositoryFake(const {}).getById,
+            anniversaryLookup: repository.getById,
+          );
+          final outcome = coordinator.outcomes.first;
+
+          await coordinator.start();
+          coordinator.setNavigationReady(true);
+
+          expect(await outcome, expected);
+          await coordinator.dispose();
+        }
       },
     );
   });
@@ -188,14 +258,19 @@ void main() {
       final calls = <MethodCall>[];
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls.add(call);
-        return <String, Object?>{'habitId': 'habit/a b', 'payloadVersion': 1};
+        return <String, Object?>{
+          'ownerType': 'habit',
+          'ownerId': 'habit/a b',
+          'payloadVersion': 1,
+        };
       });
 
       final target = await source.takePendingTarget();
 
       expect(calls.single.method, 'takeNotificationLaunchTarget');
       expect(calls.single.arguments, isNull);
-      expect(target?.habitId, 'habit/a b');
+      expect(target?.ownerType, NotificationLaunchOwnerType.habit);
+      expect(target?.ownerId, 'habit/a b');
       expect(target?.payloadVersion, 1);
     });
 
@@ -211,14 +286,15 @@ void main() {
         messenger.setMockMethodCallHandler(
           channel,
           (_) async => <String, Object?>{
-            'habitId': 'habit/a b',
+            'ownerType': 'habit',
+            'ownerId': 'habit/a b',
             'payloadVersion': 0,
           },
         );
 
         final target = await source.takePendingTarget();
 
-        expect(target?.habitId, 'habit/a b');
+        expect(target?.ownerId, 'habit/a b');
         expect(target?.payloadVersion, 0);
       },
     );
@@ -226,12 +302,30 @@ void main() {
     test('rejects malformed or expanded native targets', () async {
       final malformedTargets = <Object?>[
         'route:/habits/private',
-        <String, Object?>{'habitId': 'habit'},
-        <String, Object?>{'habitId': 7, 'payloadVersion': 1},
-        <String, Object?>{'habitId': '  ', 'payloadVersion': 1},
-        <String, Object?>{'habitId': 'habit', 'payloadVersion': 1.0},
+        <String, Object?>{'ownerType': 'habit', 'ownerId': 'habit'},
         <String, Object?>{
-          'habitId': 'habit',
+          'ownerType': 'habit',
+          'ownerId': 7,
+          'payloadVersion': 1,
+        },
+        <String, Object?>{
+          'ownerType': 'habit',
+          'ownerId': '  ',
+          'payloadVersion': 1,
+        },
+        <String, Object?>{
+          'ownerType': 'future',
+          'ownerId': 'habit',
+          'payloadVersion': 1,
+        },
+        <String, Object?>{
+          'ownerType': 'habit',
+          'ownerId': 'habit',
+          'payloadVersion': 1.0,
+        },
+        <String, Object?>{
+          'ownerType': 'habit',
+          'ownerId': 'habit',
           'payloadVersion': 1,
           'route': '/habits/habit',
         },
@@ -309,6 +403,23 @@ Habit _habit(String id, {HabitStatus status = HabitStatus.active}) => Habit(
   updatedAtUtc: DateTime.utc(2026, 8, 1),
 );
 
+Anniversary _anniversary(
+  String id, {
+  AnniversaryStatus status = AnniversaryStatus.active,
+}) => Anniversary(
+  id: id,
+  name: 'Private anniversary name',
+  dateSpec: AnniversaryDateSpec.gregorian(
+    month: 8,
+    day: 15,
+    recurrence: AnniversaryRecurrence.yearly,
+  ),
+  colorToken: 'rose',
+  sortOrder: 0,
+  status: status,
+  reminders: const [],
+);
+
 final class _NotificationLaunchSourceFake implements NotificationLaunchSource {
   _NotificationLaunchSourceFake([
     List<NotificationLaunchTarget> pending = const [],
@@ -366,4 +477,13 @@ final class _HabitRepositoryFake implements HabitRepository {
 
   @override
   Future<void> update(UpdateHabitCommand command) => throw UnimplementedError();
+}
+
+final class _AnniversaryRepositoryFake {
+  const _AnniversaryRepositoryFake(this.anniversaries);
+
+  final Map<String, Anniversary> anniversaries;
+
+  Future<Anniversary?> getById(String anniversaryId) async =>
+      anniversaries[anniversaryId];
 }

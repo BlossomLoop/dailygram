@@ -12,6 +12,7 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 import 'generated/schema.dart';
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   late Directory temporaryDirectory;
@@ -51,33 +52,60 @@ void main() {
     );
   });
 
-  test('schema snapshots retain v1 and v2 and add current v3 schema', () async {
-    final snapshot =
-        jsonDecode(await File('test/drift/drift_schema_v1.json').readAsString())
-            as Map<String, Object?>;
+  test(
+    'schema snapshots retain v1 through v3 and add current v4 schema',
+    () async {
+      final snapshot =
+          jsonDecode(
+                await File('test/drift/drift_schema_v1.json').readAsString(),
+              )
+              as Map<String, Object?>;
 
-    expect(GeneratedHelper.versions, [1, 2, 3]);
-    expect((snapshot['_meta']! as Map<String, Object?>)['version'], '1.3.0');
-    final entities = snapshot['entities']! as List<Object?>;
-    final names = entities
-        .cast<Map<String, Object?>>()
-        .map(
-          (entity) =>
-              (entity['data']! as Map<String, Object?>)['name'] as String,
-        )
-        .toSet();
-    expect(
-      names,
-      containsAll({
-        'habits',
-        'habit_schedule_versions',
-        'habit_records',
-        'habit_record_operations',
-        'habit_pauses',
-        'app_settings',
-        'widget_bindings',
-        'schema_metadata',
-      }),
+      expect(GeneratedHelper.versions, [1, 2, 3, 4]);
+      expect((snapshot['_meta']! as Map<String, Object?>)['version'], '1.3.0');
+      final entities = snapshot['entities']! as List<Object?>;
+      final names = entities
+          .cast<Map<String, Object?>>()
+          .map(
+            (entity) =>
+                (entity['data']! as Map<String, Object?>)['name'] as String,
+          )
+          .toSet();
+      expect(
+        names,
+        containsAll({
+          'habits',
+          'habit_schedule_versions',
+          'habit_records',
+          'habit_record_operations',
+          'habit_pauses',
+          'app_settings',
+          'widget_bindings',
+          'schema_metadata',
+        }),
+      );
+    },
+  );
+
+  test('v3 snapshot migrates to the current database schema', () async {
+    final verifier = SchemaVerifier(GeneratedHelper());
+    final schema = await verifier.schemaAt(3);
+    addTearDown(schema.close);
+    final fixture = v3.DatabaseAtV3(schema.newConnection());
+    await fixture.customStatement('''
+      INSERT INTO schema_metadata
+        (singleton_id, schema_version, minimum_reader_version,
+         migrated_at_utc)
+      VALUES (1, 3, 3, 1)
+    ''');
+    await fixture.close();
+
+    final database = AppDatabase(schema.newConnection());
+    addTearDown(database.close);
+    await verifier.migrateAndValidate(
+      database,
+      3,
+      options: const ValidationOptions(validateDropped: true),
     );
   });
 
@@ -122,7 +150,7 @@ void main() {
   });
 
   test(
-    'v1 fixture upgrades sequentially to v3 and retains all canary values',
+    'v1 fixture upgrades sequentially to v4 and retains all canary values',
     () async {
       final fixture = await _copyFixture(
         temporaryDirectory,
@@ -149,6 +177,8 @@ void main() {
       expect(after['habit_reminder_times'], isEmpty);
       expect(after['scheduled_notifications'], isEmpty);
       expect(after['notification_cancellation_debts'], isEmpty);
+      expect(after['anniversaries'], isEmpty);
+      expect(after['anniversary_reminders'], isEmpty);
       expect(
         after['reminder_runtime_state']!.single,
         containsPair('requested_generation', 0),
@@ -166,21 +196,21 @@ void main() {
           before['schema_metadata']!.single['singleton_id'],
         ),
       );
-      expect(after['schema_metadata']!.single['schema_version'], 3);
-      expect(after['schema_metadata']!.single['minimum_reader_version'], 3);
+      expect(after['schema_metadata']!.single['schema_version'], 4);
+      expect(after['schema_metadata']!.single['minimum_reader_version'], 4);
       expect(
         after['schema_metadata']!.single['migrated_at_utc'],
         greaterThanOrEqualTo(migrationStartedAt),
       );
-      expect(_readUserVersion(fixture), 3);
+      expect(_readUserVersion(fixture), 4);
       expect(
         _readTableSql(fixture, 'schema_metadata'),
-        contains('CHECK (schema_version = 3)'),
+        contains('CHECK (schema_version = 4)'),
       );
     },
   );
 
-  test('v2 fixture migrates to v3 with normalized reminder defaults', () async {
+  test('v2 fixture migrates to v4 with normalized reminder defaults', () async {
     final fixture = await _copyFixture(temporaryDirectory, 'schema_v2.sqlite');
     final raw = sqlite.sqlite3.open(fixture.path);
     try {
@@ -243,13 +273,13 @@ void main() {
           reason: code,
         );
       }
-      expect(migrated.select('PRAGMA user_version').single.values.single, 3);
+      expect(migrated.select('PRAGMA user_version').single.values.single, 4);
     } finally {
       migrated.close();
     }
   });
 
-  test('opening an already migrated v3 fixture is idempotent', () async {
+  test('v3 fixture migrates to v4 and reopening is idempotent', () async {
     final fixture = await _copyFixture(temporaryDirectory, 'schema_v3.sqlite');
     final first = AppDatabase(
       NativeDatabase(fixture, setup: configureNativeDatabase),
@@ -257,6 +287,9 @@ void main() {
     await first.customSelect('SELECT 1').getSingle();
     await first.close();
     final afterFirst = _readAllFixtureRows(fixture);
+    expect(afterFirst['anniversaries'], isEmpty);
+    expect(afterFirst['anniversary_reminders'], isEmpty);
+    expect(afterFirst['schema_metadata']!.single['schema_version'], 4);
     final second = AppDatabase(
       NativeDatabase(fixture, setup: configureNativeDatabase),
     );
@@ -364,7 +397,7 @@ void main() {
       _mutateMetadata(
         fixture,
         'UPDATE schema_metadata '
-        'SET schema_version = 4, minimum_reader_version = 4',
+        'SET schema_version = 5, minimum_reader_version = 5',
       );
 
       await _expectRejectedWriteWithoutPersistence(fixture);
@@ -423,6 +456,8 @@ const _fixtureTables = <String, String>{
   'scheduled_notifications': 'id',
   'notification_cancellation_debts': 'stable_id, schedule_revision',
   'reminder_runtime_state': 'singleton_id',
+  'anniversaries': 'id',
+  'anniversary_reminders': 'id',
 };
 
 Future<File> _copyFixture(Directory destination, String name) {

@@ -15,8 +15,8 @@ class SchemaMetadata extends Table {
   @override
   List<String> get customConstraints => [
     'CHECK (singleton_id = 1)',
-    'CHECK (schema_version = 3)',
-    'CHECK (minimum_reader_version = 3)',
+    'CHECK (schema_version = 4)',
+    'CHECK (minimum_reader_version = 4)',
     'CHECK (migrated_at_utc >= 0)',
   ];
 

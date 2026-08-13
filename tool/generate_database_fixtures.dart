@@ -2,17 +2,20 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dailygram/core/database/reminder_database_triggers.dart';
+import 'package:dailygram/core/database/tables/anniversary_reminders_table.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 const _v1SnapshotPath = 'test/drift/drift_schema_v1.json';
 const _v2SnapshotPath = 'test/drift/drift_schema_v2.json';
 const _v3SnapshotPath = 'test/drift/drift_schema_v3.json';
+const _v4SnapshotPath = 'test/drift/drift_schema_v4.json';
 const _fixtureDirectory = 'test/fixtures/database';
 const _fixtureTimestamp = 1767225600000;
 const _fixtureNames = <String>[
   'schema_v1.sqlite',
   'schema_v2.sqlite',
   'schema_v3.sqlite',
+  'schema_v4.sqlite',
   'future_schema.sqlite',
 ];
 
@@ -40,12 +43,14 @@ void generateDatabaseFixtures(
   final v1CreateStatements = _readCreateStatements(_v1SnapshotPath);
   final v2CreateStatements = _readCreateStatements(_v2SnapshotPath);
   final v3CreateStatements = _readCreateStatements(_v3SnapshotPath);
+  final v4CreateStatements = _readCreateStatements(_v4SnapshotPath);
 
   if (arguments.isNotEmpty) {
     _checkFixtures(
       v1CreateStatements,
       v2CreateStatements,
       v3CreateStatements,
+      v4CreateStatements,
       replaceFixtureFile: replaceFixtureFile,
       backupFixtureFile: backupFixtureFile,
     );
@@ -60,6 +65,7 @@ void generateDatabaseFixtures(
     v1CreateStatements: v1CreateStatements,
     v2CreateStatements: v2CreateStatements,
     v3CreateStatements: v3CreateStatements,
+    v4CreateStatements: v4CreateStatements,
     replaceFixtureFile: replaceFixtureFile,
     backupFixtureFile: backupFixtureFile,
   );
@@ -85,6 +91,7 @@ void _generateFixtures({
   required List<String> v1CreateStatements,
   required List<String> v2CreateStatements,
   required List<String> v3CreateStatements,
+  required List<String> v4CreateStatements,
   required FixtureFileReplacer replaceFixtureFile,
   required FixtureBackupFileMover backupFixtureFile,
 }) {
@@ -111,8 +118,14 @@ void _generateFixtures({
       ),
       (
         name: _fixtureNames[3],
-        createStatements: v3CreateStatements,
-        schemaVersion: 3,
+        createStatements: v4CreateStatements,
+        schemaVersion: 4,
+        futureSchema: false,
+      ),
+      (
+        name: _fixtureNames[4],
+        createStatements: v4CreateStatements,
+        schemaVersion: 4,
         futureSchema: true,
       ),
     ];
@@ -218,7 +231,8 @@ void _replaceFixtureSet({
 void _checkFixtures(
   List<String> v1CreateStatements,
   List<String> v2CreateStatements,
-  List<String> v3CreateStatements, {
+  List<String> v3CreateStatements,
+  List<String> v4CreateStatements, {
   required FixtureFileReplacer replaceFixtureFile,
   required FixtureBackupFileMover backupFixtureFile,
 }) {
@@ -231,6 +245,7 @@ void _checkFixtures(
       v1CreateStatements: v1CreateStatements,
       v2CreateStatements: v2CreateStatements,
       v3CreateStatements: v3CreateStatements,
+      v4CreateStatements: v4CreateStatements,
       replaceFixtureFile: replaceFixtureFile,
       backupFixtureFile: backupFixtureFile,
     );
@@ -251,7 +266,7 @@ void _checkFixtures(
     if (mismatches.isNotEmpty) {
       stderr.writeln(
         'Database fixtures do not match $_v1SnapshotPath and '
-        '$_v2SnapshotPath and $_v3SnapshotPath: '
+        '$_v2SnapshotPath and $_v3SnapshotPath and $_v4SnapshotPath: '
         '${mismatches.join(', ')}',
       );
       stderr.writeln(
@@ -264,7 +279,7 @@ void _checkFixtures(
 
     stdout.writeln(
       'Database fixtures match $_v1SnapshotPath, $_v2SnapshotPath, '
-      'and $_v3SnapshotPath.',
+      '$_v3SnapshotPath, and $_v4SnapshotPath.',
     );
   } finally {
     temporaryDirectory.deleteSync(recursive: true);
@@ -309,9 +324,14 @@ void _generateFixture({
             database.execute(statement);
           }
         }
+        if (schemaVersion >= 4) {
+          for (final statement in anniversaryDatabaseTriggerStatements) {
+            database.execute(statement);
+          }
+        }
         database.execute('PRAGMA user_version = $schemaVersion');
         if (futureSchema) {
-          _rebuildSchemaMetadataAsFutureV4(database);
+          _rebuildSchemaMetadataAsFutureV5(database);
           database.execute('''
           CREATE TABLE future_schema_canary (
             id INTEGER NOT NULL PRIMARY KEY,
@@ -320,9 +340,9 @@ void _generateFixture({
         ''');
           database.execute(
             "INSERT INTO future_schema_canary (id, marker) "
-            "VALUES (1, 'future-v4')",
+            "VALUES (1, 'future-v5')",
           );
-          database.execute('PRAGMA user_version = 4');
+          database.execute('PRAGMA user_version = 5');
         }
         database.execute('COMMIT');
       } on Object {
@@ -343,9 +363,9 @@ void _generateFixture({
   }
 }
 
-void _rebuildSchemaMetadataAsFutureV4(sqlite.Database database) {
+void _rebuildSchemaMetadataAsFutureV5(sqlite.Database database) {
   database.execute(
-    'ALTER TABLE schema_metadata RENAME TO schema_metadata_v3_backup',
+    'ALTER TABLE schema_metadata RENAME TO schema_metadata_v4_backup',
   );
   database.execute('''
     CREATE TABLE schema_metadata (
@@ -354,18 +374,18 @@ void _rebuildSchemaMetadataAsFutureV4(sqlite.Database database) {
       minimum_reader_version INTEGER NOT NULL,
       migrated_at_utc INTEGER NOT NULL,
       CHECK (singleton_id = 1),
-      CHECK (schema_version = 4),
-      CHECK (minimum_reader_version = 4),
+      CHECK (schema_version = 5),
+      CHECK (minimum_reader_version = 5),
       CHECK (migrated_at_utc >= 0)
     )
   ''');
   database.execute('''
     INSERT INTO schema_metadata
       (singleton_id, schema_version, minimum_reader_version, migrated_at_utc)
-    SELECT singleton_id, 4, 4, migrated_at_utc
-    FROM schema_metadata_v3_backup
+    SELECT singleton_id, 5, 5, migrated_at_utc
+    FROM schema_metadata_v4_backup
   ''');
-  database.execute('DROP TABLE schema_metadata_v3_backup');
+  database.execute('DROP TABLE schema_metadata_v4_backup');
 }
 
 void _replaceFixtureWithBackup({
@@ -508,6 +528,24 @@ void _insertCanaryData(sqlite.Database database, {required int schemaVersion}) {
       VALUES (1, NULL, 'idle', NULL, NULL, NULL, 0, 0, 0, 1, 0, 0)
     ''');
   }
+  if (schemaVersion >= 4) {
+    database.execute('''
+      INSERT INTO anniversaries
+        (id, name, calendar_type, year, month, day, is_leap_month,
+         repeat_yearly, color_token, sort_order, status, created_at_utc,
+         updated_at_utc)
+      VALUES ('fixture-anniversary', 'Fixture anniversary', 'lunar', 2020,
+              4, 1, 1, 1, 'fixture-rose', 0, 'active',
+              $_fixtureTimestamp, $_fixtureTimestamp)
+    ''');
+    database.execute('''
+      INSERT INTO anniversary_reminders
+        (id, anniversary_id, days_before, minute_of_day, enabled,
+         created_at_utc, updated_at_utc)
+      VALUES ('fixture-anniversary-reminder', 'fixture-anniversary', 7, 480,
+              1, $_fixtureTimestamp, $_fixtureTimestamp)
+    ''');
+  }
   database.execute('''
     INSERT INTO widget_bindings
       (platform_widget_id, kind, habit_id, size_class, updated_at_utc)
@@ -518,7 +556,7 @@ void _insertCanaryData(sqlite.Database database, {required int schemaVersion}) {
   database.execute('''
     INSERT INTO schema_metadata
       (singleton_id, schema_version, minimum_reader_version, migrated_at_utc)
-    VALUES (1, $schemaVersion, ${schemaVersion >= 3 ? 3 : 1},
+    VALUES (1, $schemaVersion, ${schemaVersion >= 4 ? 4 : (schemaVersion >= 3 ? 3 : 1)},
             $_fixtureTimestamp)
   ''');
 }

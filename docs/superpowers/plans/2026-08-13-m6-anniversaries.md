@@ -179,11 +179,11 @@ git commit -m "feat(anniversary): define recurrence and occurrence rules" -m "Co
 - Modify: `tool/generate_database_fixtures.dart`
 - Regenerate: `test/fixtures/database/schema_v4.sqlite`
 
-- [ ] **Step 1: Write schema and migration RED tests**
+- [x] **Step 1: Write schema and migration RED tests**
 
 Freeze `schemaVersion == 4`, exact table/index/check/FK shapes, v1/v2/v3→v4 preservation, rollback on invalid metadata, and a current v4 fixture. Include SQL attempts for blank name, Gregorian leap flag, once without year, sixth enabled reminder, duplicate reminder tuple, and cascade delete.
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run:
 
@@ -194,7 +194,7 @@ flutter test --no-pub test/core/database/migration_test.dart
 
 Expected: schema version/table assertions fail because v4 is absent.
 
-- [ ] **Step 3: Implement tables and v4 migration**
+- [x] **Step 3: Implement tables and v4 migration**
 
 Register both tables in `@DriftDatabase`. Upgrade flow becomes sequential:
 
@@ -206,7 +206,7 @@ await _migrateV3ToV4(migrator);
 
 `_migrateV3ToV4` validates metadata `3/3`, creates the two tables, updates metadata to `4/4`, and does no business-row backfill.
 
-- [ ] **Step 4: Generate Drift code and fixtures**
+- [x] **Step 4: Generate Drift code and fixtures**
 
 Run:
 
@@ -218,13 +218,13 @@ dart run tool/generate_database_fixtures.dart
 
 Expected: generated code and schema v4 fixture are deterministic; prior fixture hashes change only where the generator contract requires it.
 
-- [ ] **Step 5: Verify GREEN**
+- [x] **Step 5: Verify GREEN**
 
 Run: `flutter test --no-pub test/core/database test/tool/generate_database_fixtures_test.dart`
 
 Expected: all schema/migration/configuration tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add lib/core/database test/core/database test/drift test/fixtures/database tool/generate_database_fixtures.dart

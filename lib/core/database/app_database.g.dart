@@ -6680,6 +6680,1265 @@ class ReminderRuntimeStateCompanion
   }
 }
 
+class $AnniversariesTable extends Anniversaries
+    with TableInfo<$AnniversariesTable, Anniversary> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AnniversariesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _calendarTypeMeta = const VerificationMeta(
+    'calendarType',
+  );
+  @override
+  late final GeneratedColumn<String> calendarType = GeneratedColumn<String>(
+    'calendar_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _yearMeta = const VerificationMeta('year');
+  @override
+  late final GeneratedColumn<int> year = GeneratedColumn<int>(
+    'year',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _monthMeta = const VerificationMeta('month');
+  @override
+  late final GeneratedColumn<int> month = GeneratedColumn<int>(
+    'month',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<int> day = GeneratedColumn<int>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isLeapMonthMeta = const VerificationMeta(
+    'isLeapMonth',
+  );
+  @override
+  late final GeneratedColumn<int> isLeapMonth = GeneratedColumn<int>(
+    'is_leap_month',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _repeatYearlyMeta = const VerificationMeta(
+    'repeatYearly',
+  );
+  @override
+  late final GeneratedColumn<int> repeatYearly = GeneratedColumn<int>(
+    'repeat_yearly',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorTokenMeta = const VerificationMeta(
+    'colorToken',
+  );
+  @override
+  late final GeneratedColumn<String> colorToken = GeneratedColumn<String>(
+    'color_token',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtUtc = GeneratedColumn<int>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtUtcMeta = const VerificationMeta(
+    'updatedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtUtc = GeneratedColumn<int>(
+    'updated_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    calendarType,
+    year,
+    month,
+    day,
+    isLeapMonth,
+    repeatYearly,
+    colorToken,
+    sortOrder,
+    status,
+    createdAtUtc,
+    updatedAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'anniversaries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Anniversary> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('calendar_type')) {
+      context.handle(
+        _calendarTypeMeta,
+        calendarType.isAcceptableOrUnknown(
+          data['calendar_type']!,
+          _calendarTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_calendarTypeMeta);
+    }
+    if (data.containsKey('year')) {
+      context.handle(
+        _yearMeta,
+        year.isAcceptableOrUnknown(data['year']!, _yearMeta),
+      );
+    }
+    if (data.containsKey('month')) {
+      context.handle(
+        _monthMeta,
+        month.isAcceptableOrUnknown(data['month']!, _monthMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_monthMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('is_leap_month')) {
+      context.handle(
+        _isLeapMonthMeta,
+        isLeapMonth.isAcceptableOrUnknown(
+          data['is_leap_month']!,
+          _isLeapMonthMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_isLeapMonthMeta);
+    }
+    if (data.containsKey('repeat_yearly')) {
+      context.handle(
+        _repeatYearlyMeta,
+        repeatYearly.isAcceptableOrUnknown(
+          data['repeat_yearly']!,
+          _repeatYearlyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_repeatYearlyMeta);
+    }
+    if (data.containsKey('color_token')) {
+      context.handle(
+        _colorTokenMeta,
+        colorToken.isAcceptableOrUnknown(data['color_token']!, _colorTokenMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorTokenMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    if (data.containsKey('updated_at_utc')) {
+      context.handle(
+        _updatedAtUtcMeta,
+        updatedAtUtc.isAcceptableOrUnknown(
+          data['updated_at_utc']!,
+          _updatedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Anniversary map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Anniversary(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      calendarType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}calendar_type'],
+      )!,
+      year: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}year'],
+      ),
+      month: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}month'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}day'],
+      )!,
+      isLeapMonth: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_leap_month'],
+      )!,
+      repeatYearly: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}repeat_yearly'],
+      )!,
+      colorToken: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color_token'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+      updatedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $AnniversariesTable createAlias(String alias) {
+    return $AnniversariesTable(attachedDatabase, alias);
+  }
+}
+
+class Anniversary extends DataClass implements Insertable<Anniversary> {
+  final String id;
+  final String name;
+  final String calendarType;
+  final int? year;
+  final int month;
+  final int day;
+  final int isLeapMonth;
+  final int repeatYearly;
+  final String colorToken;
+  final int sortOrder;
+  final String status;
+  final int createdAtUtc;
+  final int updatedAtUtc;
+  const Anniversary({
+    required this.id,
+    required this.name,
+    required this.calendarType,
+    this.year,
+    required this.month,
+    required this.day,
+    required this.isLeapMonth,
+    required this.repeatYearly,
+    required this.colorToken,
+    required this.sortOrder,
+    required this.status,
+    required this.createdAtUtc,
+    required this.updatedAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['calendar_type'] = Variable<String>(calendarType);
+    if (!nullToAbsent || year != null) {
+      map['year'] = Variable<int>(year);
+    }
+    map['month'] = Variable<int>(month);
+    map['day'] = Variable<int>(day);
+    map['is_leap_month'] = Variable<int>(isLeapMonth);
+    map['repeat_yearly'] = Variable<int>(repeatYearly);
+    map['color_token'] = Variable<String>(colorToken);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['status'] = Variable<String>(status);
+    map['created_at_utc'] = Variable<int>(createdAtUtc);
+    map['updated_at_utc'] = Variable<int>(updatedAtUtc);
+    return map;
+  }
+
+  AnniversariesCompanion toCompanion(bool nullToAbsent) {
+    return AnniversariesCompanion(
+      id: Value(id),
+      name: Value(name),
+      calendarType: Value(calendarType),
+      year: year == null && nullToAbsent ? const Value.absent() : Value(year),
+      month: Value(month),
+      day: Value(day),
+      isLeapMonth: Value(isLeapMonth),
+      repeatYearly: Value(repeatYearly),
+      colorToken: Value(colorToken),
+      sortOrder: Value(sortOrder),
+      status: Value(status),
+      createdAtUtc: Value(createdAtUtc),
+      updatedAtUtc: Value(updatedAtUtc),
+    );
+  }
+
+  factory Anniversary.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Anniversary(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      calendarType: serializer.fromJson<String>(json['calendarType']),
+      year: serializer.fromJson<int?>(json['year']),
+      month: serializer.fromJson<int>(json['month']),
+      day: serializer.fromJson<int>(json['day']),
+      isLeapMonth: serializer.fromJson<int>(json['isLeapMonth']),
+      repeatYearly: serializer.fromJson<int>(json['repeatYearly']),
+      colorToken: serializer.fromJson<String>(json['colorToken']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAtUtc: serializer.fromJson<int>(json['createdAtUtc']),
+      updatedAtUtc: serializer.fromJson<int>(json['updatedAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'calendarType': serializer.toJson<String>(calendarType),
+      'year': serializer.toJson<int?>(year),
+      'month': serializer.toJson<int>(month),
+      'day': serializer.toJson<int>(day),
+      'isLeapMonth': serializer.toJson<int>(isLeapMonth),
+      'repeatYearly': serializer.toJson<int>(repeatYearly),
+      'colorToken': serializer.toJson<String>(colorToken),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'status': serializer.toJson<String>(status),
+      'createdAtUtc': serializer.toJson<int>(createdAtUtc),
+      'updatedAtUtc': serializer.toJson<int>(updatedAtUtc),
+    };
+  }
+
+  Anniversary copyWith({
+    String? id,
+    String? name,
+    String? calendarType,
+    Value<int?> year = const Value.absent(),
+    int? month,
+    int? day,
+    int? isLeapMonth,
+    int? repeatYearly,
+    String? colorToken,
+    int? sortOrder,
+    String? status,
+    int? createdAtUtc,
+    int? updatedAtUtc,
+  }) => Anniversary(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    calendarType: calendarType ?? this.calendarType,
+    year: year.present ? year.value : this.year,
+    month: month ?? this.month,
+    day: day ?? this.day,
+    isLeapMonth: isLeapMonth ?? this.isLeapMonth,
+    repeatYearly: repeatYearly ?? this.repeatYearly,
+    colorToken: colorToken ?? this.colorToken,
+    sortOrder: sortOrder ?? this.sortOrder,
+    status: status ?? this.status,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+    updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+  );
+  Anniversary copyWithCompanion(AnniversariesCompanion data) {
+    return Anniversary(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      calendarType: data.calendarType.present
+          ? data.calendarType.value
+          : this.calendarType,
+      year: data.year.present ? data.year.value : this.year,
+      month: data.month.present ? data.month.value : this.month,
+      day: data.day.present ? data.day.value : this.day,
+      isLeapMonth: data.isLeapMonth.present
+          ? data.isLeapMonth.value
+          : this.isLeapMonth,
+      repeatYearly: data.repeatYearly.present
+          ? data.repeatYearly.value
+          : this.repeatYearly,
+      colorToken: data.colorToken.present
+          ? data.colorToken.value
+          : this.colorToken,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      status: data.status.present ? data.status.value : this.status,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+      updatedAtUtc: data.updatedAtUtc.present
+          ? data.updatedAtUtc.value
+          : this.updatedAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Anniversary(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('calendarType: $calendarType, ')
+          ..write('year: $year, ')
+          ..write('month: $month, ')
+          ..write('day: $day, ')
+          ..write('isLeapMonth: $isLeapMonth, ')
+          ..write('repeatYearly: $repeatYearly, ')
+          ..write('colorToken: $colorToken, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('status: $status, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    calendarType,
+    year,
+    month,
+    day,
+    isLeapMonth,
+    repeatYearly,
+    colorToken,
+    sortOrder,
+    status,
+    createdAtUtc,
+    updatedAtUtc,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Anniversary &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.calendarType == this.calendarType &&
+          other.year == this.year &&
+          other.month == this.month &&
+          other.day == this.day &&
+          other.isLeapMonth == this.isLeapMonth &&
+          other.repeatYearly == this.repeatYearly &&
+          other.colorToken == this.colorToken &&
+          other.sortOrder == this.sortOrder &&
+          other.status == this.status &&
+          other.createdAtUtc == this.createdAtUtc &&
+          other.updatedAtUtc == this.updatedAtUtc);
+}
+
+class AnniversariesCompanion extends UpdateCompanion<Anniversary> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> calendarType;
+  final Value<int?> year;
+  final Value<int> month;
+  final Value<int> day;
+  final Value<int> isLeapMonth;
+  final Value<int> repeatYearly;
+  final Value<String> colorToken;
+  final Value<int> sortOrder;
+  final Value<String> status;
+  final Value<int> createdAtUtc;
+  final Value<int> updatedAtUtc;
+  final Value<int> rowid;
+  const AnniversariesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.calendarType = const Value.absent(),
+    this.year = const Value.absent(),
+    this.month = const Value.absent(),
+    this.day = const Value.absent(),
+    this.isLeapMonth = const Value.absent(),
+    this.repeatYearly = const Value.absent(),
+    this.colorToken = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.updatedAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AnniversariesCompanion.insert({
+    required String id,
+    required String name,
+    required String calendarType,
+    this.year = const Value.absent(),
+    required int month,
+    required int day,
+    required int isLeapMonth,
+    required int repeatYearly,
+    required String colorToken,
+    required int sortOrder,
+    required String status,
+    required int createdAtUtc,
+    required int updatedAtUtc,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       calendarType = Value(calendarType),
+       month = Value(month),
+       day = Value(day),
+       isLeapMonth = Value(isLeapMonth),
+       repeatYearly = Value(repeatYearly),
+       colorToken = Value(colorToken),
+       sortOrder = Value(sortOrder),
+       status = Value(status),
+       createdAtUtc = Value(createdAtUtc),
+       updatedAtUtc = Value(updatedAtUtc);
+  static Insertable<Anniversary> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? calendarType,
+    Expression<int>? year,
+    Expression<int>? month,
+    Expression<int>? day,
+    Expression<int>? isLeapMonth,
+    Expression<int>? repeatYearly,
+    Expression<String>? colorToken,
+    Expression<int>? sortOrder,
+    Expression<String>? status,
+    Expression<int>? createdAtUtc,
+    Expression<int>? updatedAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (calendarType != null) 'calendar_type': calendarType,
+      if (year != null) 'year': year,
+      if (month != null) 'month': month,
+      if (day != null) 'day': day,
+      if (isLeapMonth != null) 'is_leap_month': isLeapMonth,
+      if (repeatYearly != null) 'repeat_yearly': repeatYearly,
+      if (colorToken != null) 'color_token': colorToken,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (status != null) 'status': status,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AnniversariesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? calendarType,
+    Value<int?>? year,
+    Value<int>? month,
+    Value<int>? day,
+    Value<int>? isLeapMonth,
+    Value<int>? repeatYearly,
+    Value<String>? colorToken,
+    Value<int>? sortOrder,
+    Value<String>? status,
+    Value<int>? createdAtUtc,
+    Value<int>? updatedAtUtc,
+    Value<int>? rowid,
+  }) {
+    return AnniversariesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      calendarType: calendarType ?? this.calendarType,
+      year: year ?? this.year,
+      month: month ?? this.month,
+      day: day ?? this.day,
+      isLeapMonth: isLeapMonth ?? this.isLeapMonth,
+      repeatYearly: repeatYearly ?? this.repeatYearly,
+      colorToken: colorToken ?? this.colorToken,
+      sortOrder: sortOrder ?? this.sortOrder,
+      status: status ?? this.status,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (calendarType.present) {
+      map['calendar_type'] = Variable<String>(calendarType.value);
+    }
+    if (year.present) {
+      map['year'] = Variable<int>(year.value);
+    }
+    if (month.present) {
+      map['month'] = Variable<int>(month.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<int>(day.value);
+    }
+    if (isLeapMonth.present) {
+      map['is_leap_month'] = Variable<int>(isLeapMonth.value);
+    }
+    if (repeatYearly.present) {
+      map['repeat_yearly'] = Variable<int>(repeatYearly.value);
+    }
+    if (colorToken.present) {
+      map['color_token'] = Variable<String>(colorToken.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<int>(createdAtUtc.value);
+    }
+    if (updatedAtUtc.present) {
+      map['updated_at_utc'] = Variable<int>(updatedAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnniversariesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('calendarType: $calendarType, ')
+          ..write('year: $year, ')
+          ..write('month: $month, ')
+          ..write('day: $day, ')
+          ..write('isLeapMonth: $isLeapMonth, ')
+          ..write('repeatYearly: $repeatYearly, ')
+          ..write('colorToken: $colorToken, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('status: $status, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AnniversaryRemindersTable extends AnniversaryReminders
+    with TableInfo<$AnniversaryRemindersTable, AnniversaryReminder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AnniversaryRemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _anniversaryIdMeta = const VerificationMeta(
+    'anniversaryId',
+  );
+  @override
+  late final GeneratedColumn<String> anniversaryId = GeneratedColumn<String>(
+    'anniversary_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES anniversaries (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _daysBeforeMeta = const VerificationMeta(
+    'daysBefore',
+  );
+  @override
+  late final GeneratedColumn<int> daysBefore = GeneratedColumn<int>(
+    'days_before',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _minuteOfDayMeta = const VerificationMeta(
+    'minuteOfDay',
+  );
+  @override
+  late final GeneratedColumn<int> minuteOfDay = GeneratedColumn<int>(
+    'minute_of_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<int> enabled = GeneratedColumn<int>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtUtc = GeneratedColumn<int>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtUtcMeta = const VerificationMeta(
+    'updatedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtUtc = GeneratedColumn<int>(
+    'updated_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    anniversaryId,
+    daysBefore,
+    minuteOfDay,
+    enabled,
+    createdAtUtc,
+    updatedAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'anniversary_reminders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AnniversaryReminder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('anniversary_id')) {
+      context.handle(
+        _anniversaryIdMeta,
+        anniversaryId.isAcceptableOrUnknown(
+          data['anniversary_id']!,
+          _anniversaryIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_anniversaryIdMeta);
+    }
+    if (data.containsKey('days_before')) {
+      context.handle(
+        _daysBeforeMeta,
+        daysBefore.isAcceptableOrUnknown(data['days_before']!, _daysBeforeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_daysBeforeMeta);
+    }
+    if (data.containsKey('minute_of_day')) {
+      context.handle(
+        _minuteOfDayMeta,
+        minuteOfDay.isAcceptableOrUnknown(
+          data['minute_of_day']!,
+          _minuteOfDayMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_minuteOfDayMeta);
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_enabledMeta);
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    if (data.containsKey('updated_at_utc')) {
+      context.handle(
+        _updatedAtUtcMeta,
+        updatedAtUtc.isAcceptableOrUnknown(
+          data['updated_at_utc']!,
+          _updatedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AnniversaryReminder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AnniversaryReminder(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      anniversaryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}anniversary_id'],
+      )!,
+      daysBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}days_before'],
+      )!,
+      minuteOfDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}minute_of_day'],
+      )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}enabled'],
+      )!,
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+      updatedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $AnniversaryRemindersTable createAlias(String alias) {
+    return $AnniversaryRemindersTable(attachedDatabase, alias);
+  }
+}
+
+class AnniversaryReminder extends DataClass
+    implements Insertable<AnniversaryReminder> {
+  final String id;
+  final String anniversaryId;
+  final int daysBefore;
+  final int minuteOfDay;
+  final int enabled;
+  final int createdAtUtc;
+  final int updatedAtUtc;
+  const AnniversaryReminder({
+    required this.id,
+    required this.anniversaryId,
+    required this.daysBefore,
+    required this.minuteOfDay,
+    required this.enabled,
+    required this.createdAtUtc,
+    required this.updatedAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['anniversary_id'] = Variable<String>(anniversaryId);
+    map['days_before'] = Variable<int>(daysBefore);
+    map['minute_of_day'] = Variable<int>(minuteOfDay);
+    map['enabled'] = Variable<int>(enabled);
+    map['created_at_utc'] = Variable<int>(createdAtUtc);
+    map['updated_at_utc'] = Variable<int>(updatedAtUtc);
+    return map;
+  }
+
+  AnniversaryRemindersCompanion toCompanion(bool nullToAbsent) {
+    return AnniversaryRemindersCompanion(
+      id: Value(id),
+      anniversaryId: Value(anniversaryId),
+      daysBefore: Value(daysBefore),
+      minuteOfDay: Value(minuteOfDay),
+      enabled: Value(enabled),
+      createdAtUtc: Value(createdAtUtc),
+      updatedAtUtc: Value(updatedAtUtc),
+    );
+  }
+
+  factory AnniversaryReminder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AnniversaryReminder(
+      id: serializer.fromJson<String>(json['id']),
+      anniversaryId: serializer.fromJson<String>(json['anniversaryId']),
+      daysBefore: serializer.fromJson<int>(json['daysBefore']),
+      minuteOfDay: serializer.fromJson<int>(json['minuteOfDay']),
+      enabled: serializer.fromJson<int>(json['enabled']),
+      createdAtUtc: serializer.fromJson<int>(json['createdAtUtc']),
+      updatedAtUtc: serializer.fromJson<int>(json['updatedAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'anniversaryId': serializer.toJson<String>(anniversaryId),
+      'daysBefore': serializer.toJson<int>(daysBefore),
+      'minuteOfDay': serializer.toJson<int>(minuteOfDay),
+      'enabled': serializer.toJson<int>(enabled),
+      'createdAtUtc': serializer.toJson<int>(createdAtUtc),
+      'updatedAtUtc': serializer.toJson<int>(updatedAtUtc),
+    };
+  }
+
+  AnniversaryReminder copyWith({
+    String? id,
+    String? anniversaryId,
+    int? daysBefore,
+    int? minuteOfDay,
+    int? enabled,
+    int? createdAtUtc,
+    int? updatedAtUtc,
+  }) => AnniversaryReminder(
+    id: id ?? this.id,
+    anniversaryId: anniversaryId ?? this.anniversaryId,
+    daysBefore: daysBefore ?? this.daysBefore,
+    minuteOfDay: minuteOfDay ?? this.minuteOfDay,
+    enabled: enabled ?? this.enabled,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+    updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+  );
+  AnniversaryReminder copyWithCompanion(AnniversaryRemindersCompanion data) {
+    return AnniversaryReminder(
+      id: data.id.present ? data.id.value : this.id,
+      anniversaryId: data.anniversaryId.present
+          ? data.anniversaryId.value
+          : this.anniversaryId,
+      daysBefore: data.daysBefore.present
+          ? data.daysBefore.value
+          : this.daysBefore,
+      minuteOfDay: data.minuteOfDay.present
+          ? data.minuteOfDay.value
+          : this.minuteOfDay,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+      updatedAtUtc: data.updatedAtUtc.present
+          ? data.updatedAtUtc.value
+          : this.updatedAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnniversaryReminder(')
+          ..write('id: $id, ')
+          ..write('anniversaryId: $anniversaryId, ')
+          ..write('daysBefore: $daysBefore, ')
+          ..write('minuteOfDay: $minuteOfDay, ')
+          ..write('enabled: $enabled, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    anniversaryId,
+    daysBefore,
+    minuteOfDay,
+    enabled,
+    createdAtUtc,
+    updatedAtUtc,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AnniversaryReminder &&
+          other.id == this.id &&
+          other.anniversaryId == this.anniversaryId &&
+          other.daysBefore == this.daysBefore &&
+          other.minuteOfDay == this.minuteOfDay &&
+          other.enabled == this.enabled &&
+          other.createdAtUtc == this.createdAtUtc &&
+          other.updatedAtUtc == this.updatedAtUtc);
+}
+
+class AnniversaryRemindersCompanion
+    extends UpdateCompanion<AnniversaryReminder> {
+  final Value<String> id;
+  final Value<String> anniversaryId;
+  final Value<int> daysBefore;
+  final Value<int> minuteOfDay;
+  final Value<int> enabled;
+  final Value<int> createdAtUtc;
+  final Value<int> updatedAtUtc;
+  final Value<int> rowid;
+  const AnniversaryRemindersCompanion({
+    this.id = const Value.absent(),
+    this.anniversaryId = const Value.absent(),
+    this.daysBefore = const Value.absent(),
+    this.minuteOfDay = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.updatedAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AnniversaryRemindersCompanion.insert({
+    required String id,
+    required String anniversaryId,
+    required int daysBefore,
+    required int minuteOfDay,
+    required int enabled,
+    required int createdAtUtc,
+    required int updatedAtUtc,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       anniversaryId = Value(anniversaryId),
+       daysBefore = Value(daysBefore),
+       minuteOfDay = Value(minuteOfDay),
+       enabled = Value(enabled),
+       createdAtUtc = Value(createdAtUtc),
+       updatedAtUtc = Value(updatedAtUtc);
+  static Insertable<AnniversaryReminder> custom({
+    Expression<String>? id,
+    Expression<String>? anniversaryId,
+    Expression<int>? daysBefore,
+    Expression<int>? minuteOfDay,
+    Expression<int>? enabled,
+    Expression<int>? createdAtUtc,
+    Expression<int>? updatedAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (anniversaryId != null) 'anniversary_id': anniversaryId,
+      if (daysBefore != null) 'days_before': daysBefore,
+      if (minuteOfDay != null) 'minute_of_day': minuteOfDay,
+      if (enabled != null) 'enabled': enabled,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AnniversaryRemindersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? anniversaryId,
+    Value<int>? daysBefore,
+    Value<int>? minuteOfDay,
+    Value<int>? enabled,
+    Value<int>? createdAtUtc,
+    Value<int>? updatedAtUtc,
+    Value<int>? rowid,
+  }) {
+    return AnniversaryRemindersCompanion(
+      id: id ?? this.id,
+      anniversaryId: anniversaryId ?? this.anniversaryId,
+      daysBefore: daysBefore ?? this.daysBefore,
+      minuteOfDay: minuteOfDay ?? this.minuteOfDay,
+      enabled: enabled ?? this.enabled,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (anniversaryId.present) {
+      map['anniversary_id'] = Variable<String>(anniversaryId.value);
+    }
+    if (daysBefore.present) {
+      map['days_before'] = Variable<int>(daysBefore.value);
+    }
+    if (minuteOfDay.present) {
+      map['minute_of_day'] = Variable<int>(minuteOfDay.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<int>(enabled.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<int>(createdAtUtc.value);
+    }
+    if (updatedAtUtc.present) {
+      map['updated_at_utc'] = Variable<int>(updatedAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AnniversaryRemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('anniversaryId: $anniversaryId, ')
+          ..write('daysBefore: $daysBefore, ')
+          ..write('minuteOfDay: $minuteOfDay, ')
+          ..write('enabled: $enabled, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -6703,6 +7962,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $NotificationCancellationDebtsTable(this);
   late final $ReminderRuntimeStateTable reminderRuntimeState =
       $ReminderRuntimeStateTable(this);
+  late final $AnniversariesTable anniversaries = $AnniversariesTable(this);
+  late final $AnniversaryRemindersTable anniversaryReminders =
+      $AnniversaryRemindersTable(this);
   late final Index idxHabitScheduleVersionsHabitEffectiveFrom = Index(
     'idx_habit_schedule_versions_habit_effective_from',
     'CREATE INDEX idx_habit_schedule_versions_habit_effective_from ON habit_schedule_versions (habit_id, effective_from)',
@@ -6739,6 +8001,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_scheduled_notifications_due_projection',
     'CREATE INDEX idx_scheduled_notifications_due_projection ON scheduled_notifications (owner_id, business_date, status, fire_at_utc)',
   );
+  late final Index idxAnniversariesStatusSort = Index(
+    'idx_anniversaries_status_sort',
+    'CREATE INDEX idx_anniversaries_status_sort ON anniversaries (status, sort_order, id)',
+  );
+  late final Index idxAnniversaryRemindersAnniversaryTime = Index(
+    'idx_anniversary_reminders_anniversary_time',
+    'CREATE UNIQUE INDEX idx_anniversary_reminders_anniversary_time ON anniversary_reminders (anniversary_id, days_before, minute_of_day)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -6757,6 +8027,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     scheduledNotifications,
     notificationCancellationDebts,
     reminderRuntimeState,
+    anniversaries,
+    anniversaryReminders,
     idxHabitScheduleVersionsHabitEffectiveFrom,
     idxHabitRecordsBusinessDate,
     idxHabitRecordOperationsHabitDate,
@@ -6766,6 +8038,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxScheduledNotificationsStatusFire,
     idxScheduledNotificationsSourceFire,
     idxScheduledNotificationsDueProjection,
+    idxAnniversariesStatusSort,
+    idxAnniversaryRemindersAnniversaryTime,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -6817,6 +8091,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('habit_reminder_times', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'anniversaries',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('anniversary_reminders', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -11802,6 +13083,870 @@ typedef $$ReminderRuntimeStateTableProcessedTableManager =
       ReminderRuntimeStateData,
       PrefetchHooks Function()
     >;
+typedef $$AnniversariesTableCreateCompanionBuilder =
+    AnniversariesCompanion Function({
+      required String id,
+      required String name,
+      required String calendarType,
+      Value<int?> year,
+      required int month,
+      required int day,
+      required int isLeapMonth,
+      required int repeatYearly,
+      required String colorToken,
+      required int sortOrder,
+      required String status,
+      required int createdAtUtc,
+      required int updatedAtUtc,
+      Value<int> rowid,
+    });
+typedef $$AnniversariesTableUpdateCompanionBuilder =
+    AnniversariesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> calendarType,
+      Value<int?> year,
+      Value<int> month,
+      Value<int> day,
+      Value<int> isLeapMonth,
+      Value<int> repeatYearly,
+      Value<String> colorToken,
+      Value<int> sortOrder,
+      Value<String> status,
+      Value<int> createdAtUtc,
+      Value<int> updatedAtUtc,
+      Value<int> rowid,
+    });
+
+final class $$AnniversariesTableReferences
+    extends BaseReferences<_$AppDatabase, $AnniversariesTable, Anniversary> {
+  $$AnniversariesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<
+    $AnniversaryRemindersTable,
+    List<AnniversaryReminder>
+  >
+  _anniversaryRemindersRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.anniversaryReminders,
+        aliasName: 'anniversaries__id__anniversary_reminders__anniversary_id',
+      );
+
+  $$AnniversaryRemindersTableProcessedTableManager
+  get anniversaryRemindersRefs {
+    final manager = $$AnniversaryRemindersTableTableManager(
+      $_db,
+      $_db.anniversaryReminders,
+    ).filter((f) => f.anniversaryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _anniversaryRemindersRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$AnniversariesTableFilterComposer
+    extends Composer<_$AppDatabase, $AnniversariesTable> {
+  $$AnniversariesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get calendarType => $composableBuilder(
+    column: $table.calendarType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get month => $composableBuilder(
+    column: $table.month,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get isLeapMonth => $composableBuilder(
+    column: $table.isLeapMonth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get repeatYearly => $composableBuilder(
+    column: $table.repeatYearly,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get colorToken => $composableBuilder(
+    column: $table.colorToken,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> anniversaryRemindersRefs(
+    Expression<bool> Function($$AnniversaryRemindersTableFilterComposer f) f,
+  ) {
+    final $$AnniversaryRemindersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.anniversaryReminders,
+      getReferencedColumn: (t) => t.anniversaryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnniversaryRemindersTableFilterComposer(
+            $db: $db,
+            $table: $db.anniversaryReminders,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AnniversariesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AnniversariesTable> {
+  $$AnniversariesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get calendarType => $composableBuilder(
+    column: $table.calendarType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get year => $composableBuilder(
+    column: $table.year,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get month => $composableBuilder(
+    column: $table.month,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get isLeapMonth => $composableBuilder(
+    column: $table.isLeapMonth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get repeatYearly => $composableBuilder(
+    column: $table.repeatYearly,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get colorToken => $composableBuilder(
+    column: $table.colorToken,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AnniversariesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AnniversariesTable> {
+  $$AnniversariesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get calendarType => $composableBuilder(
+    column: $table.calendarType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get year =>
+      $composableBuilder(column: $table.year, builder: (column) => column);
+
+  GeneratedColumn<int> get month =>
+      $composableBuilder(column: $table.month, builder: (column) => column);
+
+  GeneratedColumn<int> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get isLeapMonth => $composableBuilder(
+    column: $table.isLeapMonth,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get repeatYearly => $composableBuilder(
+    column: $table.repeatYearly,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get colorToken => $composableBuilder(
+    column: $table.colorToken,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => column,
+  );
+
+  Expression<T> anniversaryRemindersRefs<T extends Object>(
+    Expression<T> Function($$AnniversaryRemindersTableAnnotationComposer a) f,
+  ) {
+    final $$AnniversaryRemindersTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.anniversaryReminders,
+          getReferencedColumn: (t) => t.anniversaryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AnniversaryRemindersTableAnnotationComposer(
+                $db: $db,
+                $table: $db.anniversaryReminders,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$AnniversariesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AnniversariesTable,
+          Anniversary,
+          $$AnniversariesTableFilterComposer,
+          $$AnniversariesTableOrderingComposer,
+          $$AnniversariesTableAnnotationComposer,
+          $$AnniversariesTableCreateCompanionBuilder,
+          $$AnniversariesTableUpdateCompanionBuilder,
+          (Anniversary, $$AnniversariesTableReferences),
+          Anniversary,
+          PrefetchHooks Function({bool anniversaryRemindersRefs})
+        > {
+  $$AnniversariesTableTableManager(_$AppDatabase db, $AnniversariesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AnniversariesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AnniversariesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AnniversariesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> calendarType = const Value.absent(),
+                Value<int?> year = const Value.absent(),
+                Value<int> month = const Value.absent(),
+                Value<int> day = const Value.absent(),
+                Value<int> isLeapMonth = const Value.absent(),
+                Value<int> repeatYearly = const Value.absent(),
+                Value<String> colorToken = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> createdAtUtc = const Value.absent(),
+                Value<int> updatedAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AnniversariesCompanion(
+                id: id,
+                name: name,
+                calendarType: calendarType,
+                year: year,
+                month: month,
+                day: day,
+                isLeapMonth: isLeapMonth,
+                repeatYearly: repeatYearly,
+                colorToken: colorToken,
+                sortOrder: sortOrder,
+                status: status,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String calendarType,
+                Value<int?> year = const Value.absent(),
+                required int month,
+                required int day,
+                required int isLeapMonth,
+                required int repeatYearly,
+                required String colorToken,
+                required int sortOrder,
+                required String status,
+                required int createdAtUtc,
+                required int updatedAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => AnniversariesCompanion.insert(
+                id: id,
+                name: name,
+                calendarType: calendarType,
+                year: year,
+                month: month,
+                day: day,
+                isLeapMonth: isLeapMonth,
+                repeatYearly: repeatYearly,
+                colorToken: colorToken,
+                sortOrder: sortOrder,
+                status: status,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AnniversariesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({anniversaryRemindersRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (anniversaryRemindersRefs) db.anniversaryReminders,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (anniversaryRemindersRefs)
+                    await $_getPrefetchedData<
+                      Anniversary,
+                      $AnniversariesTable,
+                      AnniversaryReminder
+                    >(
+                      currentTable: table,
+                      referencedTable: $$AnniversariesTableReferences
+                          ._anniversaryRemindersRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$AnniversariesTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).anniversaryRemindersRefs,
+                      referencedItemsForCurrentItem: (item, referencedItems) =>
+                          referencedItems.where(
+                            (e) => e.anniversaryId == item.id,
+                          ),
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AnniversariesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AnniversariesTable,
+      Anniversary,
+      $$AnniversariesTableFilterComposer,
+      $$AnniversariesTableOrderingComposer,
+      $$AnniversariesTableAnnotationComposer,
+      $$AnniversariesTableCreateCompanionBuilder,
+      $$AnniversariesTableUpdateCompanionBuilder,
+      (Anniversary, $$AnniversariesTableReferences),
+      Anniversary,
+      PrefetchHooks Function({bool anniversaryRemindersRefs})
+    >;
+typedef $$AnniversaryRemindersTableCreateCompanionBuilder =
+    AnniversaryRemindersCompanion Function({
+      required String id,
+      required String anniversaryId,
+      required int daysBefore,
+      required int minuteOfDay,
+      required int enabled,
+      required int createdAtUtc,
+      required int updatedAtUtc,
+      Value<int> rowid,
+    });
+typedef $$AnniversaryRemindersTableUpdateCompanionBuilder =
+    AnniversaryRemindersCompanion Function({
+      Value<String> id,
+      Value<String> anniversaryId,
+      Value<int> daysBefore,
+      Value<int> minuteOfDay,
+      Value<int> enabled,
+      Value<int> createdAtUtc,
+      Value<int> updatedAtUtc,
+      Value<int> rowid,
+    });
+
+final class $$AnniversaryRemindersTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $AnniversaryRemindersTable,
+          AnniversaryReminder
+        > {
+  $$AnniversaryRemindersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AnniversariesTable _anniversaryIdTable(_$AppDatabase db) => db
+      .anniversaries
+      .createAlias('anniversary_reminders__anniversary_id__anniversaries__id');
+
+  $$AnniversariesTableProcessedTableManager get anniversaryId {
+    final $_column = $_itemColumn<String>('anniversary_id')!;
+
+    final manager = $$AnniversariesTableTableManager(
+      $_db,
+      $_db.anniversaries,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_anniversaryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AnniversaryRemindersTableFilterComposer
+    extends Composer<_$AppDatabase, $AnniversaryRemindersTable> {
+  $$AnniversaryRemindersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get daysBefore => $composableBuilder(
+    column: $table.daysBefore,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minuteOfDay => $composableBuilder(
+    column: $table.minuteOfDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AnniversariesTableFilterComposer get anniversaryId {
+    final $$AnniversariesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.anniversaryId,
+      referencedTable: $db.anniversaries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnniversariesTableFilterComposer(
+            $db: $db,
+            $table: $db.anniversaries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AnniversaryRemindersTableOrderingComposer
+    extends Composer<_$AppDatabase, $AnniversaryRemindersTable> {
+  $$AnniversaryRemindersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get daysBefore => $composableBuilder(
+    column: $table.daysBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minuteOfDay => $composableBuilder(
+    column: $table.minuteOfDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AnniversariesTableOrderingComposer get anniversaryId {
+    final $$AnniversariesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.anniversaryId,
+      referencedTable: $db.anniversaries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnniversariesTableOrderingComposer(
+            $db: $db,
+            $table: $db.anniversaries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AnniversaryRemindersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AnniversaryRemindersTable> {
+  $$AnniversaryRemindersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get daysBefore => $composableBuilder(
+    column: $table.daysBefore,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get minuteOfDay => $composableBuilder(
+    column: $table.minuteOfDay,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => column,
+  );
+
+  $$AnniversariesTableAnnotationComposer get anniversaryId {
+    final $$AnniversariesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.anniversaryId,
+      referencedTable: $db.anniversaries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AnniversariesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.anniversaries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AnniversaryRemindersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AnniversaryRemindersTable,
+          AnniversaryReminder,
+          $$AnniversaryRemindersTableFilterComposer,
+          $$AnniversaryRemindersTableOrderingComposer,
+          $$AnniversaryRemindersTableAnnotationComposer,
+          $$AnniversaryRemindersTableCreateCompanionBuilder,
+          $$AnniversaryRemindersTableUpdateCompanionBuilder,
+          (AnniversaryReminder, $$AnniversaryRemindersTableReferences),
+          AnniversaryReminder,
+          PrefetchHooks Function({bool anniversaryId})
+        > {
+  $$AnniversaryRemindersTableTableManager(
+    _$AppDatabase db,
+    $AnniversaryRemindersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AnniversaryRemindersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AnniversaryRemindersTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AnniversaryRemindersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> anniversaryId = const Value.absent(),
+                Value<int> daysBefore = const Value.absent(),
+                Value<int> minuteOfDay = const Value.absent(),
+                Value<int> enabled = const Value.absent(),
+                Value<int> createdAtUtc = const Value.absent(),
+                Value<int> updatedAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AnniversaryRemindersCompanion(
+                id: id,
+                anniversaryId: anniversaryId,
+                daysBefore: daysBefore,
+                minuteOfDay: minuteOfDay,
+                enabled: enabled,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String anniversaryId,
+                required int daysBefore,
+                required int minuteOfDay,
+                required int enabled,
+                required int createdAtUtc,
+                required int updatedAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => AnniversaryRemindersCompanion.insert(
+                id: id,
+                anniversaryId: anniversaryId,
+                daysBefore: daysBefore,
+                minuteOfDay: minuteOfDay,
+                enabled: enabled,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$AnniversaryRemindersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({anniversaryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (anniversaryId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.anniversaryId,
+                                referencedTable:
+                                    $$AnniversaryRemindersTableReferences
+                                        ._anniversaryIdTable(db),
+                                referencedColumn:
+                                    $$AnniversaryRemindersTableReferences
+                                        ._anniversaryIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AnniversaryRemindersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AnniversaryRemindersTable,
+      AnniversaryReminder,
+      $$AnniversaryRemindersTableFilterComposer,
+      $$AnniversaryRemindersTableOrderingComposer,
+      $$AnniversaryRemindersTableAnnotationComposer,
+      $$AnniversaryRemindersTableCreateCompanionBuilder,
+      $$AnniversaryRemindersTableUpdateCompanionBuilder,
+      (AnniversaryReminder, $$AnniversaryRemindersTableReferences),
+      AnniversaryReminder,
+      PrefetchHooks Function({bool anniversaryId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11839,4 +13984,8 @@ class $AppDatabaseManager {
       );
   $$ReminderRuntimeStateTableTableManager get reminderRuntimeState =>
       $$ReminderRuntimeStateTableTableManager(_db, _db.reminderRuntimeState);
+  $$AnniversariesTableTableManager get anniversaries =>
+      $$AnniversariesTableTableManager(_db, _db.anniversaries);
+  $$AnniversaryRemindersTableTableManager get anniversaryReminders =>
+      $$AnniversaryRemindersTableTableManager(_db, _db.anniversaryReminders);
 }

@@ -17,8 +17,8 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete schema v3 contract', () async {
-    expect(database.schemaVersion, 3);
+  test('creates the complete schema v4 contract', () async {
+    expect(database.schemaVersion, 4);
 
     final tableRows = await database
         .customSelect(
@@ -40,6 +40,8 @@ void main() {
       'scheduled_notifications',
       'notification_cancellation_debts',
       'reminder_runtime_state',
+      'anniversaries',
+      'anniversary_reminders',
     });
 
     expect(await _columnNames(database, 'habits'), {
@@ -165,6 +167,30 @@ void main() {
       'requested_generation',
       'completed_generation',
     });
+    expect(await _columnNames(database, 'anniversaries'), {
+      'id',
+      'name',
+      'calendar_type',
+      'year',
+      'month',
+      'day',
+      'is_leap_month',
+      'repeat_yearly',
+      'color_token',
+      'sort_order',
+      'status',
+      'created_at_utc',
+      'updated_at_utc',
+    });
+    expect(await _columnNames(database, 'anniversary_reminders'), {
+      'id',
+      'anniversary_id',
+      'days_before',
+      'minute_of_day',
+      'enabled',
+      'created_at_utc',
+      'updated_at_utc',
+    });
 
     expect(await _primaryKey(database, 'habits'), ['id']);
     expect(await _primaryKey(database, 'habit_records'), [
@@ -179,6 +205,8 @@ void main() {
       'stable_id',
       'schedule_revision',
     ]);
+    expect(await _primaryKey(database, 'anniversaries'), ['id']);
+    expect(await _primaryKey(database, 'anniversary_reminders'), ['id']);
 
     expect(
       await _indexNames(database),
@@ -192,6 +220,8 @@ void main() {
         'idx_scheduled_notifications_status_fire',
         'idx_scheduled_notifications_source_fire',
         'idx_scheduled_notifications_due_projection',
+        'idx_anniversaries_status_sort',
+        'idx_anniversary_reminders_anniversary_time',
       }),
     );
     final widgetTableSql = await database
@@ -224,22 +254,104 @@ void main() {
       'habit_record_operations',
       'habit_pauses',
       'widget_bindings',
+      'anniversary_reminders',
     }) {
       final foreignKeys = await database
           .customSelect('PRAGMA foreign_key_list("$table")')
           .get();
       expect(foreignKeys, isNotEmpty, reason: '$table must reference habits');
       for (final row in foreignKeys) {
-        expect(row.read<String>('table'), 'habits');
+        expect(
+          row.read<String>('table'),
+          table == 'anniversary_reminders' ? 'anniversaries' : 'habits',
+        );
         expect(row.read<String>('on_delete').toUpperCase(), 'CASCADE');
       }
     }
   });
 
-  test('schema v3 fixture contains every live custom trigger', () async {
+  test(
+    'enforces anniversary v4 checks, capacity, uniqueness, and cascade',
+    () async {
+      Future<void> insertAnniversary({
+        String id = 'anniversary-1',
+        String name = 'Fixture anniversary',
+        String calendarType = 'gregorian',
+        int? year = 2024,
+        int month = 2,
+        int day = 29,
+        int isLeapMonth = 0,
+        int repeatYearly = 1,
+      }) {
+        return database.customStatement(
+          '''
+          INSERT INTO anniversaries
+            (id, name, calendar_type, year, month, day, is_leap_month,
+             repeat_yearly, color_token, sort_order, status,
+             created_at_utc, updated_at_utc)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'rose', 0, 'active', 1, 1)
+        ''',
+          [id, name, calendarType, year, month, day, isLeapMonth, repeatYearly],
+        );
+      }
+
+      await insertAnniversary();
+      for (final invalid in <Future<void> Function()>[
+        () => insertAnniversary(id: 'blank-name', name: '   '),
+        () => insertAnniversary(id: 'gregorian-leap', isLeapMonth: 1),
+        () =>
+            insertAnniversary(id: 'once-no-year', year: null, repeatYearly: 0),
+        () => insertAnniversary(
+          id: 'bad-gregorian-date',
+          year: 2023,
+          month: 2,
+          day: 29,
+        ),
+      ]) {
+        await expectLater(invalid(), throwsA(anything));
+      }
+
+      for (var index = 0; index < 5; index += 1) {
+        await database.customStatement(
+          '''
+          INSERT INTO anniversary_reminders
+            (id, anniversary_id, days_before, minute_of_day, enabled,
+             created_at_utc, updated_at_utc)
+          VALUES (?, 'anniversary-1', ?, 480, 1, 1, 1)
+        ''',
+          ['reminder-$index', index],
+        );
+      }
+      await expectLater(
+        database.customStatement('''
+        INSERT INTO anniversary_reminders
+          (id, anniversary_id, days_before, minute_of_day, enabled,
+           created_at_utc, updated_at_utc)
+        VALUES ('reminder-six', 'anniversary-1', 6, 480, 1, 1, 1)
+      '''),
+        throwsA(anything),
+      );
+      await expectLater(
+        database.customStatement('''
+        INSERT INTO anniversary_reminders
+          (id, anniversary_id, days_before, minute_of_day, enabled,
+           created_at_utc, updated_at_utc)
+        VALUES ('reminder-duplicate', 'anniversary-1', 0, 480, 0, 1, 1)
+      '''),
+        throwsA(anything),
+      );
+
+      await database.customStatement(
+        "DELETE FROM anniversaries WHERE id = 'anniversary-1'",
+      );
+      expect(await _rowCount(database, 'anniversary_reminders'), 0);
+    },
+  );
+
+  test('schema v4 fixture contains every live custom trigger', () async {
     final liveTriggers = await _liveTriggerSql(database);
     final fixture = sqlite.sqlite3.open(
-      'test/fixtures/database/schema_v3.sqlite',
+      'test/fixtures/database/schema_v4.sqlite',
     );
     try {
       final fixtureTriggers = {
@@ -1269,15 +1381,15 @@ void main() {
   });
 
   test(
-    'initializes v3 metadata and reminder defaults without overwriting values',
+    'initializes v4 metadata and reminder defaults without overwriting values',
     () async {
       expect(await _rowCount(database, 'schema_metadata'), 1);
       final metadata = await database
           .customSelect('SELECT * FROM schema_metadata')
           .getSingle();
       expect(metadata.read<int>('singleton_id'), 1);
-      expect(metadata.read<int>('schema_version'), 3);
-      expect(metadata.read<int>('minimum_reader_version'), 3);
+      expect(metadata.read<int>('schema_version'), 4);
+      expect(metadata.read<int>('minimum_reader_version'), 4);
       expect(metadata.read<int>('migrated_at_utc'), greaterThan(0));
 
       final settings = await database
@@ -1323,7 +1435,7 @@ void main() {
         INSERT INTO schema_metadata
           (singleton_id, schema_version, minimum_reader_version,
            migrated_at_utc)
-        VALUES (2, 3, 3, 1)
+        VALUES (2, 4, 4, 1)
       '''),
         throwsA(anything),
       );
@@ -1332,7 +1444,7 @@ void main() {
         INSERT INTO schema_metadata
           (singleton_id, schema_version, minimum_reader_version,
            migrated_at_utc)
-        VALUES (1, 3, 3, 1)
+        VALUES (1, 4, 4, 1)
       '''),
         throwsA(anything),
       );
@@ -1360,8 +1472,8 @@ void main() {
     );
   });
 
-  test('schema v3 metadata rejects every non-v3 schema version', () async {
-    for (final version in [1, 2, 4]) {
+  test('schema v4 metadata rejects every non-v4 schema version', () async {
+    for (final version in [1, 2, 3, 5]) {
       await expectLater(
         database.customStatement(
           'UPDATE schema_metadata SET schema_version = ? '

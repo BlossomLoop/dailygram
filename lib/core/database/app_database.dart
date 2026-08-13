@@ -1,5 +1,7 @@
 import 'package:dailygram/core/database/database_connection.dart';
 import 'package:dailygram/core/database/reminder_database_triggers.dart';
+import 'package:dailygram/core/database/tables/anniversaries_table.dart';
+import 'package:dailygram/core/database/tables/anniversary_reminders_table.dart';
 import 'package:dailygram/core/database/tables/app_settings_table.dart';
 import 'package:dailygram/core/database/tables/habit_pauses_table.dart';
 import 'package:dailygram/core/database/tables/habit_reminder_configs_table.dart';
@@ -32,6 +34,8 @@ part 'app_database.g.dart';
     ScheduledNotifications,
     NotificationCancellationDebts,
     ReminderRuntimeState,
+    Anniversaries,
+    AnniversaryReminders,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -40,7 +44,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.production() : super(openProductionDatabaseConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -48,8 +52,9 @@ class AppDatabase extends _$AppDatabase {
       await transaction(() async {
         await migrator.createAll();
         final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-        await _seedSchemaV3Rows(now);
+        await _seedCurrentSchemaRows(now);
         await _installReminderTriggers();
+        await _installAnniversaryTriggers();
       });
     },
     onUpgrade: (migrator, from, to) async {
@@ -59,7 +64,7 @@ class AppDatabase extends _$AppDatabase {
           '$schemaVersion.',
         );
       }
-      if (to != schemaVersion || (from != 1 && from != 2)) {
+      if (to != schemaVersion || (from != 1 && from != 2 && from != 3)) {
         throw UnsupportedDatabaseVersionException(
           'No migration path exists from schema version $from to $to.',
         );
@@ -68,7 +73,10 @@ class AppDatabase extends _$AppDatabase {
         if (from == 1) {
           await _migrateV1ToV2();
         }
-        await _migrateV2ToV3(migrator);
+        if (from <= 2) {
+          await _migrateV2ToV3(migrator);
+        }
+        await _migrateV3ToV4(migrator);
       });
     },
     beforeOpen: (details) async {
@@ -127,24 +135,41 @@ class AppDatabase extends _$AppDatabase {
     await migrator.createTable(scheduledNotifications);
     await migrator.createTable(notificationCancellationDebts);
     await migrator.createTable(reminderRuntimeState);
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    await _rebuildSchemaMetadataAsV3(now);
+    await _seedCurrentSchemaRows(now);
+    await _installReminderTriggers();
+  }
+
+  Future<void> _migrateV3ToV4(Migrator migrator) async {
+    final metadataRows = await _readMetadataRows();
+    _validateMetadataRows(metadataRows);
+    final metadata = metadataRows.single;
+    if (metadata.read<int>('schema_version') != 3 ||
+        metadata.read<int>('minimum_reader_version') != 3) {
+      throw UnsupportedDatabaseVersionException(
+        'Expected schema v3 metadata before the v3 to v4 migration.',
+      );
+    }
+    await migrator.createTable(anniversaries);
+    await migrator.createTable(anniversaryReminders);
     await migrator.alterTable(
       TableMigration(
         schemaMetadata,
         columnTransformer: {
-          schemaMetadata.schemaVersion: const Constant(3),
-          schemaMetadata.minimumReaderVersion: const Constant(3),
+          schemaMetadata.schemaVersion: const Constant(4),
+          schemaMetadata.minimumReaderVersion: const Constant(4),
         },
       ),
     );
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     await customStatement(
-      'UPDATE schema_metadata SET schema_version = 3, '
-      'minimum_reader_version = 3, migrated_at_utc = ? '
+      'UPDATE schema_metadata SET schema_version = 4, '
+      'minimum_reader_version = 4, migrated_at_utc = ? '
       'WHERE singleton_id = 1',
       [now],
     );
-    await _seedSchemaV3Rows(now);
-    await _installReminderTriggers();
+    await _installAnniversaryTriggers();
   }
 
   Future<void> _rebuildAppSettingsAsV2() async {
@@ -178,6 +203,24 @@ class AppDatabase extends _$AppDatabase {
     await customStatement('DROP TABLE schema_metadata_v1_backup');
   }
 
+  Future<void> _rebuildSchemaMetadataAsV3(int migratedAtUtc) async {
+    await customStatement(
+      'ALTER TABLE schema_metadata RENAME TO schema_metadata_v2_backup',
+    );
+    await customStatement(_schemaMetadataV3CreateStatement);
+    await customStatement(
+      '''
+      INSERT INTO schema_metadata
+        (singleton_id, schema_version, minimum_reader_version,
+         migrated_at_utc)
+      SELECT singleton_id, 3, 3, ?
+      FROM schema_metadata_v2_backup
+    ''',
+      [migratedAtUtc],
+    );
+    await customStatement('DROP TABLE schema_metadata_v2_backup');
+  }
+
   Future<void> _normalizeLegacyFollowUpInterval() {
     return customStatement('''
       UPDATE app_settings
@@ -188,13 +231,13 @@ class AppDatabase extends _$AppDatabase {
     ''');
   }
 
-  Future<void> _seedSchemaV3Rows(int now) async {
+  Future<void> _seedCurrentSchemaRows(int now) async {
     await customStatement(
       '''
         INSERT OR IGNORE INTO schema_metadata
           (singleton_id, schema_version, minimum_reader_version,
            migrated_at_utc)
-        VALUES (1, 3, 3, ?)
+        VALUES (1, 4, 4, ?)
       ''',
       [now],
     );
@@ -227,6 +270,12 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> _installReminderTriggers() async {
     for (final statement in reminderDatabaseTriggerStatements) {
+      await customStatement(statement);
+    }
+  }
+
+  Future<void> _installAnniversaryTriggers() async {
+    for (final statement in anniversaryDatabaseTriggerStatements) {
       await customStatement(statement);
     }
   }
@@ -320,6 +369,19 @@ const _schemaMetadataV2CreateStatement = '''
     CHECK (singleton_id = 1),
     CHECK (schema_version = 2),
     CHECK (minimum_reader_version = 1),
+    CHECK (migrated_at_utc >= 0)
+  )
+''';
+
+const _schemaMetadataV3CreateStatement = '''
+  CREATE TABLE schema_metadata (
+    singleton_id INTEGER NOT NULL PRIMARY KEY,
+    schema_version INTEGER NOT NULL,
+    minimum_reader_version INTEGER NOT NULL,
+    migrated_at_utc INTEGER NOT NULL,
+    CHECK (singleton_id = 1),
+    CHECK (schema_version = 3),
+    CHECK (minimum_reader_version = 3),
     CHECK (migrated_at_utc >= 0)
   )
 ''';

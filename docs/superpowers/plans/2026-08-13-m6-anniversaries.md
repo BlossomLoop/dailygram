@@ -512,6 +512,16 @@ git commit -m "test(m6): record anniversary acceptance evidence" -m "Co-authored
 
 ### Task 10: Review and close M6 status
 
+> 状态（2026-08-13）：需求自审、农历持久化校验缺口修复、文档和 fresh 最终质量门已完成；
+> 独立只读规格/质量双评审未闭合。`gstack-review` 本地安装缺少其声明的必读依赖，当前也没有
+> 创建评审子代理的授权，因此 Task 10 与 M6 总体保持 NO-GO。
+
+审计映射：FR-ANNIV-001/002/003/005/006 与 P-011～P-013 由 Task 1～5 的适配器、occurrence、
+schema v4、事务服务、页面/Today 投影覆盖；FR-ANNIV-004 由 Task 6～8 的 owner union、固定
+authority、Android payload/strict launch 与 recovery 覆盖；FR-TODAY-004/006 由 Task 5 的独立
+Today provider 与空/失败状态覆盖；性能、PII、test isolation、API 28/36 与正式产物由 Task 8～9
+覆盖。Task 10 自审新增农历不存在闰月/月长写前拒绝回归，不存在已知未映射需求。
+
 **Files:**
 - Modify: `README.md`
 - Modify: `docs/ARCHITECTURE.md`
@@ -523,7 +533,7 @@ git commit -m "test(m6): record anniversary acceptance evidence" -m "Co-authored
 - Modify: `docs/TOOLCHAIN.md`
 - Modify: `docs/superpowers/plans/2026-08-13-m6-anniversaries.md`
 
-- [ ] **Step 1: Perform requirement-by-requirement audit**
+- [x] **Step 1: Perform requirement-by-requirement audit**
 
 Map FR-ANNIV-001～006, FR-TODAY-004/006, P-011～P-013 and every design invariant to fresh source/test/device/artifact evidence. Any missing evidence keeps M6 incomplete.
 
@@ -531,15 +541,15 @@ Map FR-ANNIV-001～006, FR-TODAY-004/006, P-011～P-013 and every design invaria
 
 Review schema/migrations, lunar boundaries, reminder identity, goAsync/PI trust boundary, navigation generation fence, PII, accessibility, performance and test isolation. Fix every P0/P1/P2 through RED→GREEN before proceeding.
 
-- [ ] **Step 3: Update docs with verified facts only**
+- [x] **Step 3: Update docs with verified facts only**
 
 Mark M6 complete only if every gate is proved. Leave M7～M9 unchanged and keep iOS/Xiaomi/real TalkBack/real Launcher in their frozen later scope.
 
-- [ ] **Step 4: Run final quality gate and stale/link scans**
+- [x] **Step 4: Run final quality gate and stale/link scans**
 
 Expected: full quality gate exit 0, evidence checker GREEN, Markdown links GREEN, `git diff --check` clean, and no stale “M6 未开始” current-state claims.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add README.md docs

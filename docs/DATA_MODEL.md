@@ -192,6 +192,9 @@ ID，删除分钟只移除对应行，使投影稳定身份不因无关保存而
 | `enabled` | INTEGER | 0/1 |
 
 同一纪念日的 `(days_before, minute_of_day)` 唯一。
+每个纪念日最多 5 条启用提醒；事务服务在单事务中写入实体与提醒集合。数据库负责结构约束，
+公历实际月长、农历 1900～2100、闰月存在性与农历月长由 `LunarCalendarPort` 在任何持久化前
+校验。单次纪念日必须有年份；年度重复可以省略年份。
 
 ### 4.9 `scheduled_notifications`
 
@@ -329,6 +332,12 @@ schema v3 只新增提醒精度键，并复用既有 `notification_privacy` 与
 覆盖已有 `notification_privacy=true`。同时新增提醒配置、时间、调度投影和运行状态表。
 v2 → v3 的实际 SQL、Drift 快照和 minimum reader version 已由 M4A 执行计划、共享 fixture、
 迁移测试和 `database-contract-v3.json` 冻结；本段说明不替代这些可执行证据。
+
+schema v4 新增 `anniversaries`、`anniversary_reminders` 及对应索引，并把
+`scheduled_notifications.owner_type` 从仅 `habit` 扩展为封闭 union `habit/anniversary`。
+v1/v2/v3 均按顺序迁移到 v4，metadata 推进为 `4/4`；既有习惯、记录、小组件 binding 和提醒
+投影语义不变。共享 authority、Dart/Kotlin validator 和 fixture 的当前 SHA-256 为
+`cbf716335a5e3aa9793919f91fd219f05f44a04df672303fc9d404e49e2ce0df`。
 
 ### 4.14 `schema_metadata`
 

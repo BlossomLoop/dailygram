@@ -91,6 +91,32 @@ def check_checksum_closure(root: Path, metadata: dict) -> None:
             fail(f"checksum mismatch in {root}: {name}")
 
 
+def check_artifact_manifest(document: dict) -> None:
+    if document.get("schema_version") != "m6-task10-final-artifacts-v1":
+        fail("final artifact metadata schema mismatch")
+    if document.get("source_commit") != "1a4dec85994cb7dd5cd9eb2506b81a9234c69f45":
+        fail("final artifact source commit mismatch")
+    if document.get("quality_gate") != {
+        "status": "GREEN",
+        "flutter_tests": 1037,
+        "flutter_analyze_issues": 0,
+        "plugin_analyze_issues": 0,
+    }:
+        fail("final quality gate metadata mismatch")
+    artifacts = document.get("artifacts", {})
+    if set(artifacts) != {"app_debug", "app_release", "plugin_debug", "plugin_release"}:
+        fail("final artifact inventory mismatch")
+    for name, artifact in artifacts.items():
+        path = project / artifact.get("path", "")
+        if not path.is_file():
+            fail(f"final artifact is missing: {name}")
+        data = path.read_bytes()
+        if len(data) != artifact.get("size"):
+            fail(f"final artifact size mismatch: {name}")
+        if hashlib.sha256(data).hexdigest() != artifact.get("sha256"):
+            fail(f"final artifact hash mismatch: {name}")
+
+
 api28 = load_metadata(
     api28_root,
     "m6-task9-api28-evidence-v1",
@@ -176,15 +202,17 @@ artifacts = api36.get("artifacts", {})
 if set(artifacts) != {"app_debug", "app_release", "plugin_debug", "plugin_release"}:
     fail("artifact metadata inventory mismatch")
 for name, artifact in artifacts.items():
-    path = project / artifact.get("path", "")
-    if not path.is_file():
-        fail(f"artifact is missing: {name}")
-    data = path.read_bytes()
-    if len(data) != artifact.get("size"):
-        fail(f"artifact size mismatch: {name}")
-    if hashlib.sha256(data).hexdigest() != artifact.get("sha256"):
-        fail(f"artifact hash mismatch: {name}")
+    if not isinstance(artifact.get("size"), int) or artifact["size"] <= 0:
+        fail(f"captured artifact size is invalid: {name}")
+    if not re.fullmatch(r"[0-9a-f]{64}", artifact.get("sha256", "")):
+        fail(f"captured artifact hash is invalid: {name}")
 check_checksum_closure(api36_root, api36)
+
+final_artifacts = json.loads(read(
+    project / "docs/evidence",
+    "m6-task10-final-artifacts.json",
+))
+check_artifact_manifest(final_artifacts)
 
 for matrix, build_id in (
     (project / "docs/evidence/m6-api28-anniversary-matrix.md", api28["build_id"]),

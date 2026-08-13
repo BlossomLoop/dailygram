@@ -97,7 +97,7 @@ Flutter 侧使用 Drift 管理 schema、迁移和类型安全查询；底层仍�
 - 通过 `record_write` 事务登记 operation receipt、回读并核对完整身份、读取 habit/schedule/
   pause/current/generation，再按 `(habit_id, business_date)` UPSERT 一条 `habit_records`；
 - 记录提交后只读最新 reminder requested generation，并进入既有 WorkManager 协调；
-- 所有 SQL、列、谓词、参数、顺序、结果基数和影响行数均由 schema v3 authority 冻结，调用方
+- 所有 SQL、列、谓词、参数、顺序、结果基数和影响行数均由当前 schema v4 authority 冻结，调用方
   不能传入任意 SQL 或列名。
 
 原生模块不得：
@@ -148,7 +148,8 @@ Android 官方把可勾选集合项归为集合/控制型小组件。DailyGram �
 - 用户配置由提醒配置表保存，是业务源数据；`scheduled_notifications` 只是可清空重建的
   本地调度投影；
 - Dart `ReminderPlanner`：根据习惯、排期版本、暂停、记录、业务日和设备时间生成有界
-  的未来 7 个自然日候选计划；M6 再接入纪念日，不在 M4 提前实现；
+  的未来 7 个自然日习惯候选，并从同一 schema v4 快照生成纪念日候选；owner union 与公平选择
+  保证两类提醒共享容量但身份互不混淆；
 - Dart `ReminderReconciler`：比较期望计划与调度投影，按稳定 ID 幂等新增、取消和重试；
 - Dart `LocalNotificationScheduler`：封装调度、取消、权限、平台能力和诊断的跨平台接口；
 - Android Scheduler：通过 Kotlin 把具体计划映射到 AlarmManager 和 NotificationManager，
@@ -161,6 +162,19 @@ Android 官方把可勾选集合项归为集合/控制型小组件。DailyGram �
 习惯达标时取消当前业务日所有未触发的普通提醒和追提醒；撤销达标时只恢复未来计划。
 追提醒只挂在当天最后一个普通提醒后，Planner 不允许追提醒跨业务日。相同业务输入产生
 相同稳定计划 ID，平台调用失败后由下一次协调继续收敛。
+
+### 7.2 M6 纪念日提醒扩展
+
+- schema v4 新增 `anniversaries` 与 `anniversary_reminders` 权威表，`scheduled_notifications`
+  继续是可重建投影；
+- `lunar 1.7.8` 只通过 `LunarCalendarAdapter` 使用；事务服务在写入前验证 1900～2100、实际
+  闰月存在性与农历月长，第三方类型不越过适配器边界；
+- occurrence 使用设备当前本地自然日而非习惯业务日；年度缺失闰月按冻结规则回落，单次不存在
+  闰月或越界直接封闭失败；
+- anniversary payload v2 只含 owner identity 与最小名称快照。Kotlin 从冻结调度投影消费，
+  不临时读取纪念日业务表拼通知；
+- 通知启动目标是版本化 `anniversaryId`，Android 与 Dart 都执行 exact-shape/owner 校验和
+  generation fence；删除、归档或过期目标安全回今天页，不接受任意 route。
 
 业务写入不能等待系统 API，但必须先在同一 SQLite 事务中通过轻量 invalidation trigger 把
 受影响的 `scheduled` 投影转为 `cancel_pending` 并推进协调 generation。触发器不复制每周

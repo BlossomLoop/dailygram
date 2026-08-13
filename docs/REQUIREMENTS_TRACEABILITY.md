@@ -85,7 +85,7 @@ G5 设备与发布闭环
 | M4B Android 调度与恢复 | M4A | FR-REMINDER-006～008；P-015、P-019 平台能力 | `M4 设计` §4/6/8/9/14 | [`M4B`](superpowers/plans/2026-08-03-m4b-android-reminder-runtime.md)，Task 0～6 完成 | 全仓 882/882、API 36 plugin 59/59、App 默认安全门禁 7/7、显式 chain phase suite 5/5（其中 2 条真实链）、通知 cold/hot/Recents 与完整系统外路径矩阵 | headless、数据库、Alarm/渠道、Receiver CAS、真实通知、系统恢复、WorkManager 收敛、通知一次性导航与正式 APK 通过 | 完成；C1～C4 已关闭 |
 | M4C 页面、诊断与提醒验收 | M4B | FR-TODAY-001 提醒优先级；P-003、P-004、P-005、P-014、P-015、P-019 提醒部分 | `M4 设计` §7/10 | [`M4C`](superpowers/plans/2026-08-03-m4c-reminder-ui-device-acceptance.md)，Task 1～3 已完成 | Task 3：Flutter 940/940、analyze 0、格式 195/195、500 习惯固定 6 SELECT、Debug/Release APK 构建 | Xiaomi 真机矩阵仍待 | 进行中；详细状态以 M4C 计划为准 |
 | M5 Android 小组件 | M4C | FR-WIDGET-001～007；系统桌面入口 | [`M5 设计`](superpowers/specs/2026-08-10-m5-android-widget-design.md) | [`M5 计划`](superpowers/plans/2026-08-10-m5-android-widget.md)；Task 1～8 完成 | Flutter 984/984、plugin API 28/36 179/179、App 默认 10/10、性能/视觉宿主/冷进程/产物隔离 | API 28/36 子门 GREEN；真实 Launcher/TalkBack 与 Xiaomi 按计划留到 M9 | 完成 |
-| M6 纪念日 | M4C | FR-ANNIV-001～006、FR-TODAY-004/006 纪念日部分；P-011、P-012、P-013 | `PRD.md` §4.4/5.6、`DATA_MODEL.md` 纪念日表 | 阶段开始前建立 | 公历/农历/闰月/提醒 fixture | Android 模拟器；iOS 仅共享规则 | 概要基线 |
+| M6 纪念日 | M4C | FR-ANNIV-001～006、FR-TODAY-004/006 纪念日部分；P-011、P-012、P-013 | [`M6 设计`](superpowers/specs/2026-08-13-m6-anniversaries-design.md) | [`M6 计划`](superpowers/plans/2026-08-13-m6-anniversaries.md)；Task 1～9、Task 10 自审/修复/门禁完成 | Flutter 1037/1037、authority v4、500×5 性能、产物隔离 | API 28/36 plugin 180/180、App 13/13；独立双评审未闭合 | 部分完成 / NO-GO |
 | M7 日历与统计 | M3C；按路线在 M6 后 | FR-STATS-001～006、FR-RECORD-004 可见闭环；P-005、P-008、P-009、P-010 | `PRD.md` §5.7、`DATA_MODEL.md` §6 | 阶段开始前建立 | 统计规则、查询、图表、性能 | Android 模拟器大数据路径 | 概要基线 |
 | M8 隐私、应用锁与备份 | M4/M5/M6 | FR-PRIVACY-004～006、FR-BACKUP-001～007；P-001、P-014、P-016、P-017、P-019 | `PRD.md` §5.8/5.9、`ARCHITECTURE.md` §8/9 | 阶段开始前建立 | 密码学容器、临时库、原子恢复、失败回滚 | Android/iOS fixture 互导；Xiaomi | 概要基线 |
 | M9 Beta 硬化 | M5～M8 | 全部持续门禁与发布闭环 | 全局基线 + 所有冻结计划 | 阶段开始前建立 | 全回归、升级、Release manifest | Xiaomi 14 天；iOS Simulator 预览 | 概要基线 |
@@ -144,3 +144,17 @@ projection/binding、原子记录、RemoteViews、配置/安全导航以及刷�
 [`m5-api36-widget-matrix.md`](evidence/m5-api36-widget-matrix.md)；API 28 fresh closed matrix 见
 [`m5-api28-widget-matrix.md`](evidence/m5-api28-widget-matrix.md)。两端自动化子门均为 GREEN。
 真实 Launcher、实际 TalkBack 和 Xiaomi 真机按计划保留到 M9，不作为 M5 完成门。
+
+## 8. M6 当前执行门
+
+M6 G1 设计、G2 工程评审、G3 详细计划以及 Task 1～9 已完成；Task 10 已完成逐需求自审、
+农历写前校验缺口 RED→GREEN、文档同步与 fresh 最终质量门。FR-ANNIV-001～006、
+FR-TODAY-004/006 纪念日部分及 P-011～P-013 均可追踪到 schema v4、领域/仓储、页面、
+提醒 authority/runtime、strict launch、API 28/36 和正式产物证据。原始矩阵见
+[`m6-api28-anniversary-matrix.md`](evidence/m6-api28-anniversary-matrix.md) 与
+[`m6-api36-anniversary-matrix.md`](evidence/m6-api36-anniversary-matrix.md)。
+
+当前未关闭项只有 Task 10 独立只读规格/质量双评审。`gstack-review` 的本地安装缺少技能声明的
+必读文件，且当前没有创建评审子代理的授权，因此不能把等价自审冒充独立评审。M6 总体保持
+**NO-GO**，不得进入 M7；iOS/Xiaomi/真实 Launcher/TalkBack 仍按设计留到 M9，不构成新的 M6
+缺口。

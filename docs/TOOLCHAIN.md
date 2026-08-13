@@ -229,6 +229,33 @@ SHA-256: f48aae926045a696162c3016f67851013f026bf36030bc8aec912eaf08423c30
 fresh 通过 plugin 179/179、App 默认 10/10 与显式 fixture 3/3，详见
 [`m5-api28-widget-matrix.md`](evidence/m5-api28-widget-matrix.md)。
 
+### M6 API 28/36 纪念日验收
+
+2026-08-13 使用既有 ARM64 AVD 完成 M6 Task 9；未连接物理设备、未创建或 wipe AVD：
+
+- `DailyGram_API_28`：plugin 180/180、App 默认 13/13、显式 schema v4 fixture 1/1，strict
+  cold/hot 周年纪念日启动 GREEN；
+- `DailyGram_API_36`：plugin 180/180、App 默认 13/13、显式 fixture 1/1，并覆盖 strict
+  cold/hot、HOME → `am kill` → Recents 新 PID 不重放、BOOT/timezone/通知与 2x/240dp/深色/
+  semantics；
+- 设备证据采集源提交为 `8e27d59`，原始证据提交为 `cedff0d`；矩阵见
+  [`m6-api28-anniversary-matrix.md`](evidence/m6-api28-anniversary-matrix.md) 与
+  [`m6-api36-anniversary-matrix.md`](evidence/m6-api36-anniversary-matrix.md)；
+- Task 10 农历写前校验修复 `1a4dec8` 后 fresh 质量门：格式 250/0、Flutter 1037/1037、
+  Flutter/package analyze 0、Debug/Release APK+AAR、JVM 契约/身份、Manifest/权限/测试内容
+  隔离全部 GREEN；
+- 最终 APK：Debug 205424266 bytes，SHA-256
+  `f6136bfc893d1bba6a11e5d3a6ef13108f1d65b39b8013c7e40186925921605f`；Release
+  70424534 bytes，SHA-256
+  `76873cbb4e603b5095ee65663ee6e8e4cbccafbefe97671d5fb0e5272c4584af`；
+- 插件 AAR 未被 Dart-only 修复改变：Debug 755733 bytes，SHA-256
+  `18c1cceb964f5458b40e3f51b3ce21c34bbcb3f70e873f54cc0ff61333a4d63f`；Release
+  719452 bytes，SHA-256
+  `a0a1796b1bc929bff8e8aefd49d0a605f57647d3ff2db82bc62dd7a479fcb807`。
+
+当前 M6 功能与两个 Android API 子门为 GREEN，但独立双评审尚未闭合，因此里程碑总体仍
+NO-GO。真实 iOS、Xiaomi、Launcher/TalkBack 继续留在 M9。
+
 ## 7. 未完成项
 
 - 完整 Xcode 尚未安装；

@@ -235,6 +235,15 @@ Debug/Release APK+AAR 子门均通过。真实 Launcher、实际 TalkBack 和 Xi
 **需求与页面覆盖：** FR-ANNIV-001～006，以及 FR-TODAY-004 的纪念日数据；
 P-011～P-013。
 
+**设计与计划：**
+[`M6 纪念日设计`](superpowers/specs/2026-08-13-m6-anniversaries-design.md)；
+[`M6 纪念日实施计划`](superpowers/plans/2026-08-13-m6-anniversaries.md)。
+
+**当前状态：部分完成 / NO-GO。** Task 1～9 已完成；Task 10 的逐需求自审、农历闰月/月长
+写前校验修复、文档更新及 fresh 最终质量门已完成。API 28/36 均通过 plugin 180/180、App
+默认 13/13，API 36 另有 strict cold/hot、进程恢复、系统事件和视觉语义证据。独立只读规格/
+质量双评审尚未闭合，因此不能标记 M6 完成或进入 M7。
+
 ### 交付
 
 - 公历/农历创建与编辑；
@@ -340,18 +349,18 @@ Skill 负责约束工作流和复审；具体 Flutter、SQLite、Kotlin 实现�
 总计划不维护阶段完成状态；实时状态和证据只查看
 [`DELIVERY_STATUS.md`](DELIVERY_STATUS.md)。
 
-M5 设备兼容性门已关闭：Task 1～8 完成，API 28/36 closed matrix 均为 GREEN。
-真实 Launcher、实际 TalkBack 和 Xiaomi 真机留到 M9 最终设备阶段。当前执行门转向 M6，
-不得把 M9 真机范围反向计入 M5。
+M5 设备兼容性门已关闭：Task 1～8 完成，API 28/36 closed matrix 均为 GREEN。M6 Task 1～9、
+API 28/36 子门及 Task 10 自审/最终门禁已完成，当前执行门只剩独立双评审。真实 Launcher、
+实际 TalkBack、Xiaomi 真机和 iOS 留到 M9 最终设备阶段，不得反向计入 M5/M6。
 
 ### 13.1 当前开发迭代与远端基线
 
-当前分支为 `codex/m4c-reminder-ui-device-acceptance`，M5 实现与验收已形成连续本地提交，
-最新验收提交为 `620aba0`；本次仅剩状态文档待提交，未 push。历史 M4 基线和
-验证数据保留在下文，仅作为既有证据，不代表当前 M5 门禁状态。
+当前分支为 `codex/m4c-reminder-ui-device-acceptance`，M6 实现、设备验收及自审修复已形成连续
+本地提交；Task 9 证据提交为 `cedff0d`，最新代码提交为 `1a4dec8`，未 push。历史 M4/M5
+基线和验证数据保留在下文，仅作为既有证据，不代表当前 M6 门禁状态。
 
-当前开发目标为 **进入 M6 前的状态收口**。API 28 closed matrix 已完成；真实 Launcher、TalkBack
-和 Xiaomi 真机验收仍按计划留到 M9。本轮不执行真机验证，也不提前实现 M6～M9 业务。
+当前开发目标为 **关闭 M6 Task 10 独立双评审**。API 28/36 closed matrix 与 fresh 质量门均已
+完成；真实 Launcher、TalkBack、Xiaomi 与 iOS 验收仍按计划留到 M9。本轮不提前实现 M7～M9。
 进入条件已满足：Task 4 的系统恢复与 Task 5 的通知冷/热启动一次消费、真实最近任务进程恢复、
 正式产物隔离与独立双复审均通过。Task 4 authority SHA-256 为
 `5b50803ef31e014077a31ecf8b8eb2ed9e59defda647b19db08af2af6d73bd08`；全仓 859/859、
@@ -387,5 +396,6 @@ RED→GREEN 回归关闭。
 每个检查点先刷新对应计划和 `DELIVERY_STATUS.md`，再展示拟提交文件与新鲜验证证据；未经用户
 明确确认不得 commit/push。检查点之间禁止复用脏工作区或把后续任务代码提前混入当前提交。
 
-M5 已完成设计、实现、API 28/36 自动化与证据收口。M6～M9 保持概要基线，只有轮到对应阶段时才进入 G1 设计；不得把概要范围描述为
-已完成方案或可执行任务。
+M5 已完成设计、实现、API 28/36 自动化与证据收口。M6 已完成设计、Task 1～9、API 28/36
+设备子门和 Task 10 自审/门禁，但在独立双评审完成前保持 NO-GO。M7～M9 继续保持概要基线，
+只有轮到对应阶段时才进入 G1 设计；不得把概要范围描述为已完成方案或可执行任务。

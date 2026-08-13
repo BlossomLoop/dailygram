@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "regular-fourth-month-2020",
+      "lunar": {
+        "year": 2020,
+        "month": 4,
+        "day": 1,
+        "leap_month": false
+      },
+      "expected_solar": "2020-04-23",
+      "expected_month_length": 30
+    },
+    {
+      "id": "leap-fourth-month-2020",
+      "lunar": {
+        "year": 2020,
+        "month": 4,
+        "day": 1,
+        "leap_month": true
+      },
+      "expected_solar": "2020-05-23",
+      "expected_month_length": 29
+    },
+    {
+      "id": "new-year-2024",
+      "lunar": {
+        "year": 2024,
+        "month": 1,
+        "day": 1,
+        "leap_month": false
+      },
+      "expected_solar": "2024-02-10",
+      "expected_month_length": 29
+    }
+  ]
+}

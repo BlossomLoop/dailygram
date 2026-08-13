@@ -41,7 +41,7 @@
 - Create: `test/fixtures/anniversaries/anniversary_cases_loader.dart`
 - Create: `test/features/anniversaries/data/lunar_calendar_adapter_test.dart`
 
-- [ ] **Step 1: Write the failing adapter and fixture tests**
+- [x] **Step 1: Write the failing adapter and fixture tests**
 
 Define DailyGram-owned records and test positive/negative lunar months without exposing package types:
 
@@ -67,13 +67,13 @@ expect(
 
 Fixture JSON has exact fields `id`, `lunar`, `expectedSolar`, `expectedMonthLength` and rejects extra/missing keys.
 
-- [ ] **Step 2: Run the focused test and verify RED**
+- [x] **Step 2: Run the focused test and verify RED**
 
 Run: `flutter test --no-pub test/features/anniversaries/data/lunar_calendar_adapter_test.dart`
 
 Expected: compile failure because `LunarCalendarAdapter`, `LocalDate`, and the dependency do not exist.
 
-- [ ] **Step 3: Add the exact dependency and minimal adapter**
+- [x] **Step 3: Add the exact dependency and minimal adapter**
 
 Add `lunar: 1.7.8`. Use the upstream negative-month convention only inside the adapter:
 
@@ -88,7 +88,7 @@ return LocalDate(solar.getYear(), solar.getMonth(), solar.getDay());
 
 Reject years outside 1900～2100 before invoking upstream code.
 
-- [ ] **Step 4: Verify GREEN and dependency isolation**
+- [x] **Step 4: Verify GREEN and dependency isolation**
 
 Run:
 

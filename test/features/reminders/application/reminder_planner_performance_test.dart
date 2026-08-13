@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:dailygram/core/database/app_database.dart' as drift_db;
 import 'package:dailygram/core/database/database_connection.dart';
 import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_occurrence_service.dart';
+import 'package:dailygram/features/anniversaries/data/lunar_calendar_adapter.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_planning_repository.dart';
@@ -65,7 +67,7 @@ void main() {
   );
 
   test(
-    'snapshot loads 500 habits from a real file in six fixed queries',
+    'snapshot loads 500 habits from a real file in seven fixed queries',
     () async {
       const sampleCount = 5;
       final temporaryDirectory = await Directory.systemTemp.createTemp(
@@ -118,7 +120,7 @@ void main() {
           const ReminderPlanner().plan(loaded).candidates,
           hasLength(21000),
         );
-        expect(counter.selects, 6);
+        expect(counter.selects, 7);
         expect(counter.transactions, 1);
         expect(counter.inserts, 0);
         expect(counter.updates, 0);
@@ -139,11 +141,68 @@ void main() {
         'snapshot build=${kDebugMode ? 'debug' : 'profile/release'} '
         'habits=$habitCount samples=${_milliseconds(samples)} '
         'median_ms=${median.inMicroseconds / 1000} '
-        'p95_ms=${p95.inMicroseconds / 1000} selects=6',
+        'p95_ms=${p95.inMicroseconds / 1000} selects=7',
       );
 
       expect(median, lessThanOrEqualTo(const Duration(milliseconds: 500)));
       expect(p95, lessThanOrEqualTo(const Duration(milliseconds: 500)));
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
+
+  test(
+    'snapshot loads 500 anniversary owners in eight fixed queries',
+    () async {
+      const anniversaryCount = 500;
+      final temporaryDirectory = await Directory.systemTemp.createTemp(
+        'dailygram-anniversary-snapshot-',
+      );
+      final counter = _StatementCounter();
+      final database = drift_db.AppDatabase(
+        NativeDatabase(
+          File('${temporaryDirectory.path}/snapshot.sqlite'),
+          setup: configureNativeDatabase,
+        ).interceptWith(counter),
+      );
+      addTearDown(() async {
+        await database.close();
+        await temporaryDirectory.delete(recursive: true);
+      });
+      await database.customSelect('SELECT 1').getSingle();
+      await _seedAnniversarySnapshotFixture(database, anniversaryCount);
+      final repository = DriftReminderPlanningSnapshotRepository(database);
+      const planner = ReminderPlanner(
+        anniversaryOccurrenceService: AnniversaryOccurrenceService(
+          lunarCalendar: LunarCalendarAdapter(),
+        ),
+      );
+
+      counter.clear();
+      final stopwatch = Stopwatch()..start();
+      final loaded = await repository.load(
+        capturedAtUtc: capturedAtUtc,
+        timezoneId: 'Asia/Shanghai',
+        platformCapacity: 128,
+      );
+      final result = planner.plan(loaded);
+      stopwatch.stop();
+
+      expect(loaded.anniversaries, hasLength(anniversaryCount));
+      expect(result.candidates, hasLength(anniversaryCount));
+      expect(
+        result.candidates.map((plan) => plan.owner).toSet(),
+        hasLength(anniversaryCount),
+      );
+      expect(counter.selects, 8);
+      expect(counter.transactions, 1);
+      expect(counter.inserts, 0);
+      expect(counter.updates, 0);
+      expect(counter.deletes, 0);
+      expect(counter.customWrites, 0);
+      expect(
+        stopwatch.elapsed,
+        lessThanOrEqualTo(const Duration(milliseconds: 500)),
+      );
     },
     timeout: const Timeout(Duration(minutes: 3)),
   );
@@ -185,9 +244,9 @@ void main() {
           expect(coldPrepared.readyToSchedule, hasLength(128));
           _expectFixedDiffStatements(
             counter,
-            customWrites: 255,
+            customWrites: 278,
             customWriteReason:
-                'one expiry write plus 254 chunks of at most 83 plans',
+                'one expiry write plus 277 chunks of at most 76 plans',
           );
           coldSamples.add(coldStopwatch.elapsed);
 
@@ -274,7 +333,7 @@ void main() {
         'samples=${_milliseconds(coldSamples)} '
         'median_ms=${coldMedian.inMicroseconds / 1000} '
         'p95_ms=${coldP95.inMicroseconds / 1000} '
-        'selects=3 custom_writes=255',
+        'selects=3 custom_writes=278',
       );
       // ignore: avoid_print
       print(
@@ -474,6 +533,47 @@ Future<void> _seedSnapshotFixture(
           ),
         );
       }
+    }
+  });
+}
+
+Future<void> _seedAnniversarySnapshotFixture(
+  drift_db.AppDatabase database,
+  int anniversaryCount,
+) {
+  const now = 1;
+  return database.batch((batch) {
+    for (var index = 0; index < anniversaryCount; index++) {
+      final id = 'performance-anniversary-${index.toString().padLeft(3, '0')}';
+      batch.insert(
+        database.anniversaries,
+        drift_db.AnniversariesCompanion.insert(
+          id: id,
+          name: 'Performance anniversary $index',
+          calendarType: 'gregorian',
+          month: 8,
+          day: 15,
+          isLeapMonth: 0,
+          repeatYearly: 1,
+          colorToken: 'rose',
+          sortOrder: index,
+          status: 'active',
+          createdAtUtc: now,
+          updatedAtUtc: now,
+        ),
+      );
+      batch.insert(
+        database.anniversaryReminders,
+        drift_db.AnniversaryRemindersCompanion.insert(
+          id: '$id-reminder',
+          anniversaryId: id,
+          daysBefore: 0,
+          minuteOfDay: 9 * 60,
+          enabled: 1,
+          createdAtUtc: now,
+          updatedAtUtc: now,
+        ),
+      );
     }
   });
 }

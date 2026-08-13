@@ -6,7 +6,7 @@ import java.io.ByteArrayInputStream
 object DatabaseContractTest {
     @JvmStatic
     fun main(args: Array<String>) {
-        val databaseAuthority = resource("database-contract-v3.json")
+        val databaseAuthority = resource("database-contract-v4.json")
         val reminderAuthority = resource("reminder_contract_v1.json")
         val widgetRules = resource("widget_rules_v1.json")
 
@@ -15,6 +15,28 @@ object DatabaseContractTest {
         DatabaseContract.verifyStructure(databaseAuthority)
         val widgetGateway = StrictJson.parseObject(databaseAuthority)
             .requiredObject("kotlinGateway")
+        val anniversarySnapshot = widgetGateway.requiredArray("transactions")
+            .map { it.requiredObject() }
+            .singleOrNull { it.requiredString("id") == "anniversary_reminder_snapshot" }
+        check(anniversarySnapshot != null) {
+            "anniversary_reminder_snapshot authority is missing."
+        }
+        check(anniversarySnapshot.requiredBoolean("readOnly"))
+        check(anniversarySnapshot.requiredLong("maximumExecutionsPerOperation") == 1L)
+        check(anniversarySnapshot.requiredArray("orderedOperationIds").size == 2)
+        check(
+            anniversarySnapshot.requiredObject("payloadShape")
+                .requiredArray("exactFields")
+                .map { it as String } ==
+                listOf(
+                    "ownerType",
+                    "ownerId",
+                    "name",
+                    "occurrenceDate",
+                    "payloadVersion",
+                    "scheduleRevision",
+                ),
+        )
         val widgetRefreshSnapshot = widgetGateway.requiredArray("transactions")
             .map { it.requiredObject() }
             .singleOrNull { it.requiredString("id") == "widget_refresh_snapshot" }
@@ -841,8 +863,8 @@ object DatabaseContractTest {
         check(acceptedMutations.isEmpty()) { "Accepted mutations: $acceptedMutations" }
         check(wrongFailures.isEmpty()) { "Non-contract failures: $wrongFailures" }
         check(DatabaseContract.DATABASE_FILE_NAME == "dailygram.sqlite")
-        check(DatabaseContract.SCHEMA_VERSION == 3)
-        check(DatabaseContract.MINIMUM_READER_VERSION == 3)
+        check(DatabaseContract.SCHEMA_VERSION == 4)
+        check(DatabaseContract.MINIMUM_READER_VERSION == 4)
         check(DatabaseContract.BUSY_TIMEOUT_MILLIS == 3000)
         val overflowingPrimaryKey = replaceWithinTable(
             databaseAuthority,

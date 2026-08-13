@@ -1,14 +1,14 @@
-# DailyGram 共享数据库契约 v3
+# DailyGram 共享数据库契约 v4
 
-`database-contract-v3.json` 是 Flutter 与 Kotlin 数据库网关当前共同使用的机器可读权威。v1/v2 JSON 作为历史契约永久冻结。Dart 文件只映射版本、数据库文件、busy timeout 和操作 ID 白名单，不维护第二份 schema。任何表、列、类型、可空性或主键位置变化，都必须先更新当前 JSON，并通过真实 Drift `PRAGMA table_info` 契约测试。
+`database-contract-v4.json` 是 Flutter 与 Kotlin 数据库网关当前共同使用的机器可读权威。v1/v2/v3 JSON 作为历史契约永久冻结。Dart 文件只映射版本、数据库文件、busy timeout 和操作 ID 白名单，不维护第二份 schema。任何表、列、类型、可空性或主键位置变化，都必须先更新当前 JSON，并通过真实 Drift `PRAGMA table_info` 契约测试。
 
 ## 版本与打开规则
 
-- 当前 contract version、schema version 和 minimum reader version 均为 `3`。
+- 当前 contract version、schema version 和 minimum reader version 均为 `4`。
 - `schema_metadata.singleton_id` 固定为 `1`。
 - 生产数据库名为 `dailygram`，文件名为 `dailygram.sqlite`，busy timeout 为 `3000 ms`。
 - Kotlin 必须先读取 `schema_metadata`；schema 或 minimum reader 不匹配时拒绝读写，并提示用户打开 Flutter 应用处理升级。
-- Kotlin 必须直接加载同一个当前 `database-contract-v3.json` 执行 instrumentation contract test，不复制或手写另一份表结构。v1/v2 文件不得作为新网关实现的当前契约。
+- Kotlin 必须直接加载同一个当前 `database-contract-v4.json` 执行 contract test，不复制或手写另一份表结构。v1/v2/v3 文件不得作为新网关实现的当前契约。
 - Kotlin 不创建表、不迁移、不修改 `PRAGMA user_version`。迁移只由 Flutter/Drift 管理。
 
 ## 日期区间语义
@@ -16,6 +16,17 @@
 - `habit_schedule_versions.effective_from` 包含当天，`effective_until` 不包含当天，即 `[effective_from, effective_until)`。
 - `habit_pauses.starts_on` 和 `ends_on` 都包含当天，即闭区间 `[starts_on, ends_on]`；`ends_on = null` 表示开放暂停。
 - 所有业务日使用严格 `YYYY-MM-DD`，不得按 UTC 日期替代设备业务日。
+
+## 周年纪念提醒快照
+
+M6 在 schema v4 新增 `anniversaries` 与 `anniversary_reminders`，但不修改冻结的 v3 表语义。周年纪念提醒规划只能进入 `anniversary_reminder_snapshot` 短只读原子事务，顺序固定为：
+
+1. `read_reminder_planning_anniversaries` 只读取 `status = 'active'` 的 13 个封闭字段，并按 `sort_order, id` 排序；
+2. 仅当 active owner 非空时执行 `read_reminder_planning_anniversary_reminders`，以同一份 `active_anniversary_ids` JSON array 读取 enabled reminder 的 7 个封闭字段，并按 `anniversary_id, id` 排序。
+
+`active_anniversary_ids` 必须是非空、去重、非空白字符串数组，最多 500 项；未知字段、错误类型、重复项、空数组或超限均封闭失败。两条 SQL、执行次数、事务顺序与 same-source 绑定由 `exactSqlByOperationId`、`maxExecutionCountByOperationId` 和 `sameSourceBindings` 冻结。
+
+周年纪念通知 payload 固定为 v2，字段严格且仅有 `ownerType`、`ownerId`、`name`、`occurrenceDate`、`payloadVersion`、`scheduleRevision`；`ownerType` 必须为 literal `anniversary`，`name` 可空，其余类型与边界由契约冻结，UTF-8 编码后不得超过 1024 bytes。习惯提醒继续使用既有 v1 payload，不得把两种 owner 的字段混合或回退为歧义 `habitId`。
 
 ## Kotlin 读取白名单
 
@@ -35,6 +46,7 @@ Kotlin 只能执行 JSON `allowedOperations` 中 action、table、columns、pred
 - 按固定 `scheduled` 状态与 UTC 边界读取到期或未来提醒投影；系统恢复专用读取只返回 `fire_at_utc > now_utc`，等于当前时刻的提醒不纳入 BOOT 恢复；
 - Receiver 仅在 `receiver_delivery_claim` 短事务中，按触发稳定 ID/revision 读取锚点，并按同一 `owner_type + owner_id + business_date` 读取已经到期的 `scheduled` 候选；
 - 按 singleton `1` 读取脱敏 reminder runtime 状态。
+- 在 `anniversary_reminder_snapshot` 中按固定 active owner 集合读取周年纪念及其 enabled reminder；不得接受调用方传入表名、列名、排序、状态 literal 或 SQL。
 
 `equals`、`in`、`less_than`、`less_than_or_equal`、`greater_than`、`greater_than_or_equal`、`is_null_or_greater_than` 和 `is_null_or_greater_than_or_equal` 是封闭的 predicate operator 集合。`greater_than` 仅表达系统恢复的严格未来边界；`less_than` 用于 generation overflow 门和 `completed_generation < processed_generation` 的单调完成门；后两个 nullable operator 分别表达上界的“为空或严格大于”和“为空或大于等于”，对应 schedule 结束日不含、pause 结束日包含。`many`、`zero_or_one`、`exactly_one` 是封闭的结果基数集合；写操作的结果基数表示该步骤实际执行时允许影响的行数。
 
@@ -50,7 +62,7 @@ Kotlin 只能执行 JSON `allowedOperations` 中 action、table、columns、pred
 4. 执行 `read_widget_record_generation`，严格校验 singleton、INTEGER 类型及 generation 小于 Int64 上限；
 5. 校验全部通过后，按 `(habit_id, business_date)` UPSERT 一条 `habit_records` 聚合记录。
 
-重复 `operation_id` 且 receipt 任一字段不一致时必须回滚并返回契约失败；完全一致时为 no-op，不执行四个业务校验读取、不再次修改聚合记录，也不重复推进 generation。`affectedRowsByOutcome` 只描述 DML 影响行：applied 固定为 receipt `1` + record `1` = total `2`，duplicate 固定为 receipt `0` + record `0` = total `0`；SELECT 结果行不计入该总数。任何 outcome 的步骤或 total 不符都整体回滚。generation 只由 schema v3 的 `habit_records` trigger 推进，Kotlin gateway 不直接写 generation；事务提交后才允许读取最新 requested generation 并 enqueue。UPSERT 插入字段必须与 JSON 中 `upsert_habit_record.columns` 完全一致；冲突更新只允许：
+重复 `operation_id` 且 receipt 任一字段不一致时必须回滚并返回契约失败；完全一致时为 no-op，不执行四个业务校验读取、不再次修改聚合记录，也不重复推进 generation。`affectedRowsByOutcome` 只描述 DML 影响行：applied 固定为 receipt `1` + record `1` = total `2`，duplicate 固定为 receipt `0` + record `0` = total `0`；SELECT 结果行不计入该总数。任何 outcome 的步骤或 total 不符都整体回滚。generation 只由 schema v4 继承的 `habit_records` trigger 推进，Kotlin gateway 不直接写 generation；事务提交后才允许读取最新 requested generation 并 enqueue。UPSERT 插入字段必须与 JSON 中 `upsert_habit_record.columns` 完全一致；冲突更新只允许：
 
 - `value_milli`
 - `is_complete`
@@ -97,13 +109,11 @@ JSON 白名单是封闭集合。未知字段、重复 object key、重复表/列
 
 ## 迁移与未来版本门禁
 
-- 当前 schema v3 尚未发布；`notification_cancellation_debts` 直接纳入原始 v2 → v3
-  迁移、v3 snapshot 与 fixture，不新增虚构的 v3 → v3 路径，也不提升版本号。
-- `test/fixtures/database/schema_v1.sqlite` 和 `schema_v2.sqlite` 是冻结的真实历史数据库。当前 v3 reader 必须严格按 v1 → v2 → v3 或 v2 → v3 路径升级；除 schema metadata 的版本和迁移时间外，所有既有行字段必须逐值保持，新增默认设置不得覆盖既有值。
-- `test/fixtures/database/schema_v3.sqlite` 是当前真实 v3 数据库，包含五张提醒表（含独立取消债务投影）、runtime singleton、提醒默认设置和非个人 canary。其真实 `PRAGMA table_info` 必须与 `database-contract-v3.json` 一致。
-- `test/fixtures/database/future_schema.sqlite` 将 SQLite `user_version`、schema metadata 和 canary schema 提升到版本 `4`。v3 reader 必须在任何业务写入发生前拒绝它；拒绝前后数据库文件须逐字节一致，且不得残留 `-wal`、`-shm` 或 `-journal` sidecar。
+- v1/v2/v3 fixture 与对应 JSON 是冻结的真实历史状态。当前 v4 reader 必须严格按顺序升级到 v4；除 schema metadata 的版本和迁移时间外，所有既有行字段必须逐值保持，新增周年纪念表不得覆盖既有值。
+- `test/fixtures/database/schema_v4.sqlite` 是当前真实 v4 数据库，包含 `anniversaries`、`anniversary_reminders`、既有提醒/runtime/widget 表和非个人 canary。其真实 `PRAGMA table_info` 必须与 `database-contract-v4.json` 一致。
+- `test/fixtures/database/future_schema.sqlite` 将 SQLite `user_version`、schema metadata 和 canary schema 提升到版本 `5`。v4 reader 必须在任何业务写入发生前拒绝它；拒绝前后数据库文件须逐字节一致，且不得残留 `-wal`、`-shm` 或 `-journal` sidecar。
 - `foreign_keys` 和 busy timeout 可在版本门禁前作为连接级配置启用；`journal_mode = WAL` 等会持久化到数据库文件的配置，只能在 SQLite schema version 与 schema metadata 全部验证通过后执行。有效数据库完成打开后仍必须处于 WAL 模式。
 - 已有数据库缺少 metadata、metadata 不恰好包含一条 `singleton_id = 1` 的记录、版本小于 `1`、minimum reader 小于 `1` 或 minimum reader 大于 schema version 时，均视为损坏并明确拒绝打开。
 - metadata 内部版本关系合法时，schema version 或 minimum reader 高于当前 reader 才按未来版本拒绝；Kotlin 仍不得迁移或修改 `PRAGMA user_version`，只能提示用户通过 Flutter 应用升级。
-- 四份 fixture 由 `tool/generate_database_fixtures.dart` 分别从冻结的 v1/v2 snapshot 和当前 `test/drift/drift_schema_v3.json` 确定性生成，使用固定 ID、固定 UTC 毫秒值和虚构 canary 文本，不读取设备或用户数据。
-- schema v3 保留 v1/v2 snapshot、契约和 fixture，并在 Flutter/Drift 中提供唯一顺序迁移及数据保持断言；不得用仅从最新 schema 新建数据库的测试替代真实升级入口。
+- 五份 fixture 由 `tool/generate_database_fixtures.dart` 分别从冻结的 v1/v2/v3 snapshot 和当前 `test/drift/drift_schema_v4.json` 确定性生成，使用固定 ID、固定 UTC 毫秒值和虚构 canary 文本，不读取设备或用户数据。
+- schema v4 保留 v1/v2/v3 snapshot、契约和 fixture，并在 Flutter/Drift 中提供唯一顺序迁移及数据保持断言；不得用仅从最新 schema 新建数据库的测试替代真实升级入口。

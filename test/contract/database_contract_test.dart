@@ -18,7 +18,7 @@ void main() {
       File('docs/contracts/database-contract-v1.json').readAsStringSync(),
     );
     contract = _decodeStrictJson(
-      File('docs/contracts/database-contract-v3.json').readAsStringSync(),
+      File('docs/contracts/database-contract-v4.json').readAsStringSync(),
     );
     _validateContractShape(v1Contract);
     _validateContractShape(contract);
@@ -80,23 +80,63 @@ void main() {
     },
   );
 
-  test('v3 preserves every v2 gateway operation', () {
-    final v2 = _decodeStrictJson(
-      File('docs/contracts/database-contract-v2.json').readAsStringSync(),
-    );
-    final v2Operations = _objects(
-      _object(v2['kotlinGateway'], 'v2.kotlinGateway')['allowedOperations'],
-      'v2.allowedOperations',
+  test('v4 preserves every v3 gateway operation', () {
+    final v3 = _decodeStrictJson(
+      File('docs/contracts/database-contract-v3.json').readAsStringSync(),
     );
     final v3Operations = _objects(
-      _object(
-        contract['kotlinGateway'],
-        'v3.kotlinGateway',
-      )['allowedOperations'],
+      _object(v3['kotlinGateway'], 'v3.kotlinGateway')['allowedOperations'],
       'v3.allowedOperations',
     );
-    expect(v3Operations, containsAll(v2Operations));
+    final v4Operations = _objects(
+      _object(
+        contract['kotlinGateway'],
+        'v4.kotlinGateway',
+      )['allowedOperations'],
+      'v4.allowedOperations',
+    );
+    expect(v4Operations, containsAll(v3Operations));
   });
+
+  test(
+    'anniversary reminder snapshot authority is exact and mutation resistant',
+    () {
+      final transaction = _transactionById(
+        contract,
+        databaseContractAnniversaryReminderSnapshotTransactionId,
+      );
+      expect(transaction, _expectedAnniversaryReminderSnapshotTransaction);
+      for (final entry in _expectedAnniversaryReminderOperationShapes.entries) {
+        expect(_operationById(contract, entry.key), entry.value);
+      }
+
+      for (final mutation in <void Function(Map<String, Object?>)>[
+        (value) => _operationById(
+          value,
+          'read_reminder_planning_anniversaries',
+        )['columns'] = ['id'],
+        (value) => _operationById(
+          value,
+          'read_reminder_planning_anniversary_reminders',
+        )['transaction'] = 'none',
+        (value) => _transactionById(
+          value,
+          databaseContractAnniversaryReminderSnapshotTransactionId,
+        )['maximumExecutionsPerOperation'] = 2,
+        (value) => _object(
+          _transactionById(
+            value,
+            databaseContractAnniversaryReminderSnapshotTransactionId,
+          )['payloadShape'],
+          'payloadShape',
+        )['exactFields'] = ['ownerType'],
+      ]) {
+        final mutated = _clone(contract);
+        mutation(mutated);
+        expect(() => _validateContractShape(mutated), throwsStateError);
+      }
+    },
+  );
 
   test(
     'widget refresh snapshot authority is closed and mutation resistant',
@@ -319,7 +359,7 @@ void main() {
           .map((table) => table['name'] as String)
           .toSet();
 
-      expect(contractTableNames, hasLength(13));
+      expect(contractTableNames, hasLength(15));
       expect(contractTableNames, actualTableNames);
 
       for (final table in tableContracts) {
@@ -346,9 +386,9 @@ void main() {
     },
   );
 
-  test('v3 fixture PRAGMA and defaults match the current contract', () {
+  test('v4 fixture PRAGMA and defaults match the current contract', () {
     final fixture = sqlite.sqlite3.open(
-      'test/fixtures/database/schema_v3.sqlite',
+      'test/fixtures/database/schema_v4.sqlite',
     );
     try {
       expect(
@@ -418,8 +458,8 @@ void main() {
         }
         expect(after['app_settings'], containsAll(before['app_settings']!));
         expect(after['schema_metadata']!.single['singleton_id'], 1);
-        expect(after['schema_metadata']!.single['schema_version'], 3);
-        expect(after['schema_metadata']!.single['minimum_reader_version'], 3);
+        expect(after['schema_metadata']!.single['schema_version'], 4);
+        expect(after['schema_metadata']!.single['minimum_reader_version'], 4);
       } finally {
         temporaryDirectory.deleteSync(recursive: true);
       }
@@ -439,14 +479,14 @@ void main() {
         ).copySync('${temporaryDirectory.path}/future_schema.sqlite');
         final direct = sqlite.sqlite3.open(fixture.path);
         try {
-          expect(direct.select('PRAGMA user_version').single.values.single, 4);
+          expect(direct.select('PRAGMA user_version').single.values.single, 5);
           expect(
             direct.select('''
               SELECT schema_version, minimum_reader_version
               FROM schema_metadata
               WHERE singleton_id = 1
             ''').single,
-            containsPair('schema_version', 4),
+            containsPair('schema_version', 5),
           );
           expect(
             direct.select('''
@@ -454,7 +494,7 @@ void main() {
               FROM schema_metadata
               WHERE singleton_id = 1
             ''').single,
-            containsPair('minimum_reader_version', 4),
+            containsPair('minimum_reader_version', 5),
           );
           expect(
             direct
@@ -1252,7 +1292,7 @@ void main() {
     final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
     final transactions = _objects(gateway['transactions'], 'transactions');
 
-    expect(transactions, hasLength(9));
+    expect(transactions, hasLength(10));
     final recordWrite = transactions.singleWhere(
       (transaction) =>
           transaction['id'] == databaseContractRecordWriteTransactionId,
@@ -2033,6 +2073,139 @@ const _systemRecoveryOperationIds = <String>{
 const _expectedKotlinGatewayOperationIds = <String>{
   ...kotlinGatewayAllowedOperationIds,
   ..._systemRecoveryOperationIds,
+};
+const _anniversaryReminderSnapshotOperationIds = <String>[
+  'read_reminder_planning_anniversaries',
+  'read_reminder_planning_anniversary_reminders',
+];
+const _expectedAnniversaryReminderOperationShapes =
+    <String, Map<String, Object>>{
+      'read_reminder_planning_anniversaries': {
+        'id': 'read_reminder_planning_anniversaries',
+        'action': 'select',
+        'transaction': databaseContractAnniversaryReminderSnapshotTransactionId,
+        'table': 'anniversaries',
+        'columns': [
+          'id',
+          'name',
+          'calendar_type',
+          'year',
+          'month',
+          'day',
+          'is_leap_month',
+          'repeat_yearly',
+          'color_token',
+          'sort_order',
+          'status',
+          'created_at_utc',
+          'updated_at_utc',
+        ],
+        'predicates': [
+          {
+            'column': 'status',
+            'operator': 'equals',
+            'operand': {'source': 'literal', 'value': 'active'},
+          },
+        ],
+        'resultCardinality': 'many',
+        'updateColumns': <String>[],
+      },
+      'read_reminder_planning_anniversary_reminders': {
+        'id': 'read_reminder_planning_anniversary_reminders',
+        'action': 'select',
+        'transaction': databaseContractAnniversaryReminderSnapshotTransactionId,
+        'table': 'anniversary_reminders',
+        'columns': [
+          'id',
+          'anniversary_id',
+          'days_before',
+          'minute_of_day',
+          'enabled',
+          'created_at_utc',
+          'updated_at_utc',
+        ],
+        'predicates': [
+          {
+            'column': 'anniversary_id',
+            'operator': 'in',
+            'operand': {
+              'source': 'parameter',
+              'parameter': 'active_anniversary_ids',
+            },
+          },
+          {
+            'column': 'enabled',
+            'operator': 'equals',
+            'operand': {'source': 'literal', 'value': 1},
+          },
+        ],
+        'resultCardinality': 'many',
+        'updateColumns': <String>[],
+      },
+    };
+const _anniversaryReminderSnapshotSql = <String, String>{
+  'read_reminder_planning_anniversaries':
+      'SELECT id, name, calendar_type, year, month, day, is_leap_month, '
+      'repeat_yearly, color_token, sort_order, status, created_at_utc, '
+      "updated_at_utc FROM anniversaries WHERE status = 'active' "
+      'ORDER BY sort_order ASC, id ASC',
+  'read_reminder_planning_anniversary_reminders':
+      'SELECT id, anniversary_id, days_before, minute_of_day, enabled, '
+      'created_at_utc, updated_at_utc FROM anniversary_reminders WHERE '
+      'anniversary_id IN (SELECT value FROM json_each(?)) AND enabled = 1 '
+      'ORDER BY anniversary_id ASC, id ASC',
+};
+const _expectedAnniversaryReminderSnapshotTransaction = <String, Object>{
+  'id': databaseContractAnniversaryReminderSnapshotTransactionId,
+  'mode': 'short',
+  'atomic': true,
+  'readOnly': true,
+  'orderedOperationIds': _anniversaryReminderSnapshotOperationIds,
+  'optionalOperationGroups': [
+    {
+      'condition': 'has_active_anniversaries',
+      'whenFalse': 'skip_group',
+      'operationIds': ['read_reminder_planning_anniversary_reminders'],
+    },
+  ],
+  'maximumExecutionsPerOperation': 1,
+  'jsonArrayParameters': [
+    {
+      'parameter': 'active_anniversary_ids',
+      'acceptedJsonType': 'array',
+      'elementType': 'non_blank_string',
+      'minimumItems': 1,
+      'maximumItems': 500,
+      'uniqueItems': true,
+      'rejectUnknownFields': true,
+    },
+  ],
+  'sameSourceBindings': [
+    {
+      'source': {'source': 'parameter', 'parameter': 'active_anniversary_ids'},
+      'targets': [
+        {
+          'operationId': 'read_reminder_planning_anniversary_reminders',
+          'column': 'anniversary_id',
+        },
+      ],
+    },
+  ],
+  'exactSqlByOperationId': _anniversaryReminderSnapshotSql,
+  'payloadShape': {
+    'ownerTypeLiteral': 'anniversary',
+    'payloadVersion': 2,
+    'exactFields': [
+      'ownerType',
+      'ownerId',
+      'name',
+      'occurrenceDate',
+      'payloadVersion',
+      'scheduleRevision',
+    ],
+    'nullableFields': ['name'],
+    'maximumUtf8Bytes': 1024,
+  },
 };
 const _allowedPredicateOperators = <String>{
   ...kotlinGatewayAllowedPredicateOperators,
@@ -3777,6 +3950,66 @@ const _expectedOperations = <String, _ExpectedOperation>{
       'completed_generation',
     ],
   ),
+  'read_reminder_planning_anniversaries': (
+    action: 'select',
+    table: 'anniversaries',
+    transaction: databaseContractAnniversaryReminderSnapshotTransactionId,
+    columns: [
+      'id',
+      'name',
+      'calendar_type',
+      'year',
+      'month',
+      'day',
+      'is_leap_month',
+      'repeat_yearly',
+      'color_token',
+      'sort_order',
+      'status',
+      'created_at_utc',
+      'updated_at_utc',
+    ],
+    predicates: [
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'active'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_reminder_planning_anniversary_reminders': (
+    action: 'select',
+    table: 'anniversary_reminders',
+    transaction: databaseContractAnniversaryReminderSnapshotTransactionId,
+    columns: [
+      'id',
+      'anniversary_id',
+      'days_before',
+      'minute_of_day',
+      'enabled',
+      'created_at_utc',
+      'updated_at_utc',
+    ],
+    predicates: [
+      {
+        'column': 'anniversary_id',
+        'operator': 'in',
+        'operand': {
+          'source': 'parameter',
+          'parameter': 'active_anniversary_ids',
+        },
+      },
+      {
+        'column': 'enabled',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 1},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
 };
 
 const _expectedRecordWriteBindings = <Map<String, Object>>[
@@ -4611,14 +4844,20 @@ void _validateContractShape(Map<String, Object?> value) {
         throw StateError('$operationId widget shape is not closed.');
       }
     }
+    final anniversaryOperation =
+        _expectedAnniversaryReminderOperationShapes[operationId];
+    if (anniversaryOperation != null &&
+        !_deepEquals(operation, anniversaryOperation)) {
+      throw StateError('$operationId anniversary shape is not closed.');
+    }
   }
-  if (value['contractVersion'] == 3 &&
+  if ((value['contractVersion']! as int) >= 3 &&
       (operationIds.length != _expectedKotlinGatewayOperationIds.length ||
           !operationIds.containsAll(_expectedKotlinGatewayOperationIds))) {
     throw StateError('Kotlin operation allowlist is not closed.');
   }
   final transactions = _objects(gateway['transactions'], 'transactions');
-  final expectedTransactionIds = value['contractVersion'] == 3
+  final expectedTransactionIds = (value['contractVersion']! as int) >= 3
       ? {
           databaseContractRecordWriteTransactionId,
           databaseContractReceiverDeliveryClaimTransactionId,
@@ -4629,6 +4868,8 @@ void _validateContractShape(Map<String, Object?> value) {
           _widgetBindingRollbackTransactionId,
           _widgetBindingReconcileTransactionId,
           _widgetRefreshSnapshotTransactionId,
+          if (value['contractVersion'] == 4)
+            databaseContractAnniversaryReminderSnapshotTransactionId,
         }
       : {databaseContractRecordWriteTransactionId};
   if (transactions.length != expectedTransactionIds.length) {
@@ -4672,6 +4913,18 @@ void _validateContractShape(Map<String, Object?> value) {
       }
       continue;
     }
+    if (transactionId ==
+        databaseContractAnniversaryReminderSnapshotTransactionId) {
+      if (!_deepEquals(
+        transaction,
+        _expectedAnniversaryReminderSnapshotTransaction,
+      )) {
+        throw StateError(
+          'anniversary_reminder_snapshot semantics are not closed.',
+        );
+      }
+      continue;
+    }
     throw StateError('Unknown transaction id: $transactionId');
   }
   if (transactionIds.length != expectedTransactionIds.length ||
@@ -4697,7 +4950,7 @@ void _validateRecordWriteTransaction(
   Map<String, Object?> transaction, {
   required int contractVersion,
 }) {
-  final expected = contractVersion == 3
+  final expected = contractVersion >= 3
       ? _expectedRecordWriteTransaction
       : _expectedLegacyRecordWriteTransaction;
   _requireExactKeys(

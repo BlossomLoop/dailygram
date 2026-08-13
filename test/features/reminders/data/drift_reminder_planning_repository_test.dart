@@ -45,6 +45,36 @@ void main() {
   );
 
   test(
+    'persists anniversary owner with nullable source and remains idempotent',
+    () async {
+      final plan = _anniversaryPlan('anniversary-plan');
+
+      final first = await repository.preparePlans(
+        candidates: [plan],
+        selectedIds: {plan.id},
+        processedGeneration: 1,
+        expectedCompletedGeneration: 0,
+        nowUtc: now,
+      );
+      final second = await repository.preparePlans(
+        candidates: [plan],
+        selectedIds: {plan.id},
+        processedGeneration: 1,
+        expectedCompletedGeneration: 0,
+        nowUtc: now,
+      );
+
+      expect(first.readyToSchedule, [plan]);
+      expect(second.readyToSchedule, [plan]);
+      final row = await _row(database, plan.id);
+      expect(row.ownerType, 'anniversary');
+      expect(row.ownerId, 'anniversary-1');
+      expect(row.sourceTimeId, isNull);
+      expect(row.kind, 'anniversary');
+    },
+  );
+
+  test(
     'prepare failure rolls back the complete candidate projection',
     () async {
       await database.customStatement('''
@@ -918,5 +948,25 @@ ReminderPlan _plan(String id, int minuteOffset, {int revision = 1}) {
         '{"id":"$id","habit_id":"habit-$id","habit_name":"H",'
         '"kind":"primary","business_date":"2026-08-03",'
         '"payload_version":1,"schedule_revision":$revision}',
+  );
+}
+
+ReminderPlan _anniversaryPlan(String id) {
+  final fire = DateTime.utc(2026, 8, 3, 2);
+  return ReminderPlan(
+    id: id,
+    owner: const ReminderOwner.anniversary('anniversary-1'),
+    sourceTimeId: null,
+    businessDate: BusinessDate(2026, 8, 3),
+    fireAtUtc: fire,
+    expiresAtUtc: fire.add(const Duration(hours: 2)),
+    kind: ReminderKind.anniversary,
+    sequence: 0,
+    scheduleRevision: 2,
+    payloadVersion: 2,
+    payloadJson:
+        '{"ownerType":"anniversary","ownerId":"anniversary-1",'
+        '"name":"A","occurrenceDate":"2026-08-03",'
+        '"payloadVersion":2,"scheduleRevision":2}',
   );
 }

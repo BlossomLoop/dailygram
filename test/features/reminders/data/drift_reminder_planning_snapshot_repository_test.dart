@@ -1,5 +1,7 @@
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_occurrence_service.dart';
+import 'package:dailygram/features/anniversaries/data/lunar_calendar_adapter.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_planning_snapshot_repository.dart';
 import 'package:dailygram/features/reminders/domain/reminder_planner.dart';
 import 'package:drift/native.dart';
@@ -64,6 +66,80 @@ void main() {
       platformCapacity: 128,
     );
     expect(disabled.habits, isEmpty);
+  });
+
+  test(
+    'loads active anniversary reminders in the same planning snapshot',
+    () async {
+      await database.customStatement('''
+      INSERT INTO anniversaries
+        (id, name, calendar_type, year, month, day, is_leap_month,
+         repeat_yearly, color_token, sort_order, status, created_at_utc,
+         updated_at_utc)
+      VALUES ('snapshot-anniversary', 'Birthday', 'gregorian', NULL, 8, 15,
+              0, 1, 'rose', 0, 'active', 2, 3)
+    ''');
+      await database.customStatement('''
+      INSERT INTO anniversary_reminders
+        (id, anniversary_id, days_before, minute_of_day, enabled,
+         created_at_utc, updated_at_utc)
+      VALUES ('snapshot-anniversary-reminder', 'snapshot-anniversary',
+              1, 540, 1, 3, 4)
+    ''');
+
+      final snapshot = await repository.load(
+        capturedAtUtc: DateTime.utc(2026, 8, 13),
+        timezoneId: 'UTC',
+        platformCapacity: 128,
+      );
+
+      final anniversary = snapshot.anniversaries.single;
+      expect(anniversary.anniversary.id, 'snapshot-anniversary');
+      expect(anniversary.reminders.single.id, 'snapshot-anniversary-reminder');
+      expect(anniversary.reminders.single.spec.daysBefore, 1);
+      expect(anniversary.scheduleRevision, greaterThanOrEqualTo(4));
+      final plans = const ReminderPlanner(
+        anniversaryOccurrenceService: AnniversaryOccurrenceService(
+          lunarCalendar: LunarCalendarAdapter(),
+        ),
+      ).plan(snapshot).candidates;
+      expect(plans.single.owner.id, 'snapshot-anniversary');
+      expect(plans.single.fireAtUtc, DateTime.utc(2026, 8, 14, 9));
+    },
+  );
+
+  test('rejects more than 500 active anniversary owners', () async {
+    await database.batch((batch) {
+      for (var index = 0; index < 501; index++) {
+        final id = 'overflow-anniversary-$index';
+        batch.insert(
+          database.anniversaries,
+          AnniversariesCompanion.insert(
+            id: id,
+            name: 'Overflow $index',
+            calendarType: 'gregorian',
+            month: 8,
+            day: 15,
+            isLeapMonth: 0,
+            repeatYearly: 1,
+            colorToken: 'rose',
+            sortOrder: index,
+            status: 'active',
+            createdAtUtc: 1,
+            updatedAtUtc: 1,
+          ),
+        );
+      }
+    });
+
+    await expectLater(
+      repository.load(
+        capturedAtUtc: DateTime.utc(2026, 8, 13),
+        timezoneId: 'UTC',
+        platformCapacity: 128,
+      ),
+      throwsA(isA<FormatException>()),
+    );
   });
 
   test('weekly quota planning reads the complete final candidate week '

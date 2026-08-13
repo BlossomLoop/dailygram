@@ -3,6 +3,9 @@ import 'dart:convert';
 
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/core/time/business_date_calculator.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_occurrence_service.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary_occurrence.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_pause.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
@@ -57,6 +60,45 @@ final class HabitReminderPlanningSnapshot {
   final bool anonymousSnapshot;
 }
 
+final class AnniversaryReminderSource {
+  AnniversaryReminderSource({required String id, required this.spec})
+    : id = id.trim() {
+    if (this.id.isEmpty) {
+      throw ArgumentError.value(id, 'id', 'Must not be blank.');
+    }
+  }
+
+  final String id;
+  final AnniversaryReminderSpec spec;
+}
+
+final class AnniversaryReminderPlanningSnapshot {
+  AnniversaryReminderPlanningSnapshot({
+    required this.anniversary,
+    required List<AnniversaryReminderSource> reminders,
+    required this.scheduleRevision,
+    required this.anonymousSnapshot,
+  }) : reminders = UnmodifiableListView(List.of(reminders)) {
+    if (scheduleRevision < 1) {
+      throw ArgumentError.value(scheduleRevision, 'scheduleRevision');
+    }
+    final ids = <String>{};
+    if (this.reminders.any((value) => !ids.add(value.id))) {
+      throw StateError('Anniversary reminder source IDs must be unique.');
+    }
+    final expected = anniversary.reminders.toSet();
+    final actual = this.reminders.map((value) => value.spec).toSet();
+    if (expected.length != actual.length || !actual.containsAll(expected)) {
+      throw StateError('Reminder sources must match the anniversary.');
+    }
+  }
+
+  final Anniversary anniversary;
+  final List<AnniversaryReminderSource> reminders;
+  final int scheduleRevision;
+  final bool anonymousSnapshot;
+}
+
 final class ReminderPlanningSnapshot {
   ReminderPlanningSnapshot({
     required this.capturedAtUtc,
@@ -64,8 +106,10 @@ final class ReminderPlanningSnapshot {
     required this.rolloverMinute,
     required this.platformCapacity,
     required List<HabitReminderPlanningSnapshot> habits,
+    List<AnniversaryReminderPlanningSnapshot> anniversaries = const [],
   }) : timezoneId = timezoneId.trim(),
-       habits = UnmodifiableListView(List.of(habits)) {
+       habits = UnmodifiableListView(List.of(habits)),
+       anniversaries = UnmodifiableListView(List.of(anniversaries)) {
     if (!capturedAtUtc.isUtc) {
       throw ArgumentError.value(capturedAtUtc, 'capturedAtUtc', 'Must be UTC.');
     }
@@ -91,6 +135,12 @@ final class ReminderPlanningSnapshot {
         throw StateError('Planning snapshot contains duplicate habits.');
       }
     }
+    final anniversaryIds = <String>{};
+    for (final anniversary in anniversaries) {
+      if (!anniversaryIds.add(anniversary.anniversary.id)) {
+        throw StateError('Planning snapshot contains duplicate anniversaries.');
+      }
+    }
   }
 
   final DateTime capturedAtUtc;
@@ -98,6 +148,7 @@ final class ReminderPlanningSnapshot {
   final int rolloverMinute;
   final int platformCapacity;
   final List<HabitReminderPlanningSnapshot> habits;
+  final List<AnniversaryReminderPlanningSnapshot> anniversaries;
 }
 
 /// Deterministically produces reminders in seven device-local natural dates.
@@ -105,10 +156,12 @@ final class ReminderPlanner {
   const ReminderPlanner({
     this.eligibilityEvaluator = const ReminderEligibilityEvaluator(),
     this.businessDateCalculator = const BusinessDateCalculator(),
+    this.anniversaryOccurrenceService,
   });
 
   final ReminderEligibilityEvaluator eligibilityEvaluator;
   final BusinessDateCalculator businessDateCalculator;
+  final AnniversaryOccurrenceService? anniversaryOccurrenceService;
 
   ReminderPlanningResult plan(ReminderPlanningSnapshot snapshot) {
     initializeTimezoneData();
@@ -149,6 +202,23 @@ final class ReminderPlanner {
         );
       }
     }
+    if (snapshot.anniversaries.isNotEmpty) {
+      final occurrenceService = anniversaryOccurrenceService;
+      if (occurrenceService == null) {
+        throw StateError(
+          'Anniversary planning requires an occurrence service.',
+        );
+      }
+      candidates.addAll(
+        _anniversaryPlans(
+          anniversaries: snapshot.anniversaries,
+          occurrenceService: occurrenceService,
+          localToday: localToday,
+          location: location,
+          capturedAtUtc: snapshot.capturedAtUtc,
+        ),
+      );
+    }
     candidates.sort((left, right) => left.id.compareTo(right.id));
     final selected = _selectWithinCapacity(
       candidates,
@@ -158,6 +228,97 @@ final class ReminderPlanner {
       candidates: candidates,
       withinCapacity: selected,
     );
+  }
+
+  List<ReminderPlan> _anniversaryPlans({
+    required List<AnniversaryReminderPlanningSnapshot> anniversaries,
+    required AnniversaryOccurrenceService occurrenceService,
+    required BusinessDate localToday,
+    required timezone.Location location,
+    required DateTime capturedAtUtc,
+  }) {
+    final result = <ReminderPlan>[];
+    final horizonUtc = _resolveLocal(localToday.addDays(367), 0, location);
+    final today = LocalDate(localToday.year, localToday.month, localToday.day);
+    for (final snapshot in anniversaries) {
+      if (snapshot.anniversary.status != AnniversaryStatus.active) {
+        continue;
+      }
+      final occurrences = <LocalDate>{};
+      var cursor = today;
+      for (var iteration = 0; iteration < 2; iteration += 1) {
+        final occurrence = occurrenceService
+            .project(spec: snapshot.anniversary.dateSpec, today: cursor)
+            .next
+            ?.localDate;
+        if (occurrence == null || today.daysUntil(occurrence) > 366) {
+          break;
+        }
+        occurrences.add(occurrence);
+        if (snapshot.anniversary.dateSpec.recurrence ==
+            AnniversaryRecurrence.once) {
+          break;
+        }
+        cursor = occurrence.addDays(1);
+      }
+      for (final occurrence in occurrences) {
+        final occurrenceDate = BusinessDate(
+          occurrence.year,
+          occurrence.month,
+          occurrence.day,
+        );
+        for (final source in snapshot.reminders) {
+          if (!source.spec.enabled) continue;
+          final fireDate = occurrenceDate.addDays(-source.spec.daysBefore);
+          final fireAtUtc = _resolveLocal(
+            fireDate,
+            source.spec.minuteOfDay,
+            location,
+          );
+          if (!fireAtUtc.isAfter(capturedAtUtc) ||
+              !fireAtUtc.isBefore(horizonUtc)) {
+            continue;
+          }
+          final id = buildStableReminderId(
+            ownerType: ReminderOwnerType.anniversary.name,
+            ownerId: snapshot.anniversary.id,
+            sourceTimeId: source.id,
+            businessDate: occurrenceDate,
+            kindCode: ReminderKind.anniversary.code,
+            sequence: 0,
+          );
+          final payload = jsonEncode({
+            'ownerType': ReminderOwnerType.anniversary.name,
+            'ownerId': snapshot.anniversary.id,
+            'name': snapshot.anonymousSnapshot
+                ? null
+                : snapshot.anniversary.name,
+            'occurrenceDate': occurrenceDate.toString(),
+            'payloadVersion': 2,
+            'scheduleRevision': snapshot.scheduleRevision,
+          });
+          if (utf8.encode(payload).length > 1024) {
+            throw StateError('Reminder payload exceeds 1 KiB.');
+          }
+          result.add(
+            ReminderPlan(
+              id: id,
+              owner: ReminderOwner.anniversary(snapshot.anniversary.id),
+              sourceTimeId: null,
+              businessDate: occurrenceDate,
+              fireAtUtc: fireAtUtc,
+              expiresAtUtc: fireAtUtc.add(const Duration(minutes: 120)),
+              kind: ReminderKind.anniversary,
+              sequence: 0,
+              scheduleRevision: snapshot.scheduleRevision,
+              payloadVersion: 2,
+              payloadJson: payload,
+            ),
+          );
+        }
+      }
+    }
+    return result;
   }
 
   /// Resolves one business-date wall time using the shared DST policy.
@@ -297,12 +458,12 @@ final class ReminderPlanner {
     if (capacity == 0 || candidates.isEmpty) {
       return <ReminderPlan>[];
     }
-    final byHabit = <String, List<ReminderPlan>>{};
+    final byOwner = <ReminderOwner, List<ReminderPlan>>{};
     for (final plan in candidates) {
-      byHabit.putIfAbsent(plan.habitId, () => <ReminderPlan>[]).add(plan);
+      byOwner.putIfAbsent(plan.owner, () => <ReminderPlan>[]).add(plan);
     }
     final nearest = <ReminderPlan>[];
-    for (final plans in byHabit.values) {
+    for (final plans in byOwner.values) {
       plans.sort(_compareFireThenId);
       nearest.add(plans.first);
     }

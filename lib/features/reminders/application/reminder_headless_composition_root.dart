@@ -3,6 +3,8 @@ import 'package:dailygram/core/database/database_connection.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/drift_app_settings_repository.dart';
 import 'package:dailygram/core/time/business_date_calculator.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_occurrence_service.dart';
+import 'package:dailygram/features/anniversaries/data/lunar_calendar_adapter.dart';
 import 'package:dailygram/features/reminders/application/local_notification_scheduler.dart';
 import 'package:dailygram/features/reminders/application/reminder_generation.dart';
 import 'package:dailygram/features/reminders/application/reminder_reconciler.dart';
@@ -129,7 +131,11 @@ final class ReminderHeadlessCompositionRoot {
               timezoneId: probe.timezoneId,
               platformCapacity: reportedCapacity,
             );
-        final planning = const ReminderPlanner().plan(snapshot);
+        final planning = const ReminderPlanner(
+          anniversaryOccurrenceService: AnniversaryOccurrenceService(
+            lunarCalendar: LunarCalendarAdapter(),
+          ),
+        ).plan(snapshot);
         final preferences = await DriftAppSettingsRepository(database).load();
         final preferredMode = switch (preferences.reminderPrecisionMode) {
           ReminderPrecisionMode.ordinary => NotificationScheduleMode.ordinary,

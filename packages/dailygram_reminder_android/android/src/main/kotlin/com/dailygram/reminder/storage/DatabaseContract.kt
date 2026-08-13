@@ -43,8 +43,8 @@ internal enum class ReceiverSuppressionReason(val databaseValue: String) {
 
 object DatabaseContract {
     const val DATABASE_FILE_NAME = "dailygram.sqlite"
-    const val SCHEMA_VERSION = 3
-    const val MINIMUM_READER_VERSION = 3
+    const val SCHEMA_VERSION = 4
+    const val MINIMUM_READER_VERSION = 4
     const val METADATA_SINGLETON_ID = 1
     const val BUSY_TIMEOUT_MILLIS = 3000
 
@@ -68,6 +68,8 @@ object DatabaseContract {
         SCHEDULED_NOTIFICATIONS_TABLE,
         "notification_cancellation_debts",
         "reminder_runtime_state",
+        "anniversaries",
+        "anniversary_reminders",
     )
 
     private val operationIds = setOf(
@@ -131,6 +133,8 @@ object DatabaseContract {
         "advance_system_generation",
         "read_reminder_runtime_state",
         "update_reminder_runtime_state",
+        "read_reminder_planning_anniversaries",
+        "read_reminder_planning_anniversary_reminders",
     )
 
     private val rootFields = setOf(
@@ -165,7 +169,7 @@ object DatabaseContract {
         "assignments",
     )
     private const val AUTHORITY_SHA256 =
-        "5eb758066fdb32f366069dc3a1ff06b6fa6e791838dcb850d289530518fce6f1"
+        "0717d933299343c32d48a4193a3d758220bda802c1d3d04561741b7fd0ddd446"
     private val fixedTableShapes = mapOf(
         SCHEMA_METADATA_TABLE to listOf(
             ColumnShape("singleton_id", "INTEGER", nullable = false, primaryKeyPosition = 1),
@@ -191,6 +195,30 @@ object DatabaseContract {
             ColumnShape("payload", "TEXT", nullable = false, primaryKeyPosition = 0),
             ColumnShape("updated_at_utc", "INTEGER", nullable = false, primaryKeyPosition = 0),
         ),
+        "anniversaries" to listOf(
+            ColumnShape("id", "TEXT", nullable = false, primaryKeyPosition = 1),
+            ColumnShape("name", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("calendar_type", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("year", "INTEGER", nullable = true, primaryKeyPosition = 0),
+            ColumnShape("month", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("day", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("is_leap_month", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("repeat_yearly", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("color_token", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("sort_order", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("status", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("created_at_utc", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("updated_at_utc", "INTEGER", nullable = false, primaryKeyPosition = 0),
+        ),
+        "anniversary_reminders" to listOf(
+            ColumnShape("id", "TEXT", nullable = false, primaryKeyPosition = 1),
+            ColumnShape("anniversary_id", "TEXT", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("days_before", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("minute_of_day", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("enabled", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("created_at_utc", "INTEGER", nullable = false, primaryKeyPosition = 0),
+            ColumnShape("updated_at_utc", "INTEGER", nullable = false, primaryKeyPosition = 0),
+        ),
     )
 
     fun verifyAuthority(json: String) {
@@ -201,7 +229,7 @@ object DatabaseContract {
     internal fun verifyStructure(json: String) {
         val root = StrictJson.parseObject(json)
         root.requireExactFields(rootFields)
-        requireContract(root.requiredLong("contractVersion") == 3L)
+        requireContract(root.requiredLong("contractVersion") == 4L)
         requireContract(root.requiredLong("schemaVersion") == SCHEMA_VERSION.toLong())
         requireContract(
             root.requiredLong("minimumReaderVersion") == MINIMUM_READER_VERSION.toLong(),
@@ -286,6 +314,9 @@ object DatabaseContract {
                 requireContract(operation == expected)
             }
             widgetOperationShapes[id]?.let { expected ->
+                requireContract(operation == expected)
+            }
+            anniversaryReminderOperationShapes[id]?.let { expected ->
                 requireContract(operation == expected)
             }
         }
@@ -472,6 +503,8 @@ object DatabaseContract {
     private const val WIDGET_BINDING_ROLLBACK_TRANSACTION_ID = "widget_binding_rollback"
     private const val WIDGET_BINDING_RECONCILE_TRANSACTION_ID = "widget_binding_reconcile"
     private const val WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID = "widget_refresh_snapshot"
+    private const val ANNIVERSARY_REMINDER_SNAPSHOT_TRANSACTION_ID =
+        "anniversary_reminder_snapshot"
     private val receiverOrderedOperationIds = listOf(
         "read_receiver_trigger_scheduled_notification",
         "read_receiver_delivery_candidates",
@@ -1340,6 +1373,89 @@ object DatabaseContract {
         ),
         "exactSqlByOperationId" to widgetRefreshSnapshotSql,
     )
+    private val anniversaryReminderOperationIds = listOf(
+        "read_reminder_planning_anniversaries",
+        "read_reminder_planning_anniversary_reminders",
+    )
+    private val anniversaryReminderOperationShapes = mapOf(
+        "read_reminder_planning_anniversaries" to operationShape(
+            id = "read_reminder_planning_anniversaries",
+            action = "select",
+            transaction = ANNIVERSARY_REMINDER_SNAPSHOT_TRANSACTION_ID,
+            table = "anniversaries",
+            columns = listOf(
+                "id", "name", "calendar_type", "year", "month", "day",
+                "is_leap_month", "repeat_yearly", "color_token", "sort_order",
+                "status", "created_at_utc", "updated_at_utc",
+            ),
+            predicates = listOf(predicate("status", "equals", literal("active"))),
+            resultCardinality = "many",
+        ),
+        "read_reminder_planning_anniversary_reminders" to operationShape(
+            id = "read_reminder_planning_anniversary_reminders",
+            action = "select",
+            transaction = ANNIVERSARY_REMINDER_SNAPSHOT_TRANSACTION_ID,
+            table = "anniversary_reminders",
+            columns = listOf(
+                "id", "anniversary_id", "days_before", "minute_of_day", "enabled",
+                "created_at_utc", "updated_at_utc",
+            ),
+            predicates = listOf(
+                predicate("anniversary_id", "in", parameter("active_anniversary_ids")),
+                predicate("enabled", "equals", literal(1L)),
+            ),
+            resultCardinality = "many",
+        ),
+    )
+    private val anniversaryReminderSnapshotSql = mapOf(
+        "read_reminder_planning_anniversaries" to
+            "SELECT id, name, calendar_type, year, month, day, is_leap_month, " +
+            "repeat_yearly, color_token, sort_order, status, created_at_utc, " +
+            "updated_at_utc FROM anniversaries WHERE status = 'active' " +
+            "ORDER BY sort_order ASC, id ASC",
+        "read_reminder_planning_anniversary_reminders" to
+            "SELECT id, anniversary_id, days_before, minute_of_day, enabled, " +
+            "created_at_utc, updated_at_utc FROM anniversary_reminders WHERE " +
+            "anniversary_id IN (SELECT value FROM json_each(?)) AND enabled = 1 " +
+            "ORDER BY anniversary_id ASC, id ASC",
+    )
+    private val anniversaryReminderSnapshotTransactionShape = mapOf(
+        "id" to ANNIVERSARY_REMINDER_SNAPSHOT_TRANSACTION_ID,
+        "mode" to "short",
+        "atomic" to true,
+        "readOnly" to true,
+        "orderedOperationIds" to anniversaryReminderOperationIds,
+        "optionalOperationGroups" to listOf(
+            mapOf(
+                "condition" to "has_active_anniversaries",
+                "whenFalse" to "skip_group",
+                "operationIds" to listOf(anniversaryReminderOperationIds[1]),
+            ),
+        ),
+        "maximumExecutionsPerOperation" to 1L,
+        "jsonArrayParameters" to listOf(
+            widgetRefreshJsonArrayParameter("active_anniversary_ids"),
+        ),
+        "sameSourceBindings" to listOf(
+            sameSourceBinding(
+                "active_anniversary_ids",
+                listOf(
+                    "read_reminder_planning_anniversary_reminders" to "anniversary_id",
+                ),
+            ),
+        ),
+        "exactSqlByOperationId" to anniversaryReminderSnapshotSql,
+        "payloadShape" to mapOf(
+            "ownerTypeLiteral" to "anniversary",
+            "payloadVersion" to 2L,
+            "exactFields" to listOf(
+                "ownerType", "ownerId", "name", "occurrenceDate",
+                "payloadVersion", "scheduleRevision",
+            ),
+            "nullableFields" to listOf("name"),
+            "maximumUtf8Bytes" to 1024L,
+        ),
+    )
     private val transactionShapes = mapOf(
         "record_write" to mapOf(
             "id" to "record_write",
@@ -1529,6 +1645,8 @@ object DatabaseContract {
             "exactRestoreSql" to WIDGET_BINDING_ROLLBACK_RESTORE_SQL,
         ),
         WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID to widgetRefreshSnapshotTransactionShape,
+        ANNIVERSARY_REMINDER_SNAPSHOT_TRANSACTION_ID to
+            anniversaryReminderSnapshotTransactionShape,
         RECEIVER_TRANSACTION_ID to mapOf(
             "id" to RECEIVER_TRANSACTION_ID,
             "mode" to "short",

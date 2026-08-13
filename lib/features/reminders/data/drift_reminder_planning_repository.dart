@@ -271,7 +271,7 @@ final class DriftReminderPlanningRepository
   }
 
   static const _maxVariablesPerStatement = 999;
-  static const _upsertVariablesPerPlan = 12;
+  static const _upsertVariablesPerPlan = 13;
   static const _upsertChunkSize =
       _maxVariablesPerStatement ~/ _upsertVariablesPerPlan;
   Future<void> _bulkUpsertPlanned(List<ReminderPlan> plans, int now) async {
@@ -280,13 +280,14 @@ final class DriftReminderPlanningRepository
       final chunk = plans.sublist(start, end);
       final values = List.filled(
         chunk.length,
-        "(?, 'habit', ?, ?, ?, ?, ?, ?, ?, 'planned', ?, NULL, NULL, ?, ?, ?)",
+        "(?, ?, ?, ?, ?, ?, ?, ?, ?, 'planned', ?, NULL, NULL, ?, ?, ?)",
       ).join(', ');
       final arguments = <Object?>[];
       for (final plan in chunk) {
         arguments.addAll([
           plan.id,
-          plan.habitId,
+          plan.owner.type.name,
+          plan.owner.id,
           plan.sourceTimeId,
           plan.businessDate.toString(),
           plan.fireAtUtc.millisecondsSinceEpoch,
@@ -736,8 +737,8 @@ final class DriftReminderPlanningRepository
   }
 
   bool _matches(ScheduledNotification stored, ReminderPlan desired) =>
-      stored.ownerType == 'habit' &&
-      stored.ownerId == desired.habitId &&
+      stored.ownerType == desired.owner.type.name &&
+      stored.ownerId == desired.owner.id &&
       stored.sourceTimeId == desired.sourceTimeId &&
       stored.businessDate == desired.businessDate.toString() &&
       stored.fireAtUtc == desired.fireAtUtc.millisecondsSinceEpoch &&

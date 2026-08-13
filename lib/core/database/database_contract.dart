@@ -1,7 +1,7 @@
 /// Version and capability constants shared with the database contract fixture.
-const databaseContractVersion = 3;
-const databaseContractSchemaVersion = 3;
-const databaseContractMinimumReaderVersion = 3;
+const databaseContractVersion = 4;
+const databaseContractSchemaVersion = 4;
+const databaseContractMinimumReaderVersion = 4;
 const databaseContractV1Version = 1;
 const databaseContractV1SchemaVersion = 1;
 const databaseContractV1MinimumReaderVersion = 1;
@@ -24,6 +24,8 @@ const databaseContractWidgetBindingReconcileTransactionId =
     'widget_binding_reconcile';
 const databaseContractWidgetRefreshSnapshotTransactionId =
     'widget_refresh_snapshot';
+const databaseContractAnniversaryReminderSnapshotTransactionId =
+    'anniversary_reminder_snapshot';
 
 /// Closed grammar used by structured Kotlin gateway predicates.
 const Set<String> kotlinGatewayAllowedPredicateOperators = {
@@ -118,4 +120,6 @@ const Set<String> kotlinGatewayAllowedOperationIds = {
   'receiver_mark_scheduled_notification_fired',
   'read_reminder_runtime_state',
   'update_reminder_runtime_state',
+  'read_reminder_planning_anniversaries',
+  'read_reminder_planning_anniversary_reminders',
 };

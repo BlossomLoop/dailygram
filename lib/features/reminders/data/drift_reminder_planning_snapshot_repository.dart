@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'package:dailygram/core/database/app_database.dart' as drift_db;
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/core/time/business_date_calculator.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_occurrence_service.dart';
+import 'package:dailygram/features/anniversaries/data/lunar_calendar_adapter.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
 import 'package:dailygram/features/habits/data/habit_row_mapper.dart';
 import 'package:dailygram/features/habits/domain/habit_pause.dart' as domain;
 import 'package:dailygram/features/habits/domain/habit_record.dart' as domain;
@@ -95,6 +98,46 @@ final class DriftReminderPlanningSnapshotRepository {
           )
           .get();
 
+      final anniversaryRows = await _database
+          .customSelect(
+            '''
+          SELECT id, name, calendar_type, year, month, day, is_leap_month,
+                 repeat_yearly, color_token, sort_order, status,
+                 created_at_utc, updated_at_utc
+          FROM anniversaries
+          WHERE status = 'active'
+          ORDER BY sort_order ASC, id ASC
+        ''',
+            readsFrom: {_database.anniversaries},
+          )
+          .get();
+      final activeAnniversaryIds = anniversaryRows
+          .map((row) => row.read<String>('id'))
+          .toList(growable: false);
+      if (activeAnniversaryIds.length > 500) {
+        throw const FormatException(
+          'Active anniversary owner count exceeds the contract limit.',
+        );
+      }
+      final anniversaryReminderRows = activeAnniversaryIds.isEmpty
+          ? const <QueryRow>[]
+          : await _database
+                .customSelect(
+                  '''
+          SELECT id, anniversary_id, days_before, minute_of_day, enabled,
+                 created_at_utc, updated_at_utc
+          FROM anniversary_reminders
+          WHERE anniversary_id IN (SELECT value FROM json_each(?))
+            AND enabled = 1
+          ORDER BY anniversary_id ASC, id ASC
+        ''',
+                  variables: [
+                    Variable<String>(jsonEncode(activeAnniversaryIds)),
+                  ],
+                  readsFrom: {_database.anniversaryReminders},
+                )
+                .get();
+
       final scheduleRows = await _database
           .customSelect(
             '''
@@ -166,15 +209,15 @@ final class DriftReminderPlanningSnapshotRepository {
       final projectionRevisionRows = await _database
           .customSelect(
             '''
-          SELECT id, owner_id, source_time_id, business_date, fire_at_utc,
+          SELECT id, owner_type, owner_id, source_time_id, business_date, fire_at_utc,
                  expires_at_utc, kind, sequence, schedule_revision,
                  payload_version, payload
           FROM scheduled_notifications current_projection
-          WHERE owner_type = 'habit'
+          WHERE owner_type IN ('habit', 'anniversary')
             AND schedule_revision = (
               SELECT MAX(candidate.schedule_revision)
               FROM scheduled_notifications candidate
-              WHERE candidate.owner_type = 'habit'
+              WHERE candidate.owner_type = current_projection.owner_type
                 AND candidate.owner_id = current_projection.owner_id
             )
         ''',
@@ -182,10 +225,16 @@ final class DriftReminderPlanningSnapshotRepository {
           )
           .get();
       final projectionRowsByHabit = <String, List<QueryRow>>{};
+      final projectionRowsByAnniversary = <String, List<QueryRow>>{};
       for (final row in projectionRevisionRows) {
-        projectionRowsByHabit
-            .putIfAbsent(row.read<String>('owner_id'), () => [])
-            .add(row);
+        final target = switch (row.read<String>('owner_type')) {
+          'habit' => projectionRowsByHabit,
+          'anniversary' => projectionRowsByAnniversary,
+          _ => throw const FormatException(
+            'Persisted reminder owner type is invalid.',
+          ),
+        };
+        target.putIfAbsent(row.read<String>('owner_id'), () => []).add(row);
       }
 
       final schedulesByHabit = <String, List<domain.HabitScheduleVersion>>{};
@@ -351,16 +400,116 @@ final class DriftReminderPlanningSnapshotRepository {
           ),
         );
       }
+      final anniversaryRemindersByOwner = <String, List<QueryRow>>{};
+      for (final row in anniversaryReminderRows) {
+        anniversaryRemindersByOwner
+            .putIfAbsent(row.read<String>('anniversary_id'), () => [])
+            .add(row);
+      }
+      final anniversaries = <AnniversaryReminderPlanningSnapshot>[];
+      for (final first in anniversaryRows) {
+        final reminderRows =
+            anniversaryRemindersByOwner[first.read<String>('id')] ?? const [];
+        final recurrence = switch (first.read<int>('repeat_yearly')) {
+          0 => AnniversaryRecurrence.once,
+          1 => AnniversaryRecurrence.yearly,
+          _ => throw const FormatException(
+            'Persisted anniversary recurrence flag is invalid.',
+          ),
+        };
+        final dateSpec = switch (first.read<String>('calendar_type')) {
+          'gregorian' => AnniversaryDateSpec.gregorian(
+            year: first.readNullable<int>('year'),
+            month: first.read<int>('month'),
+            day: first.read<int>('day'),
+            recurrence: recurrence,
+          ),
+          'lunar' => AnniversaryDateSpec.lunar(
+            year: first.readNullable<int>('year'),
+            month: first.read<int>('month'),
+            day: first.read<int>('day'),
+            leapMonth: switch (first.read<int>('is_leap_month')) {
+              0 => false,
+              1 => true,
+              _ => throw const FormatException(
+                'Persisted anniversary leap-month flag is invalid.',
+              ),
+            },
+            recurrence: recurrence,
+          ),
+          _ => throw const FormatException(
+            'Persisted anniversary calendar type is invalid.',
+          ),
+        };
+        final reminderSources = <AnniversaryReminderSource>[];
+        for (final row in reminderRows) {
+          final enabled = switch (row.read<int>('enabled')) {
+            0 => false,
+            1 => true,
+            _ => throw const FormatException(
+              'Persisted anniversary reminder enabled flag is invalid.',
+            ),
+          };
+          reminderSources.add(
+            AnniversaryReminderSource(
+              id: row.read<String>('id'),
+              spec: AnniversaryReminderSpec(
+                daysBefore: row.read<int>('days_before'),
+                minuteOfDay: row.read<int>('minute_of_day'),
+                enabled: enabled,
+              ),
+            ),
+          );
+        }
+        final anniversary = Anniversary(
+          id: first.read<String>('id'),
+          name: first.read<String>('name'),
+          dateSpec: dateSpec,
+          colorToken: first.read<String>('color_token'),
+          sortOrder: first.read<int>('sort_order'),
+          status: switch (first.read<String>('status')) {
+            'active' => AnniversaryStatus.active,
+            'archived' => AnniversaryStatus.archived,
+            _ => throw const FormatException(
+              'Persisted anniversary status is invalid.',
+            ),
+          },
+          reminders: reminderSources.map((value) => value.spec).toList(),
+        );
+        var scheduleRevision = settingsRevision;
+        for (final candidate in <int>[
+          first.read<int>('updated_at_utc'),
+          for (final row in reminderRows) row.read<int>('updated_at_utc'),
+          for (final row
+              in projectionRowsByAnniversary[anniversary.id] ??
+                  const <QueryRow>[])
+            row.read<int>('schedule_revision'),
+        ]) {
+          if (candidate > scheduleRevision) scheduleRevision = candidate;
+        }
+        anniversaries.add(
+          AnniversaryReminderPlanningSnapshot(
+            anniversary: anniversary,
+            reminders: reminderSources,
+            scheduleRevision: scheduleRevision,
+            anonymousSnapshot: anonymousSnapshot,
+          ),
+        );
+      }
       final provisionalSnapshot = ReminderPlanningSnapshot(
         capturedAtUtc: capturedAtUtc,
         timezoneId: normalizedTimezoneId,
         rolloverMinute: rolloverMinute,
         platformCapacity: platformCapacity,
         habits: habits,
+        anniversaries: anniversaries,
       );
       final provisionalById = {
-        for (final plan
-            in const ReminderPlanner().plan(provisionalSnapshot).candidates)
+        for (final plan in const ReminderPlanner(
+          anniversaryOccurrenceService: AnniversaryOccurrenceService(
+            lunarCalendar: LunarCalendarAdapter(),
+          ),
+        ).plan(provisionalSnapshot).candidates)
           plan.id: plan,
       };
       final bumpedRevisions = <String, int>{};
@@ -381,7 +530,23 @@ final class DriftReminderPlanningSnapshotRepository {
           bumpedRevisions[habit.habit.id] = storedRevision + 1;
         }
       }
-      if (bumpedRevisions.isEmpty) {
+      final bumpedAnniversaryRevisions = <String, int>{};
+      for (final anniversary in anniversaries) {
+        final storedRows =
+            projectionRowsByAnniversary[anniversary.anniversary.id] ?? const [];
+        if (storedRows.isEmpty) continue;
+        final storedRevision = storedRows.first.read<int>('schedule_revision');
+        if (anniversary.scheduleRevision > storedRevision) continue;
+        final hasSemanticDrift = storedRows.any((stored) {
+          final desired = provisionalById[stored.read<String>('id')];
+          return desired != null && !_matchesProjection(stored, desired);
+        });
+        if (hasSemanticDrift) {
+          bumpedAnniversaryRevisions[anniversary.anniversary.id] =
+              storedRevision + 1;
+        }
+      }
+      if (bumpedRevisions.isEmpty && bumpedAnniversaryRevisions.isEmpty) {
         return provisionalSnapshot;
       }
       return ReminderPlanningSnapshot(
@@ -405,12 +570,25 @@ final class DriftReminderPlanningSnapshotRepository {
               null => habit,
             },
         ],
+        anniversaries: [
+          for (final anniversary in anniversaries)
+            switch (bumpedAnniversaryRevisions[anniversary.anniversary.id]) {
+              final revision? => AnniversaryReminderPlanningSnapshot(
+                anniversary: anniversary.anniversary,
+                reminders: anniversary.reminders,
+                scheduleRevision: revision,
+                anonymousSnapshot: anniversary.anonymousSnapshot,
+              ),
+              null => anniversary,
+            },
+        ],
       );
     });
   }
 
   static bool _matchesProjection(QueryRow stored, ReminderPlan desired) =>
-      stored.read<String>('owner_id') == desired.habitId &&
+      stored.read<String>('owner_type') == desired.owner.type.name &&
+      stored.read<String>('owner_id') == desired.owner.id &&
       stored.readNullable<String>('source_time_id') == desired.sourceTimeId &&
       stored.read<String>('business_date') == desired.businessDate.toString() &&
       stored.read<int>('fire_at_utc') ==

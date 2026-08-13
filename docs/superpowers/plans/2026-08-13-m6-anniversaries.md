@@ -354,15 +354,15 @@ git commit -m "feat(ui): add anniversary management and Today summaries" -m "Co-
 - Create: `test/features/reminders/domain/anniversary_reminder_planner_test.dart`
 - Modify: `test/features/reminders/application/reminder_planner_performance_test.dart`
 
-- [ ] **Step 1: Freeze owner-union planner RED tests**
+- [x] **Step 1: Freeze owner-union planner RED tests**
 
 Replace habit-only plan identity with `ReminderOwner(type, id)` while preserving habit getters through explicit mapping. Test occurrence offset, wall time, DST gap/overlap, 366-day window, stable ID/revision, shared capacity fairness, archive cancellation, and 500-owner fixed query count.
 
-- [ ] **Step 2: Freeze authority structure RED tests**
+- [x] **Step 2: Freeze authority structure RED tests**
 
 Add exact anniversary snapshot operations/columns, same-source constraints, JSON payload shape, transaction order and mutation rejection to Dart and Kotlin validators before editing authority JSON.
 
-- [ ] **Step 3: Verify both RED gates**
+- [x] **Step 3: Verify both RED gates**
 
 Run:
 
@@ -374,7 +374,7 @@ cd android && ./gradlew :dailygram_reminder_android:databaseContractJvmTest --re
 
 Expected: owner/authority operations are missing.
 
-- [ ] **Step 4: Implement owner union and anniversary candidates**
+- [x] **Step 4: Implement owner union and anniversary candidates**
 
 Add `ReminderKind.anniversary`, nullable source semantics only for anniversary, and payload codec with exact keys:
 
@@ -384,11 +384,11 @@ Add `ReminderKind.anniversary`, nullable source semantics only for anniversary, 
 
 Planner uses `AnniversaryOccurrenceService` and existing timezone resolver; shared selection first takes each owner’s nearest plan, then remaining plans by `(fireAtUtc, id)`.
 
-- [ ] **Step 5: Update authority and pinned SHA**
+- [x] **Step 5: Update authority and pinned SHA**
 
 Keep schema version 4 and create a v4 authority file rather than silently changing v3 semantics. Synchronize exact JSON bytes, Dart/Kotlin constants, docs, fixtures, and both structure-only validators.
 
-- [ ] **Step 6: Verify GREEN and habit regressions**
+- [x] **Step 6: Verify GREEN and habit regressions**
 
 Run all reminder domain/data/application tests, both contract suites, and the 500-owner performance test. Expected: anniversary and existing habit reminders pass; query count remains fixed.
 

@@ -80,7 +80,7 @@ def copyReminderContractTestResources = tasks.register(
     'copyReminderContractTestResources',
     Copy,
 ) {
-    from(rootProject.file('../docs/contracts/database-contract-v3.json'))
+    from(rootProject.file('../docs/contracts/database-contract-v4.json'))
     from(rootProject.file('../test/fixtures/reminders/reminder_contract_v1.json'))
     from(rootProject.file('../test/fixtures/widgets/widget_rules_v1.json'))
     into(generatedReminderContractResources)

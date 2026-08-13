@@ -29,6 +29,9 @@ void main() {
       'check_m5_task7_evidence.sh',
       'M5_EVIDENCE_DIR',
       'M5_API28_EVIDENCE_DIR',
+      'check_m6_task9_evidence.sh',
+      'M6_API36_EVIDENCE_DIR',
+      'M6_API28_EVIDENCE_DIR',
       'android:permission="[^"]+"',
       'test_class//./',
       'check_m6_v4_contract',
@@ -58,6 +61,26 @@ void main() {
         evidenceChecker,
         contains(required),
         reason: 'missing evidence gate: $required',
+      );
+    }
+
+    final m6EvidenceChecker = File(
+      'tool/check_m6_task9_evidence.sh',
+    ).readAsStringSync();
+    for (final required in <String>[
+      'm6-task9-api28-evidence-v1',
+      'm6-task9-api36-evidence-v1',
+      'plugin-full-result.xml',
+      'app-default-result.xml',
+      'anniversary-fixture-result.xml',
+      'anniversary-system-recovery-cases.txt',
+      'cold-process-logcat.txt',
+      'cleanup.txt',
+    ]) {
+      expect(
+        m6EvidenceChecker,
+        contains(required),
+        reason: 'missing M6 evidence gate: $required',
       );
     }
   });

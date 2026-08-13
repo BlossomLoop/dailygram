@@ -1,0 +1,3 @@
+com.dailygram.reminder.receiver.ReminderAlarmReceiverTest#test18AnniversaryV2UsesSnapshotContentAndClosedLaunchIdentity time=0.033 status=passed
+com.dailygram.reminder.receiver.ReminderSystemEventReceiverTest#test06NonBootEventsCommitThenEnqueueWithClosedMappings time=0.001 status=passed
+com.dailygram.reminder.receiver.ReminderSystemEventReceiverTest#test07BootRestoresAllFutureModesAndDemotesOnlyPlatformFailures time=0.031 status=passed

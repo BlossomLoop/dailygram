@@ -73,25 +73,26 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
         assertFalse(beforeHash == sha256(databaseFile))
     }
 
-    fun testRealSchemaV3EnablesRequiredConnectionSettings() {
+    fun testRealCurrentSchemaEnablesRequiredConnectionSettings() {
         installFixture("schema_v4.sqlite")
 
         val diagnostics = ReminderDatabaseGateway(targetContext).verifyReady()
 
-        assertEquals(3, diagnostics.userVersion)
-        assertEquals(3, diagnostics.schemaVersion)
-        assertEquals(3, diagnostics.minimumReaderVersion)
+        assertEquals(DatabaseContract.SCHEMA_VERSION, diagnostics.userVersion)
+        assertEquals(DatabaseContract.SCHEMA_VERSION, diagnostics.schemaVersion)
+        assertEquals(DatabaseContract.SCHEMA_VERSION, diagnostics.minimumReaderVersion)
         assertEquals("wal", diagnostics.journalMode.lowercase())
         assertTrue(diagnostics.foreignKeysEnabled)
         assertEquals(3000, diagnostics.busyTimeoutMillis)
     }
 
-    fun testSchemaAndMinimumReaderMustBothEqualThree() {
+    fun testSchemaAndMinimumReaderMustBothEqualCurrentSchema() {
+        val current = DatabaseContract.SCHEMA_VERSION
         listOf(
-            Triple(2, 2, 2),
-            Triple(3, 3, 2),
-            Triple(3, 2, 3),
-            Triple(4, 4, 4),
+            Triple(current - 1, current - 1, current - 1),
+            Triple(current, current, current - 1),
+            Triple(current, current - 1, current),
+            Triple(current + 1, current + 1, current + 1),
         ).forEach { (userVersion, schemaVersion, minimumReaderVersion) ->
             deleteDatabaseAndSidecars()
             createMalformedMetadataDatabase(userVersion, schemaVersion, minimumReaderVersion)
@@ -161,7 +162,11 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
                     databaseFile.path,
                     null,
                     SQLiteDatabase.OPEN_READWRITE,
-                ).use { writer -> writer.execSQL("PRAGMA user_version = 4") }
+                ).use { writer ->
+                    writer.execSQL(
+                        "PRAGMA user_version = ${DatabaseContract.SCHEMA_VERSION + 1}",
+                    )
+                }
             },
         )
 
@@ -182,7 +187,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
         ).use { database ->
             database.rawQuery("PRAGMA user_version", null).use { cursor ->
                 assertTrue(cursor.moveToFirst())
-                assertEquals(3, cursor.getInt(0))
+                assertEquals(DatabaseContract.SCHEMA_VERSION, cursor.getInt(0))
             }
         }
     }

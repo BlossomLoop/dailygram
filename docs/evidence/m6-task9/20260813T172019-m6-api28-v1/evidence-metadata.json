@@ -1,0 +1,37 @@
+{
+  "schema_version": "m6-task9-api28-evidence-v1",
+  "build_id": "20260813T172019-m6-api28-v1",
+  "captured_at": "2026-08-13T17:20:19+08:00",
+  "source_commit": "8e27d594b19a52c97799e3a63a2e016b575729f6",
+  "device": {
+    "serial": "emulator-5554",
+    "avd": "DailyGram_API_28",
+    "model": "Android SDK built for arm64",
+    "api": 28
+  },
+  "api28_status": "GREEN",
+  "test_counts": {
+    "plugin": 180,
+    "app_default": 13,
+    "fixture": 1
+  },
+  "evidence_files": [
+    "anniversary-cold-ui.xml",
+    "anniversary-cold.png",
+    "anniversary-fixture-logcat.txt",
+    "anniversary-fixture-result.textproto",
+    "anniversary-fixture-result.xml",
+    "anniversary-hot-ui.xml",
+    "app-default-final-result.textproto",
+    "app-default-final-result.xml",
+    "plugin-full-logcat.txt",
+    "plugin-full-red-stdout.txt",
+    "plugin-full-result.xml",
+    "plugin-full-stdout.txt"
+  ],
+  "boundaries": [
+    "Existing API 28 emulator only",
+    "No physical device was used",
+    "No AVD or SDK image was created, downloaded, or wiped"
+  ]
+}

@@ -1,0 +1,93 @@
+# proto-message: google.testing.platform.proto.api.core.TestSuiteResult
+# 2026-08-13T09:55:31.132711Z:
+test_suite_meta_data {
+  scheduled_test_case_count: 1
+  device {
+    id: "emulator-5554"
+    friendly_name: "primary"
+  }
+}
+test_status: PASSED
+test_result {
+  test_case {
+    test_class: "AnniversaryLaunchHostFixtureTest"
+    test_package: "com.dailygram.app"
+    test_method: "testInstallCompletedOnboardingWithActiveAnniversary"
+    start_time {
+      seconds: 1786614930
+      nanos: 705000000
+    }
+    end_time {
+      seconds: 1786614930
+      nanos: 723000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_28(AVD) - 9/logcat-com.dailygram.app.AnniversaryLaunchHostFixtureTest-testInstallCompletedOnboardingWithActiveAnniversary.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_28(AVD) - 9/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_28(AVD) - 9/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_28(AVD) - 9/cpuinfo"
+    }
+  }
+  details {
+    key: "dailygram_anniversary_id"
+    value: "fixture-anniversary"
+  }
+  details {
+    key: "dailygram_anniversary_id"
+    value: "fixture-anniversary"
+  }
+  details {
+    key: "dailygram_anniversary_id"
+    value: "fixture-anniversary"
+  }
+  details {
+    key: "dailygram_anniversary_id"
+    value: "fixture-anniversary"
+  }
+}
+output_artifact {
+  label {
+    label: "test-results.log"
+    namespace: "com.google.testing.platform.runtime.android.driver.AndroidInstrumentationDriver"
+  }
+  source_path {
+    path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_28(AVD) - 9/testlog/test-results.log"
+  }
+  type: TEST_DATA
+  mime_type: "text/plain"
+}

@@ -366,6 +366,7 @@ class DailyGramHostTestRunner : android.test.InstrumentationTestRunner() {
     companion object {
         private val DEFAULT_TEST_CLASSES =
             listOf(
+                "com.dailygram.app.AnniversaryLaunchHostFixtureTest",
                 "com.dailygram.app.NotificationLaunchHostFixtureTest",
                 "com.dailygram.app.ReminderWorkAppChainTest",
                 "com.dailygram.app.WidgetAppChainTest",

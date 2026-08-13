@@ -1,0 +1,6 @@
+08-13 17:55:28.308  8416  8437 I TestRunner: started: testInstallCompletedOnboardingWithActiveAnniversary(com.dailygram.app.AnniversaryLaunchHostFixtureTest)
+08-13 17:55:28.316  8416  8436 D WM-ForceStopRunnable: Application was force-stopped, rescheduling.
+08-13 17:55:28.327  8416  8439 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+08-13 17:55:28.329  8416  8437 I m.dailygram.ap: Explicit concurrent copying GC freed 1848(184KB) AllocSpace objects, 0(0B) LOS objects, 49% free, 1653KB/3MB, paused 11us total 1.674ms
+08-13 17:55:28.331  8416  8437 I m.dailygram.ap: Explicit concurrent copying GC freed 91(50KB) AllocSpace objects, 0(0B) LOS objects, 50% free, 1650KB/3MB, paused 8us total 1.356ms
+08-13 17:55:28.331  8416  8437 I TestRunner: finished: testInstallCompletedOnboardingWithActiveAnniversary(com.dailygram.app.AnniversaryLaunchHostFixtureTest)

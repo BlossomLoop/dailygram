@@ -379,3 +379,13 @@ if [[ -n "${M5_EVIDENCE_DIR:-}" || -n "${M5_API28_EVIDENCE_DIR:-}" ]]; then
     "${M5_EVIDENCE_DIR}" \
     "${M5_API28_EVIDENCE_DIR}"
 fi
+
+if [[ -n "${M6_API36_EVIDENCE_DIR:-}" || -n "${M6_API28_EVIDENCE_DIR:-}" ]]; then
+  [[ -n "${M6_API36_EVIDENCE_DIR:-}" ]] ||
+    fail "M6 API 36 evidence directory is required"
+  [[ -n "${M6_API28_EVIDENCE_DIR:-}" ]] ||
+    fail "M6 API 28 evidence directory is required"
+  bash "tool/check_m6_task9_evidence.sh" \
+    "${M6_API36_EVIDENCE_DIR}" \
+    "${M6_API28_EVIDENCE_DIR}"
+fi

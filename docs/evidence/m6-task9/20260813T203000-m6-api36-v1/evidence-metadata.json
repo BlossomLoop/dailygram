@@ -1,0 +1,73 @@
+{
+  "schema_version": "m6-task9-api36-evidence-v1",
+  "build_id": "20260813T203000-m6-api36-v1",
+  "captured_at": "2026-08-13T20:30:00+08:00",
+  "source_commit": "8e27d594b19a52c97799e3a63a2e016b575729f6",
+  "device": {
+    "serial": "emulator-5554",
+    "avd": "DailyGram_API_36",
+    "model": "sdk_gphone64_arm64",
+    "api": 36
+  },
+  "api36_status": "GREEN",
+  "test_counts": {
+    "plugin": 180,
+    "app_default": 13,
+    "fixture": 1,
+    "visual_semantics": 5,
+    "flutter_full": 1035
+  },
+  "process_restore": {
+    "task_id": 132,
+    "cold_pid": 4374,
+    "restored_pid": 4638
+  },
+  "artifacts": {
+    "app_debug": {
+      "path": "build/app/outputs/flutter-apk/app-debug.apk",
+      "size": 205424266,
+      "sha256": "4cf446c4cf52d5e6f99dea8299b3c1d8d242cdcab179a4c88a797d50920fa1d1"
+    },
+    "app_release": {
+      "path": "build/app/outputs/flutter-apk/app-release.apk",
+      "size": 70424534,
+      "sha256": "e767834d176a471ae83b5bf07c6a003e236087b7592231626750b29e6d1e0101"
+    },
+    "plugin_debug": {
+      "path": "build/dailygram_reminder_android/outputs/aar/dailygram_reminder_android-debug.aar",
+      "size": 755733,
+      "sha256": "18c1cceb964f5458b40e3f51b3ce21c34bbcb3f70e873f54cc0ff61333a4d63f"
+    },
+    "plugin_release": {
+      "path": "build/dailygram_reminder_android/outputs/aar/dailygram_reminder_android-release.aar",
+      "size": 719452,
+      "sha256": "a0a1796b1bc929bff8e8aefd49d0a605f57647d3ff2db82bc62dd7a479fcb807"
+    }
+  },
+  "evidence_files": [
+    "anniversary-cold-ui.xml",
+    "anniversary-cold.png",
+    "anniversary-hot-ui.xml",
+    "anniversary-system-recovery-cases.txt",
+    "anniversary-visual-semantics-stdout.txt",
+    "app-default-result.textproto",
+    "app-default-result.xml",
+    "cleanup.txt",
+    "cold-process-logcat.txt",
+    "habit-control-before-kill-ui.xml",
+    "habit-control-before-kill.png",
+    "plugin-full-logcat.txt",
+    "plugin-full-result.textproto",
+    "plugin-full-result.xml",
+    "quality-gate-final-stdout.txt",
+    "recents-before-restore.xml",
+    "restored-activities.txt",
+    "restored-ui.xml",
+    "restored.png"
+  ],
+  "boundaries": [
+    "Existing API 36 emulator only",
+    "No physical device was used",
+    "No global font scale, display size, or night mode setting was mutated"
+  ]
+}

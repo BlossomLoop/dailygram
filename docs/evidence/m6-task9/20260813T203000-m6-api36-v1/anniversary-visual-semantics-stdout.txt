@@ -1,0 +1,7 @@
+00:00 +0: loading /Users/DG39XCTVJV/work/workspace/self/dailygram/test/features/anniversaries/presentation/anniversary_pages_test.dart
+00:00 +0: list renders groups and opens active detail
+00:00 +1: detail renders rule, occurrence and reminder summary
+00:00 +2: archived permanent delete requires confirmation
+00:00 +3: create validates name and saves a closed request
+00:00 +4: pages remain readable at 2x text, narrow width and dark theme
+00:00 +5: All tests passed!

@@ -487,23 +487,23 @@ git commit -m "test(m6): close anniversary recovery and performance" -m "Co-auth
 - Create: `docs/evidence/m6-task9/<build-id>/...`
 - Modify: `tool/quality_gate.sh`
 
-- [ ] **Step 1: Run fresh non-device gates**
+- [x] **Step 1: Run fresh non-device gates**
 
 Run format, analyze, full Flutter tests, Drift/JVM contracts, Debug/Release APK+AAR, exact Manifest and artifact isolation. Record actual counts and hashes; never copy M5 numbers.
 
-- [ ] **Step 2: Run API 28 full plugin/app suites**
+- [x] **Step 2: Run API 28 full plugin/app suites**
 
 Use only the existing confirmed AVD. Run default no-mutation inventory plus explicit anniversary fixture. Persist XML/stdout/logcat before any focused run can overwrite them.
 
-- [ ] **Step 3: Run API 36 full plugin/app suites**
+- [x] **Step 3: Run API 36 full plugin/app suites**
 
 Repeat the same matrix, including cold/hot anniversary notification launch, HOME→kill→Recents non-replay, BOOT/timezone reschedule, 2x/narrow/night semantics, and cleanup evidence.
 
-- [ ] **Step 4: Verify evidence hashes fail closed**
+- [x] **Step 4: Verify evidence hashes fail closed**
 
 Add a checker that validates metadata, result counts, artifact path/size/SHA, API status, and every referenced evidence file hash. Missing tools/files must fail.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/evidence tool/quality_gate.sh

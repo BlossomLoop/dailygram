@@ -514,7 +514,8 @@ git commit -m "test(m6): record anniversary acceptance evidence" -m "Co-authored
 
 > 状态（2026-08-13）：需求自审、农历持久化校验缺口修复、文档和 fresh 最终质量门已完成；
 > 独立只读规格/质量双评审未闭合。`gstack-review` 本地安装缺少其声明的必读依赖，当前也没有
-> 创建评审子代理的授权，因此 Task 10 与 M6 总体保持 NO-GO。
+> 创建评审子代理的授权；备用 `gstack-claude` 又因 Claude CLI 无登录凭据/API key 按规则停止。
+> 因此 Task 10 与 M6 总体保持 NO-GO。
 
 审计映射：FR-ANNIV-001/002/003/005/006 与 P-011～P-013 由 Task 1～5 的适配器、occurrence、
 schema v4、事务服务、页面/Today 投影覆盖；FR-ANNIV-004 由 Task 6～8 的 owner union、固定

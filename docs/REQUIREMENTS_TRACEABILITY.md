@@ -155,6 +155,7 @@ FR-TODAY-004/006 纪念日部分及 P-011～P-013 均可追踪到 schema v4、�
 [`m6-api36-anniversary-matrix.md`](evidence/m6-api36-anniversary-matrix.md)。
 
 当前未关闭项只有 Task 10 独立只读规格/质量双评审。`gstack-review` 的本地安装缺少技能声明的
-必读文件，且当前没有创建评审子代理的授权，因此不能把等价自审冒充独立评审。M6 总体保持
+必读文件；备用 `gstack-claude` 因 Claude CLI 无登录凭据/API key 按规则停止；当前也没有创建
+评审子代理的授权，因此不能把等价自审冒充独立评审。M6 总体保持
 **NO-GO**，不得进入 M7；iOS/Xiaomi/真实 Launcher/TalkBack 仍按设计留到 M9，不构成新的 M6
 缺口。

@@ -362,7 +362,8 @@ M6 Task 1～9 已完成，数据库 schema/authority 升至 v4，authority SHA-2
 [`m6-api36-anniversary-matrix.md`](evidence/m6-api36-anniversary-matrix.md)。真实 iOS、Xiaomi、
 Launcher/TalkBack 按冻结设计留在 M9，不是 M6 完成门。当前唯一阻断是 Task 10 独立只读规格/
 质量双评审尚未闭合：`gstack-review` 安装缺少其声明的 `checklist.md` 与
-`greptile-triage.md`，当前又未授权创建评审子代理。因此 M6 状态是 **功能与 API 28/36 子门
+`greptile-triage.md`；备用 `gstack-claude` 检测到 Claude CLI 已安装但本机无登录凭据/
+`ANTHROPIC_API_KEY`；当前又未授权创建评审子代理。因此 M6 状态是 **功能与 API 28/36 子门
 GREEN，但总体验收 NO-GO**；评审闭合前不得进入 M7。
 
 由于提醒设备闭环、M6 独立评审、统计、备份、应用锁、Xiaomi 真机与 iOS 环境仍未完成，

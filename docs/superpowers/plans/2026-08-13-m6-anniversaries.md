@@ -52,7 +52,7 @@ final leap = adapter.resolveLunarDate(
   day: 1,
   leapMonth: true,
 );
-expect(leap, const LocalDate(2020, 5, 23));
+expect(leap, LocalDate(2020, 5, 23));
 expect(adapter.monthLength(2020, 4, leapMonth: true), 29);
 expect(
   () => adapter.resolveLunarDate(
@@ -99,7 +99,7 @@ rg -n "package:lunar" lib --glob '*.dart'
 
 Expected: tests pass; `rg` returns exactly one production import in `lunar_calendar_adapter.dart`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add pubspec.yaml pubspec.lock lib/features/anniversaries test/fixtures/anniversaries test/features/anniversaries
@@ -114,7 +114,7 @@ git commit -m "feat(anniversary): add isolated lunar calendar adapter" -m "Co-au
 - Create: `test/features/anniversaries/domain/anniversary_test.dart`
 - Create: `test/features/anniversaries/application/anniversary_occurrence_service_test.dart`
 
-- [ ] **Step 1: Write domain and occurrence RED tests**
+- [x] **Step 1: Write domain and occurrence RED tests**
 
 Cover name trim/length, calendar enum, once-year requirement, leap flag, reminder uniqueness/maximum, Gregorian February fallback, lunar leap fallback, lunar month-end clamp, today/previous/next, yearless accumulated-days omission, and 1900/2100 boundaries.
 
@@ -127,19 +127,22 @@ final result = service.project(
     leapMonth: true,
     recurrence: AnniversaryRecurrence.yearly,
   ),
-  today: const LocalDate(2021, 5, 1),
+  today: LocalDate(2021, 5, 1),
 );
-expect(result.next.localDate, const LocalDate(2021, 5, 11));
-expect(result.next.adjustment, AnniversaryAdjustment.regularMonthFallback);
+expect(result.next.localDate, LocalDate(2021, 6, 9));
+expect(
+  result.next.adjustment,
+  AnniversaryAdjustment.regularMonthFallbackAndMonthEnd,
+);
 ```
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run: `flutter test --no-pub test/features/anniversaries/domain test/features/anniversaries/application/anniversary_occurrence_service_test.dart`
 
 Expected: missing entity/service types.
 
-- [ ] **Step 3: Implement minimal closed types and finite projection**
+- [x] **Step 3: Implement minimal closed types and finite projection**
 
 Use immutable lists and enum codes. `project` checks at most lunar years `[localYear-1, localYear, localYear+1, localYear+2]`, filters converted local dates, then chooses nearest previous/next. Gregorian yearly uses:
 
@@ -150,13 +153,13 @@ return LocalDate(year, month, day.clamp(1, lastDay));
 
 Never use `DateTime.now()` inside domain code.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run: `flutter test --no-pub test/features/anniversaries/domain test/features/anniversaries/application`
 
 Expected: all tests pass with no wall-clock dependency.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add lib/features/anniversaries test/features/anniversaries

@@ -85,3 +85,39 @@ final class UnsupportedLunarDateException implements Exception {
   @override
   String toString() => 'Unsupported lunar calendar date.';
 }
+
+enum AnniversaryAdjustment {
+  none,
+  gregorianMonthEnd,
+  regularMonthFallback,
+  lunarMonthEnd,
+  regularMonthFallbackAndMonthEnd,
+}
+
+final class AnniversaryOccurrence {
+  const AnniversaryOccurrence({
+    required this.localDate,
+    required this.lunarYear,
+    required this.adjustment,
+  });
+
+  final LocalDate localDate;
+  final int? lunarYear;
+  final AnniversaryAdjustment adjustment;
+}
+
+final class AnniversaryOccurrenceProjection {
+  const AnniversaryOccurrenceProjection({
+    required this.previous,
+    required this.next,
+    required this.daysSincePrevious,
+    required this.daysUntilNext,
+    required this.accumulatedDays,
+  });
+
+  final AnniversaryOccurrence? previous;
+  final AnniversaryOccurrence? next;
+  final int? daysSincePrevious;
+  final int? daysUntilNext;
+  final int? accumulatedDays;
+}

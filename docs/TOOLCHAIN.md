@@ -253,8 +253,8 @@ fresh 通过 plugin 179/179、App 默认 10/10 与显式 fixture 3/3，详见
   719452 bytes，SHA-256
   `a0a1796b1bc929bff8e8aefd49d0a605f57647d3ff2db82bc62dd7a479fcb807`。
 
-当前 M6 功能与两个 Android API 子门为 GREEN，但独立双评审尚未闭合，因此里程碑总体仍
-NO-GO。真实 iOS、Xiaomi、Launcher/TalkBack 继续留在 M9。
+当前 M6 功能、两个 Android API 子门、最终 evidence 门禁与独立双评审均为 GREEN，里程碑
+总体 GO。真实 iOS、Xiaomi、Launcher/TalkBack 继续留在 M9。
 
 ## 7. 未完成项
 

@@ -13,8 +13,8 @@ DailyGram 是一个完全离线的日常打卡与纪念日应用方案，第一�
 后台运行与 M4C Task 1～3 的提醒配置、权限、本地诊断和今天页提醒优先级。M5 Android 小组件
 Task 1～8 已完成，并通过 API 28/36 自动化、性能、视觉宿主和正式产物门禁。M6 纪念日
 Task 1～9 已完成，公历/农历、单次/年度重复、列表/详情/今天页、提醒与严格启动链均已通过
-API 28/36 自动化验收；Task 10 的需求审计、农历持久化校验修复和最终门禁已完成，但独立双评审
-尚未闭合。Android 安装包已可创建四种习惯，
+API 28/36 自动化验收；Task 10 的需求审计、边界修复、最终门禁及独立规格/质量双评审均已完成。
+Android 安装包已可创建四种习惯，
 支持固定星期与每周目标，并可编辑、排序、暂停、恢复、归档、永久删除、打卡、撤销和历史改值。
 M1 因 iOS smoke build 未验证仍为部分完成；真实 Launcher、TalkBack 和 Xiaomi 真机验证按计划
 保留到最终设备/M9 阶段。日历、统计、备份和应用锁仍由 M7～M9 交付。当前仍是工程预览，
@@ -48,7 +48,7 @@ M1 因 iOS smoke build 未验证仍为部分完成；真实 Launcher、TalkBack 
 | M3 | 完成 | M3A～M3C 功能、完整门禁和 Android API 36 模拟器用户闭环均已完成 |
 | M4 | 进行中 | M4A、M4B Task 0～6、M4C Task 1～3 的既有证据已记录；生命周期整体验收与 Xiaomi 真机仍待完成 |
 | M5 | 完成 | Task 1～8 完成；API 28/36 自动化、性能、产物与证据门禁通过；真实 Launcher/TalkBack 与 Xiaomi 真机按计划留到 M9 |
-| M6 | 部分完成 | Task 1～9、API 28/36 设备子门及 Task 10 自审/最终门禁完成；独立双评审未闭合，整体 NO-GO |
+| M6 | 完成 | Task 1～10、API 28/36 设备子门、最终 evidence 门禁及独立规格/质量双评审均为 GREEN |
 | M7～M9 | 未开始 | 日历统计、备份/应用锁与 Beta 硬化尚未形成用户闭环 |
 
 最近一次 M3 完整门禁记录：契约 10/10、迁移 11/11、集成测试 1/1、全仓测试 592/592、
@@ -101,8 +101,8 @@ Flutter 984/984、API 28/36 插件 instrumentation 179/179、App 默认 instrume
 M6 当前数据库 authority SHA-256 为
 `cbf716335a5e3aa9793919f91fd219f05f44a04df672303fc9d404e49e2ce0df`。API 28 与 API 36
 均通过 plugin 180/180、App 默认 13/13；API 36 另覆盖 strict cold/hot、进程死亡/Recents、
-BOOT/timezone、2x/240dp/深色/semantics。Task 10 修复后的 fresh 质量门为 Flutter 1037/1037、
+BOOT/timezone、2x/240dp/深色/semantics。Task 10 修复后的 fresh 质量门为 Flutter 1052/1052、
 analyze 0、Debug/Release APK+AAR 与产物隔离 GREEN。设备原始事实见
 [`docs/evidence/m6-api28-anniversary-matrix.md`](docs/evidence/m6-api28-anniversary-matrix.md) 和
 [`docs/evidence/m6-api36-anniversary-matrix.md`](docs/evidence/m6-api36-anniversary-matrix.md)。
-由于独立双评审尚未闭合，M6 总体仍为 NO-GO，不能据此进入 M7。
+独立规格与质量复核均为 P0/P1/P2=0、GO；M6 总体完成，后续按路线进入 M7 设计门。

@@ -1,10 +1,10 @@
 # DailyGram 交付状态与需求追踪
 
 > 最后更新：2026-08-13
-> 当前分支：`codex/m4c-reminder-ui-device-acceptance`；M6 Task 1～9、API 28/36 验收及
+> 当前分支：`codex/m4c-reminder-ui-device-acceptance`；M6 Task 1～10、API 28/36 验收及
 > Task 10 自审/缺口修复/最终门禁已形成连续本地提交，最新代码提交为 `2db9856`，未 push。
-> M4/M5 历史基线与既有检查点保留在本文后续记录中。M6 功能与设备子门已关闭，但独立双评审
-> 尚未闭合，因此 M6 总体仍为 NO-GO，当前不得进入 M7。
+> M4/M5 历史基线与既有检查点保留在本文后续记录中。M6 Task 1～10、API 28/36、最终
+> evidence 门禁及独立规格/质量双评审均已关闭，M6 总体 GO；M7 尚未启动。
 > 状态事实来源：仓库代码、自动化测试、构建产物和设备验证记录。未经证据验证的能力不得标记为完成。
 
 需求与工作包的设计、执行计划和门禁归属见
@@ -37,12 +37,12 @@
 | M3 今日与习惯闭环 | 已冻结（M3A～M3C） | 完成 | 首次引导、设置、习惯管理、今天打卡和历史记录可达 | 通过（592/592） | API 36 模拟器通过 | **完成** | M3A～M3C 已闭环；提醒优先级、纪念日入口和统计图仍按 M4/M6/M7 交付 |
 | M4 本地提醒 | 已冻结（M4A～M4C） | M4A、M4B Task 0～6、M4C Task 1～3 完成 | 通知点击、提醒配置、权限、本地诊断和今天页到期优先级可达 | Task 3：Flutter 940/940、analyze 0、格式 195/195、500 习惯固定 6 SELECT、Debug/Release APK 构建 | API 36 已验证后台完整链和 Task 2 平台桥；Task 3 为共享 Dart/UI 逻辑，Xiaomi 未验证 | **进行中** | M4C 生命周期整体验收和 Xiaomi 真机仍未完成；详细状态以 M4C 计划为准 |
 | M5 Android 小组件 | 已冻结 | Task 1～8 完成 | production provider/config/launch 可达；真实 Launcher 人工走查留到 M9 | API 28/36、性能、产物与证据门禁 GREEN | API 28/36 ARM64 AVD 通过；真实 Launcher/TalkBack/Xiaomi 留到 M9 | **完成** | authority `5eb758…`；Flutter 984/984、两端 plugin 179/179、App 10/10；API 28 显式 fixture 3/3 |
-| M6 纪念日 | 已冻结 | Task 1～9 完成；Task 10 自审与修复完成 | 列表、创建/编辑、详情、今天页入口及通知启动可达 | API 28/36、全仓、性能、产物与证据子门 GREEN | API 28/36 ARM64 AVD 通过 | **部分完成 / NO-GO** | authority `cbf716…`；plugin 180/180、App 13/13；独立双评审未闭合 |
+| M6 纪念日 | 已冻结 | Task 1～10 完成 | 列表、创建/编辑、详情、今天页入口及通知启动可达 | API 28/36、全仓 1052/1052、性能、产物与证据门禁 GREEN | API 28/36 ARM64 AVD 通过 | **完成 / GO** | authority `cbf716…`；plugin 180/180、App 13/13；独立双评审 P0/P1/P2=0 |
 | M7 日历与统计 | 概要 | 仅部分纯规则前置完成 | 不可达 | 规则测试通过 | 未验证 | **未开始** | 尚无月历、统计页面和趋势图；M2C 只提供部分计算前置 |
 | M8 隐私/应用锁/备份 | 概要 | 仅离线 Manifest 前置完成 | 不可达 | 部分门禁通过 | 未验证 | **未开始** | 尚无应用锁、通知隐私、加密导入导出和诊断页面 |
 | M9 Beta 硬化 | 概要 | 未开始 | 不可达 | 未运行 | 未验证 | **未开始** | Release APK、Xiaomi 14 天、iOS Simulator 和升级演练均未完成 |
 
-当前可交付结论：仓库完成了 Android 工程骨架、M2 数据/规则基础，以及 M3A～M3C 的数据库升级、生产组合根、本地设置、首次引导、习惯管理、今天打卡和历史记录闭环。用户可创建四种习惯，执行今天主动作，从卡片进入详情并编辑、归零或删除记录，也可完成排序、暂停、恢复、归档和永久删除。M4A 已完成 schema v3、提醒配置、Planner/Reconciler、可重建投影和真实数据库/性能门禁；M4B Task 0～6 已完成 Android 后台提醒完整链；M4C Task 1～3 已交付习惯提醒配置、提醒与权限页面、本地诊断、固定 10 秒测试通知和今天页提醒到期优先级。M5 Task 1～8 已完成 Android 小组件功能代码及 API 28/36 自动化证据门；真实 Launcher/TalkBack 与 Xiaomi 真机矩阵按计划留到 M9。M6 Task 1～9 已交付纪念日 schema v4、领域/持久化、页面、今天投影、提醒与严格启动链，并通过 API 28/36 子门；Task 10 尚缺独立双评审，故总体仍为 NO-GO。日历统计、备份和应用锁仍属于 M7～M9，当前安装包仍不是可用 Beta。
+当前可交付结论：仓库完成了 Android 工程骨架、M2 数据/规则基础，以及 M3A～M3C 的数据库升级、生产组合根、本地设置、首次引导、习惯管理、今天打卡和历史记录闭环。用户可创建四种习惯，执行今天主动作，从卡片进入详情并编辑、归零或删除记录，也可完成排序、暂停、恢复、归档和永久删除。M4A 已完成 schema v3、提醒配置、Planner/Reconciler、可重建投影和真实数据库/性能门禁；M4B Task 0～6 已完成 Android 后台提醒完整链；M4C Task 1～3 已交付习惯提醒配置、提醒与权限页面、本地诊断、固定 10 秒测试通知和今天页提醒到期优先级。M5 Task 1～8 已完成 Android 小组件功能代码及 API 28/36 自动化证据门；真实 Launcher/TalkBack 与 Xiaomi 真机矩阵按计划留到 M9。M6 Task 1～10 已交付纪念日 schema v4、领域/持久化、页面、今天投影、提醒与严格启动链，并通过 API 28/36、最终 evidence 门禁及独立双评审。日历统计、备份和应用锁仍属于 M7～M9，当前安装包仍不是可用 Beta。
 
 ## 3. 功能需求追踪（59 条）
 
@@ -349,22 +349,20 @@ M6 Task 1～9 已完成，数据库 schema/authority 升至 v4，authority SHA-2
   semantics 5/5 GREEN；
 - 500 anniversaries × 5 reminders 的快照固定 8 SELECT/1 transaction，P95 采用冻结基线
   与 3-run/quorum 规则验证；
-- Task 10 自审发现并修复“单次农历不存在闰月仍可持久化”缺口，事务层写前校验实际闰月与
-  月长，页面只在选定年份确有该闰月时启用开关；focused 13/13、analyze 0；
-- 修复后的 fresh 最终门禁：格式 250/0、Flutter 1037/1037、双 analyze 0、Debug/Release
+- Task 10 自审与双评审修复农历写前校验、年度起始年、日历/重复切换、旧 v4 颜色兼容与
+  240dp/2x 语义边界；前台读取和后台提醒规划均兼容旧自由颜色；
+- 修复后的 fresh 最终门禁：格式 250/0、Flutter 1052/1052、双 analyze 0、Debug/Release
   APK+AAR、JVM contract/identity、Manifest/权限/测试内容隔离全部 GREEN。最终 APK SHA-256：
-  Debug `f6136bfc893d1bba6a11e5d3a6ef13108f1d65b39b8013c7e40186925921605f`，Release
-  `76873cbb4e603b5095ee65663ee6e8e4cbccafbefe97671d5fb0e5272c4584af`；AAR 与 Task 9
+  Debug `9ff92cbce680fc2879139b55c45e5f323087579c236d9f253678d9cdfa8b40d7`，Release
+  `26d4a495ac45cda994a5c3eb0856aab42ce22d2b55933bfa40c7178af3181303`；AAR 与 Task 9
   相同，Debug `18c1cceb964f5458b40e3f51b3ce21c34bbcb3f70e873f54cc0ff61333a4d63f`，Release
   `a0a1796b1bc929bff8e8aefd49d0a605f57647d3ff2db82bc62dd7a479fcb807`。
 
 完整设备事实见 [`m6-api28-anniversary-matrix.md`](evidence/m6-api28-anniversary-matrix.md) 与
 [`m6-api36-anniversary-matrix.md`](evidence/m6-api36-anniversary-matrix.md)。真实 iOS、Xiaomi、
-Launcher/TalkBack 按冻结设计留在 M9，不是 M6 完成门。当前唯一阻断是 Task 10 独立只读规格/
-质量双评审尚未闭合：`gstack-review` 安装缺少其声明的 `checklist.md` 与
-`greptile-triage.md`；备用 `gstack-claude` 检测到 Claude CLI 已安装但本机无登录凭据/
-`ANTHROPIC_API_KEY`；当前又未授权创建评审子代理。因此 M6 状态是 **功能与 API 28/36 子门
-GREEN，但总体验收 NO-GO**；评审闭合前不得进入 M7。
+Launcher/TalkBack 按冻结设计留在 M9，不是 M6 完成门。最终独立规格与质量双评审均为
+P0/P1/P2=0、GO；带 API 28/36 evidence 目录的完整质量门 exit 0。因此 M6 状态是
+**Task 1～10 完成、总体验收 GO**，下一阶段按路线进入 M7 设计门。
 
-由于提醒设备闭环、M6 独立评审、统计、备份、应用锁、Xiaomi 真机与 iOS 环境仍未完成，
+由于统计、备份、应用锁、Xiaomi 真机与 iOS 环境仍未完成，
 安装包继续标记为“工程预览”，不能描述为可用 Beta。

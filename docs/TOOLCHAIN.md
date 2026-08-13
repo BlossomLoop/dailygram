@@ -241,13 +241,13 @@ fresh 通过 plugin 179/179、App 默认 10/10 与显式 fixture 3/3，详见
 - 设备证据采集源提交为 `8e27d59`，原始证据提交为 `cedff0d`；矩阵见
   [`m6-api28-anniversary-matrix.md`](evidence/m6-api28-anniversary-matrix.md) 与
   [`m6-api36-anniversary-matrix.md`](evidence/m6-api36-anniversary-matrix.md)；
-- Task 10 农历写前校验修复 `1a4dec8` 后 fresh 质量门：格式 250/0、Flutter 1037/1037、
+- Task 10 最终边界修复 `2db9856` 后 fresh 质量门：格式 250/0、Flutter 1052/1052、
   Flutter/package analyze 0、Debug/Release APK+AAR、JVM 契约/身份、Manifest/权限/测试内容
   隔离全部 GREEN；
 - 最终 APK：Debug 205424266 bytes，SHA-256
-  `f6136bfc893d1bba6a11e5d3a6ef13108f1d65b39b8013c7e40186925921605f`；Release
-  70424534 bytes，SHA-256
-  `76873cbb4e603b5095ee65663ee6e8e4cbccafbefe97671d5fb0e5272c4584af`；
+  `9ff92cbce680fc2879139b55c45e5f323087579c236d9f253678d9cdfa8b40d7`；Release
+  70424626 bytes，SHA-256
+  `26d4a495ac45cda994a5c3eb0856aab42ce22d2b55933bfa40c7178af3181303`；
 - 插件 AAR 未被 Dart-only 修复改变：Debug 755733 bytes，SHA-256
   `18c1cceb964f5458b40e3f51b3ce21c34bbcb3f70e873f54cc0ff61333a4d63f`；Release
   719452 bytes，SHA-256

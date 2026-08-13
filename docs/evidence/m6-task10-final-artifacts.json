@@ -1,10 +1,10 @@
 {
   "schema_version": "m6-task10-final-artifacts-v1",
-  "captured_at": "2026-08-13T19:00:00+08:00",
-  "source_commit": "1a4dec85994cb7dd5cd9eb2506b81a9234c69f45",
+  "captured_at": "2026-08-13T20:17:08+08:00",
+  "source_commit": "2db985608c9ea812c3601f7e4a65c8c41a50642f",
   "quality_gate": {
     "status": "GREEN",
-    "flutter_tests": 1037,
+    "flutter_tests": 1052,
     "flutter_analyze_issues": 0,
     "plugin_analyze_issues": 0
   },
@@ -12,12 +12,12 @@
     "app_debug": {
       "path": "build/app/outputs/flutter-apk/app-debug.apk",
       "size": 205424266,
-      "sha256": "f6136bfc893d1bba6a11e5d3a6ef13108f1d65b39b8013c7e40186925921605f"
+      "sha256": "9ff92cbce680fc2879139b55c45e5f323087579c236d9f253678d9cdfa8b40d7"
     },
     "app_release": {
       "path": "build/app/outputs/flutter-apk/app-release.apk",
-      "size": 70424534,
-      "sha256": "76873cbb4e603b5095ee65663ee6e8e4cbccafbefe97671d5fb0e5272c4584af"
+      "size": 70424626,
+      "sha256": "26d4a495ac45cda994a5c3eb0856aab42ce22d2b55933bfa40c7178af3181303"
     },
     "plugin_debug": {
       "path": "build/dailygram_reminder_android/outputs/aar/dailygram_reminder_android-debug.aar",
@@ -32,7 +32,7 @@
   },
   "boundaries": [
     "Task9 device evidence remains pinned to source commit 8e27d594b19a52c97799e3a63a2e016b575729f6",
-    "Task10 final artifacts include the Dart-only lunar persistence validation fix",
+    "Task10 final artifacts include the reviewed recurrence, legacy color, and UI boundary fixes",
     "No device result is relabeled as having run from the Task10 source commit"
   ]
 }

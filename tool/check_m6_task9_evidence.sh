@@ -94,11 +94,11 @@ def check_checksum_closure(root: Path, metadata: dict) -> None:
 def check_artifact_manifest(document: dict) -> None:
     if document.get("schema_version") != "m6-task10-final-artifacts-v1":
         fail("final artifact metadata schema mismatch")
-    if document.get("source_commit") != "1a4dec85994cb7dd5cd9eb2506b81a9234c69f45":
+    if document.get("source_commit") != "2db985608c9ea812c3601f7e4a65c8c41a50642f":
         fail("final artifact source commit mismatch")
     if document.get("quality_gate") != {
         "status": "GREEN",
-        "flutter_tests": 1037,
+        "flutter_tests": 1052,
         "flutter_analyze_issues": 0,
         "plugin_analyze_issues": 0,
     }:

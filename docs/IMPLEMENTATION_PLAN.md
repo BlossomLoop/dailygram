@@ -356,7 +356,7 @@ API 28/36 子门及 Task 10 自审/最终门禁已完成，当前执行门只剩
 ### 13.1 当前开发迭代与远端基线
 
 当前分支为 `codex/m4c-reminder-ui-device-acceptance`，M6 实现、设备验收及自审修复已形成连续
-本地提交；Task 9 证据提交为 `cedff0d`，最新代码提交为 `1a4dec8`，未 push。历史 M4/M5
+本地提交；Task 9 证据提交为 `cedff0d`，最新代码提交为 `2db9856`，未 push。历史 M4/M5
 基线和验证数据保留在下文，仅作为既有证据，不代表当前 M6 门禁状态。
 
 当前开发目标为 **关闭 M6 Task 10 独立双评审**。API 28/36 closed matrix 与 fresh 质量门均已

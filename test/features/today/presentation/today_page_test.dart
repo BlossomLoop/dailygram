@@ -16,6 +16,7 @@ import 'package:dailygram/features/today/domain/today_habit_item.dart';
 import 'package:dailygram/features/today/presentation/today_page.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -401,6 +402,9 @@ void main() {
       loadItems: () async => [
         _item(RecordType.number, id: 'accessible', valueMilli: 2500),
       ],
+      loadAnniversaries: () async => [
+        _anniversaryProjection('birthday', '生日', 1),
+      ],
       themeMode: ThemeMode.dark,
       textScaler: const TextScaler.linear(2),
     );
@@ -409,8 +413,43 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('accessible'), findsOneWidget);
     expect(find.text('+2.5 单位'), findsOneWidget);
+    final handle = tester.ensureSemantics();
+    final labels = _todaySemanticsLabels(tester).toList(growable: false);
+    expect(
+      _todayIndexContaining(labels, '最近纪念日'),
+      lessThan(_todayIndexContaining(labels, '生日')),
+    );
+    expect(
+      _todayIndexContaining(labels, '生日'),
+      lessThan(_todayIndexContaining(labels, 'accessible')),
+    );
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('today-action-accessible')))
+          .height,
+      greaterThanOrEqualTo(48),
+    );
+    handle.dispose();
   });
 }
+
+Iterable<String> _todaySemanticsLabels(WidgetTester tester) sync* {
+  final root =
+      tester.binding.rootPipelineOwner.semanticsOwner!.rootSemanticsNode!;
+  yield* _todayLabelsInTraversalOrder(root);
+}
+
+Iterable<String> _todayLabelsInTraversalOrder(SemanticsNode node) sync* {
+  if (node.label.isNotEmpty) yield node.label;
+  for (final child in node.debugListChildrenInOrder(
+    DebugSemanticsDumpOrder.traversalOrder,
+  )) {
+    yield* _todayLabelsInTraversalOrder(child);
+  }
+}
+
+int _todayIndexContaining(List<String> values, String needle) =>
+    values.indexWhere((value) => value.contains(needle));
 
 Future<void> _pumpPage(
   WidgetTester tester, {

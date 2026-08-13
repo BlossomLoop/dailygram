@@ -1,5 +1,6 @@
 import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/features/anniversaries/application/anniversary_projection_service.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
 import 'package:dailygram/features/anniversaries/presentation/widgets/anniversary_presentation_format.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,7 @@ class AnniversaryDetailPage extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: l10n.anniversaryEditAction,
+            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
             onPressed: () => context.push('/anniversaries/$anniversaryId/edit'),
             icon: const Icon(Icons.edit_outlined),
           ),
@@ -72,18 +74,26 @@ class _Detail extends StatelessWidget {
           l10n.anniversaryRemindersLabel,
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        if (anniversary.reminders.isEmpty)
+        if (anniversary.status == AnniversaryStatus.archived)
+          Text(l10n.anniversaryArchivedRemindersInactive)
+        else if (anniversary.reminders.isEmpty)
           Text(l10n.anniversaryNoReminders)
         else
           for (final reminder in anniversary.reminders)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.notifications_outlined),
+              leading: Icon(
+                reminder.enabled
+                    ? Icons.notifications_outlined
+                    : Icons.notifications_off_outlined,
+              ),
               title: Text(
-                l10n.anniversaryReminderSummary(
-                  reminder.daysBefore,
-                  minuteOfDayText(reminder.minuteOfDay),
-                ),
+                reminder.enabled
+                    ? l10n.anniversaryReminderSummary(
+                        reminder.daysBefore,
+                        minuteOfDayText(reminder.minuteOfDay),
+                      )
+                    : '${l10n.anniversaryReminderSummary(reminder.daysBefore, minuteOfDayText(reminder.minuteOfDay))} · ${l10n.anniversaryReminderDisabled}',
               ),
             ),
       ],

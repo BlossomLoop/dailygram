@@ -36,6 +36,12 @@ final class AnniversaryOccurrenceService {
       daysSincePrevious: previous?.localDate.daysUntil(today),
       daysUntilNext: next == null ? null : today.daysUntil(next.localDate),
       accumulatedDays: accumulatedDays,
+      supportWindowExhausted:
+          spec.calendarType == AnniversaryCalendarType.lunar &&
+          spec.recurrence == AnniversaryRecurrence.yearly &&
+          next == null &&
+          (today.year > 2100 ||
+              candidates.any((candidate) => candidate.lunarYear == 2100)),
     );
   }
 
@@ -43,10 +49,17 @@ final class AnniversaryOccurrenceService {
     AnniversaryDateSpec spec,
     LocalDate today,
   ) {
-    final firstYear = today.year - 1;
-    final lastYear = spec.calendarType == AnniversaryCalendarType.lunar
+    final naturalFirstYear = today.year - 1;
+    final naturalLastYear = spec.calendarType == AnniversaryCalendarType.lunar
         ? today.year + 2
         : today.year + 1;
+    final startYear = spec.year;
+    final firstYear = startYear == null || startYear < naturalFirstYear
+        ? naturalFirstYear
+        : startYear;
+    final lastYear = startYear == null || startYear < naturalLastYear
+        ? naturalLastYear
+        : startYear;
     final byDate = <LocalDate, AnniversaryOccurrence>{};
     for (var year = firstYear; year <= lastYear; year += 1) {
       if (spec.calendarType == AnniversaryCalendarType.lunar &&

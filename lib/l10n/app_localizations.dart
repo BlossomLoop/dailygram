@@ -1660,6 +1660,30 @@ abstract class AppLocalizations {
   /// **'日期'**
   String get anniversaryDayLabel;
 
+  /// No description provided for @anniversaryChooseDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择日期'**
+  String get anniversaryChooseDate;
+
+  /// No description provided for @anniversaryNoYear.
+  ///
+  /// In zh, this message translates to:
+  /// **'不指定年份'**
+  String get anniversaryNoYear;
+
+  /// No description provided for @anniversaryYearRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择年份'**
+  String get anniversaryYearRequired;
+
+  /// No description provided for @anniversaryDateInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择有效日期'**
+  String get anniversaryDateInvalid;
+
   /// No description provided for @anniversaryLeapMonth.
   ///
   /// In zh, this message translates to:
@@ -1671,6 +1695,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'颜色标识'**
   String get anniversaryColorLabel;
+
+  /// No description provided for @anniversaryColorRose.
+  ///
+  /// In zh, this message translates to:
+  /// **'玫瑰'**
+  String get anniversaryColorRose;
+
+  /// No description provided for @anniversaryArchivedRemindersInactive.
+  ///
+  /// In zh, this message translates to:
+  /// **'已归档，提醒不再生效'**
+  String get anniversaryArchivedRemindersInactive;
+
+  /// No description provided for @anniversaryReminderDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'未启用'**
+  String get anniversaryReminderDisabled;
 
   /// No description provided for @anniversaryRemindersLabel.
   ///

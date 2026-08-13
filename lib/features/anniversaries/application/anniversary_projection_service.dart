@@ -76,6 +76,15 @@ final class AnniversaryProjectionService {
         today: today,
       );
       final daysUntil = occurrence.daysUntilNext;
+      if (occurrence.supportWindowExhausted) {
+        return AnniversaryProjection(
+          anniversary: value,
+          previousDate: occurrence.previous?.localDate,
+          nextDate: null,
+          daysLabel: AnniversaryDaysLabel.unsupported,
+          daysValue: null,
+        );
+      }
       if (daysUntil == 0) {
         return AnniversaryProjection(
           anniversary: value,

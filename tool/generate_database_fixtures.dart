@@ -535,7 +535,7 @@ void _insertCanaryData(sqlite.Database database, {required int schemaVersion}) {
          repeat_yearly, color_token, sort_order, status, created_at_utc,
          updated_at_utc)
       VALUES ('fixture-anniversary', 'Fixture anniversary', 'lunar', 2020,
-              4, 1, 1, 1, 'fixture-rose', 0, 'active',
+              4, 1, 1, 1, 'rose', 0, 'active',
               $_fixtureTimestamp, $_fixtureTimestamp)
     ''');
     database.execute('''

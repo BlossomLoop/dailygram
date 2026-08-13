@@ -4,6 +4,10 @@ enum AnniversaryStatus { active, archived }
 
 enum AnniversaryRecurrence { once, yearly }
 
+abstract final class AnniversaryColorTokens {
+  static const values = {'rose', 'blue', 'green', 'orange', 'purple'};
+}
+
 final class AnniversaryDateSpec {
   factory AnniversaryDateSpec.gregorian({
     int? year,
@@ -178,8 +182,12 @@ final class Anniversary {
         'Trimmed name length must be between 1 and 60.',
       );
     }
-    if (normalizedColorToken.isEmpty) {
-      throw ArgumentError.value(colorToken, 'colorToken', 'Must not be blank.');
+    if (!AnniversaryColorTokens.values.contains(normalizedColorToken)) {
+      throw ArgumentError.value(
+        colorToken,
+        'colorToken',
+        'Must be a supported anniversary color token.',
+      );
     }
     if (sortOrder < 0) {
       throw ArgumentError.value(

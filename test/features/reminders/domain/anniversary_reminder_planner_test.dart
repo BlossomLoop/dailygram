@@ -62,6 +62,34 @@ void main() {
     expect(plan.id, contains('reminder-1'));
   });
 
+  test('does not schedule a yearly anniversary before its start year', () {
+    final result = planner.plan(
+      _snapshot(
+        capturedAtUtc: DateTime.utc(2026, 8, 13),
+        anniversaries: [
+          _anniversarySnapshot(
+            id: 'future-start',
+            name: 'Future start',
+            year: 2030,
+            month: 8,
+            day: 15,
+            reminders: [
+              AnniversaryReminderSource(
+                id: 'future-reminder',
+                spec: AnniversaryReminderSpec(
+                  daysBefore: 0,
+                  minuteOfDay: 9 * 60,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    expect(result.candidates, isEmpty);
+  });
+
   test('uses the shared first-valid DST policy for anniversary wall time', () {
     final result = planner.plan(
       _snapshot(
@@ -225,12 +253,14 @@ AnniversaryReminderPlanningSnapshot _anniversarySnapshot({
   required int month,
   required int day,
   required List<AnniversaryReminderSource> reminders,
+  int? year,
   AnniversaryStatus status = AnniversaryStatus.active,
 }) => AnniversaryReminderPlanningSnapshot(
   anniversary: Anniversary(
     id: id,
     name: name,
     dateSpec: AnniversaryDateSpec.gregorian(
+      year: year,
       month: month,
       day: day,
       recurrence: AnniversaryRecurrence.yearly,

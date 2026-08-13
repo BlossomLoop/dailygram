@@ -50,6 +50,22 @@ void main() {
       expect(result.accumulatedDays, isNull);
     });
 
+    test('yearly occurrences never precede a persisted start year', () {
+      final result = service.project(
+        spec: AnniversaryDateSpec.gregorian(
+          year: 2030,
+          month: 8,
+          day: 15,
+          recurrence: AnniversaryRecurrence.yearly,
+        ),
+        today: LocalDate(2026, 8, 13),
+      );
+
+      expect(result.previous, isNull);
+      expect(result.next!.localDate, LocalDate(2030, 8, 15));
+      expect(result.daysUntilNext, 1463);
+    });
+
     test('once emits only its saved occurrence', () {
       final future = service.project(
         spec: AnniversaryDateSpec.gregorian(
@@ -149,6 +165,44 @@ void main() {
       expect(lower.next, isNotNull);
       expect(upper.previous, isNotNull);
       expect(upper.next, isNull);
+    });
+
+    test('lunar yearly occurrences never precede a persisted start year', () {
+      final service = AnniversaryOccurrenceService(
+        lunarCalendar: _ScriptedLunarCalendar(),
+      );
+      final result = service.project(
+        spec: AnniversaryDateSpec.lunar(
+          year: 2030,
+          month: 4,
+          day: 1,
+          leapMonth: false,
+          recurrence: AnniversaryRecurrence.yearly,
+        ),
+        today: LocalDate(2026, 8, 13),
+      );
+
+      expect(result.previous, isNull);
+      expect(result.next!.localDate, LocalDate(2030, 4, 1));
+    });
+
+    test('marks an exhausted yearly lunar support window', () {
+      final service = AnniversaryOccurrenceService(
+        lunarCalendar: _ScriptedLunarCalendar(),
+      );
+      final result = service.project(
+        spec: AnniversaryDateSpec.lunar(
+          year: 2000,
+          month: 1,
+          day: 1,
+          leapMonth: false,
+          recurrence: AnniversaryRecurrence.yearly,
+        ),
+        today: LocalDate(2100, 12, 31),
+      );
+
+      expect(result.next, isNull);
+      expect(result.supportWindowExhausted, isTrue);
     });
   });
 }

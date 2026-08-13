@@ -113,6 +113,7 @@ final class AnniversaryOccurrenceProjection {
     required this.daysSincePrevious,
     required this.daysUntilNext,
     required this.accumulatedDays,
+    required this.supportWindowExhausted,
   });
 
   final AnniversaryOccurrence? previous;
@@ -120,4 +121,5 @@ final class AnniversaryOccurrenceProjection {
   final int? daysSincePrevious;
   final int? daysUntilNext;
   final int? accumulatedDays;
+  final bool supportWindowExhausted;
 }

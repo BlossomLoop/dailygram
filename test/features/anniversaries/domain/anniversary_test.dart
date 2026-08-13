@@ -92,6 +92,7 @@ void main() {
         Anniversary build({
           required String name,
           required List<AnniversaryReminderSpec> reminders,
+          String colorToken = 'rose',
         }) {
           return Anniversary(
             id: 'anniversary-1',
@@ -101,7 +102,7 @@ void main() {
               day: 8,
               recurrence: AnniversaryRecurrence.yearly,
             ),
-            colorToken: 'rose',
+            colorToken: colorToken,
             sortOrder: 0,
             status: AnniversaryStatus.active,
             reminders: reminders,
@@ -114,6 +115,14 @@ void main() {
         );
         expect(
           () => build(name: ''.padRight(61, 'a'), reminders: const []),
+          throwsArgumentError,
+        );
+        expect(
+          () => build(
+            name: '未知颜色',
+            reminders: const [],
+            colorToken: 'javascript:alert(1)',
+          ),
           throwsArgumentError,
         );
         expect(

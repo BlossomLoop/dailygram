@@ -11,6 +11,9 @@ class AnniversaryDateEditor extends StatelessWidget {
     required this.day,
     required this.leapMonth,
     required this.leapMonthAvailable,
+    required this.maximumDay,
+    required this.yearError,
+    required this.dateError,
     required this.onCalendarChanged,
     required this.onRecurrenceChanged,
     required this.onYearChanged,
@@ -27,12 +30,22 @@ class AnniversaryDateEditor extends StatelessWidget {
   final int day;
   final bool leapMonth;
   final bool leapMonthAvailable;
+  final int maximumDay;
+  final String? yearError;
+  final String? dateError;
   final ValueChanged<AnniversaryCalendarType> onCalendarChanged;
   final ValueChanged<AnniversaryRecurrence> onRecurrenceChanged;
   final ValueChanged<int?> onYearChanged;
   final ValueChanged<int> onMonthChanged;
   final ValueChanged<int> onDayChanged;
   final ValueChanged<bool> onLeapMonthChanged;
+
+  static const yearFieldKey = ValueKey('anniversary-year-field');
+  static const monthFieldKey = ValueKey('anniversary-month-field');
+  static const dayFieldKey = ValueKey('anniversary-day-field');
+  static const gregorianDateButtonKey = ValueKey(
+    'anniversary-gregorian-date-button',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -78,56 +91,99 @@ class AnniversaryDateEditor extends StatelessWidget {
           },
         ),
         const SizedBox(height: 12),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            SizedBox(
-              width: 128,
-              child: TextFormField(
-                key: ValueKey(year),
-                initialValue: year?.toString() ?? '',
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: l10n.anniversaryYearLabel,
-                ),
-                onChanged: (value) => onYearChanged(int.tryParse(value)),
-              ),
+        if (calendarType == AnniversaryCalendarType.gregorian)
+          InputDecorator(
+            decoration: InputDecoration(
+              labelText: l10n.anniversaryChooseDate,
+              errorText: dateError ?? yearError,
             ),
-            SizedBox(
-              width: 112,
-              child: DropdownButtonFormField<int>(
-                initialValue: month,
-                decoration: InputDecoration(
-                  labelText: l10n.anniversaryMonthLabel,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    year == null
+                        ? '${month.toString().padLeft(2, '0')}-'
+                              '${day.toString().padLeft(2, '0')}'
+                        : '${year.toString().padLeft(4, '0')}-'
+                              '${month.toString().padLeft(2, '0')}-'
+                              '${day.toString().padLeft(2, '0')}',
+                  ),
                 ),
-                items: [
-                  for (var value = 1; value <= 12; value++)
-                    DropdownMenuItem(value: value, child: Text('$value')),
-                ],
-                onChanged: (value) {
-                  if (value != null) onMonthChanged(value);
-                },
-              ),
-            ),
-            SizedBox(
-              width: 112,
-              child: DropdownButtonFormField<int>(
-                initialValue: day,
-                decoration: InputDecoration(
-                  labelText: l10n.anniversaryDayLabel,
+                TextButton(
+                  key: gregorianDateButtonKey,
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => _pickGregorianDate(context),
+                  child: Text(l10n.anniversaryChooseDate),
                 ),
-                items: [
-                  for (var value = 1; value <= 31; value++)
-                    DropdownMenuItem(value: value, child: Text('$value')),
-                ],
-                onChanged: (value) {
-                  if (value != null) onDayChanged(value);
-                },
-              ),
+              ],
             ),
-          ],
-        ),
+          )
+        else
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              SizedBox(
+                width: 128,
+                child: DropdownButtonFormField<int>(
+                  key: yearFieldKey,
+                  initialValue: year,
+                  decoration: InputDecoration(
+                    labelText: l10n.anniversaryYearLabel,
+                    errorText: yearError,
+                  ),
+                  items: [
+                    if (recurrence == AnniversaryRecurrence.yearly)
+                      DropdownMenuItem<int>(
+                        value: null,
+                        child: Text(l10n.anniversaryNoYear),
+                      ),
+                    for (var value = 1900; value <= 2100; value++)
+                      DropdownMenuItem<int>(
+                        value: value,
+                        child: Text('$value'),
+                      ),
+                  ],
+                  onChanged: onYearChanged,
+                ),
+              ),
+              SizedBox(
+                width: 112,
+                child: DropdownButtonFormField<int>(
+                  key: monthFieldKey,
+                  initialValue: month,
+                  decoration: InputDecoration(
+                    labelText: l10n.anniversaryMonthLabel,
+                  ),
+                  items: [
+                    for (var value = 1; value <= 12; value++)
+                      DropdownMenuItem(value: value, child: Text('$value')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) onMonthChanged(value);
+                  },
+                ),
+              ),
+              SizedBox(
+                width: 112,
+                child: DropdownButtonFormField<int>(
+                  key: dayFieldKey,
+                  initialValue: day,
+                  decoration: InputDecoration(
+                    labelText: l10n.anniversaryDayLabel,
+                    errorText: dateError,
+                  ),
+                  items: [
+                    for (var value = 1; value <= maximumDay; value++)
+                      DropdownMenuItem(value: value, child: Text('$value')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) onDayChanged(value);
+                  },
+                ),
+              ),
+            ],
+          ),
         if (calendarType == AnniversaryCalendarType.lunar)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -137,5 +193,25 @@ class AnniversaryDateEditor extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _pickGregorianDate(BuildContext context) async {
+    final initialYear = (year ?? DateTime.now().year).clamp(1, 9999);
+    final initialDay = day.clamp(
+      1,
+      DateTime.utc(initialYear, month + 1, 0).day,
+    );
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: DateTime(initialYear, month, initialDay),
+      firstDate: DateTime(1),
+      lastDate: DateTime(9999, 12, 31),
+    );
+    if (selected == null) return;
+    if (recurrence == AnniversaryRecurrence.once || year != null) {
+      onYearChanged(selected.year);
+    }
+    onMonthChanged(selected.month);
+    onDayChanged(selected.day);
   }
 }

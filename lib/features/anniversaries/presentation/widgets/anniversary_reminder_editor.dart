@@ -95,6 +95,7 @@ class AnniversaryReminderEditor extends StatelessWidget {
                 AnniversaryReminderSpec(
                   daysBefore: nextDay,
                   minuteOfDay: 9 * 60,
+                  enabled: false,
                 ),
               ]);
             },

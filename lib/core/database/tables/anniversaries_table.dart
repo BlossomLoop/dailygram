@@ -53,7 +53,7 @@ class Anniversaries extends Table {
         "date(printf('%04d-%02d-%02d', COALESCE(year, 2000), month, day), "
         "'+0 days') = printf('%04d-%02d-%02d', "
         'COALESCE(year, 2000), month, day))',
-    'CHECK (length(trim(color_token)) > 0)',
+    "CHECK (color_token IN ('rose', 'blue', 'green', 'orange', 'purple'))",
     'CHECK (sort_order >= 0)',
     "CHECK (status IN ('active', 'archived'))",
     'CHECK (created_at_utc >= 0)',

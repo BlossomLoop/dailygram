@@ -3,6 +3,7 @@ import 'package:dailygram/features/anniversaries/application/anniversary_managem
 import 'package:dailygram/features/anniversaries/application/anniversary_transaction_service.dart';
 import 'package:dailygram/features/anniversaries/data/lunar_calendar_adapter.dart';
 import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary_occurrence.dart';
 import 'package:dailygram/features/anniversaries/presentation/widgets/anniversary_date_editor.dart';
 import 'package:dailygram/features/anniversaries/presentation/widgets/anniversary_reminder_editor.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
@@ -38,6 +39,8 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
   bool _initialized = false;
   bool _submitting = false;
   String? _nameError;
+  String? _yearError;
+  String? _dateError;
   String? _message;
 
   @override
@@ -101,6 +104,9 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
               day: _day,
               leapMonth: _leapMonth,
               leapMonthAvailable: _isLeapMonthAvailable(_year, _month),
+              maximumDay: _maximumDay,
+              yearError: _yearError,
+              dateError: _dateError,
               onCalendarChanged: (value) => setState(() {
                 _calendarType = value;
                 if (value == AnniversaryCalendarType.gregorian) {
@@ -112,29 +118,65 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
                 if (value == AnniversaryRecurrence.once && _year == null) {
                   _year = DateTime.now().year;
                 }
+                _yearError = null;
               }),
               onYearChanged: (value) => setState(() {
                 _year = value;
+                _yearError = null;
                 if (!_isLeapMonthAvailable(_year, _month)) {
                   _leapMonth = false;
                 }
+                _clampDay();
               }),
               onMonthChanged: (value) => setState(() {
                 _month = value;
+                _dateError = null;
                 if (!_isLeapMonthAvailable(_year, _month)) {
                   _leapMonth = false;
                 }
+                _clampDay();
               }),
-              onDayChanged: (value) => setState(() => _day = value),
-              onLeapMonthChanged: (value) => setState(() => _leapMonth = value),
+              onDayChanged: (value) => setState(() {
+                _day = value;
+                _dateError = null;
+              }),
+              onLeapMonthChanged: (value) => setState(() {
+                _leapMonth = value;
+                _dateError = null;
+                _clampDay();
+              }),
             ),
             const SizedBox(height: 12),
-            TextFormField(
+            DropdownButtonFormField<String>(
               initialValue: _colorToken,
               decoration: InputDecoration(
                 labelText: l10n.anniversaryColorLabel,
               ),
-              onChanged: (value) => _colorToken = value,
+              items: [
+                DropdownMenuItem(
+                  value: 'rose',
+                  child: Text(l10n.anniversaryColorRose),
+                ),
+                DropdownMenuItem(
+                  value: 'blue',
+                  child: Text(l10n.habitColorBlue),
+                ),
+                DropdownMenuItem(
+                  value: 'green',
+                  child: Text(l10n.habitColorGreen),
+                ),
+                DropdownMenuItem(
+                  value: 'orange',
+                  child: Text(l10n.habitColorOrange),
+                ),
+                DropdownMenuItem(
+                  value: 'purple',
+                  child: Text(l10n.habitColorPurple),
+                ),
+              ],
+              onChanged: (value) {
+                if (value != null) _colorToken = value;
+              },
             ),
             const SizedBox(height: 20),
             AnniversaryReminderEditor(
@@ -187,6 +229,27 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
       _calendarType == AnniversaryCalendarType.lunar &&
       const LunarCalendarAdapter().isLeapMonthAvailable(year, month);
 
+  int get _maximumDay {
+    if (_calendarType == AnniversaryCalendarType.gregorian) {
+      final safeYear = _year ?? 2000;
+      return DateTime.utc(safeYear, _month + 1, 0).day;
+    }
+    if (_year == null) return 30;
+    try {
+      return const LunarCalendarAdapter().monthLength(
+        _year!,
+        _month,
+        leapMonth: _leapMonth,
+      );
+    } on UnsupportedLunarDateException {
+      return 30;
+    }
+  }
+
+  void _clampDay() {
+    if (_day > _maximumDay) _day = _maximumDay;
+  }
+
   Future<void> _archive() async {
     setState(() => _submitting = true);
     final result = await ref
@@ -212,6 +275,10 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
       setState(() => _nameError = l10n.anniversaryNameRequired);
       return;
     }
+    if (_recurrence == AnniversaryRecurrence.once && _year == null) {
+      setState(() => _yearError = l10n.anniversaryYearRequired);
+      return;
+    }
     AnniversaryDateSpec dateSpec;
     try {
       dateSpec = switch (_calendarType) {
@@ -230,7 +297,7 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
         ),
       };
     } on ArgumentError {
-      setState(() => _message = l10n.anniversaryOperationFailed);
+      setState(() => _dateError = l10n.anniversaryDateInvalid);
       return;
     }
     setState(() {

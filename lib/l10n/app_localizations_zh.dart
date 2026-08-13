@@ -846,10 +846,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get anniversaryDayLabel => '日期';
 
   @override
+  String get anniversaryChooseDate => '选择日期';
+
+  @override
+  String get anniversaryNoYear => '不指定年份';
+
+  @override
+  String get anniversaryYearRequired => '请选择年份';
+
+  @override
+  String get anniversaryDateInvalid => '请选择有效日期';
+
+  @override
   String get anniversaryLeapMonth => '闰月';
 
   @override
   String get anniversaryColorLabel => '颜色标识';
+
+  @override
+  String get anniversaryColorRose => '玫瑰';
+
+  @override
+  String get anniversaryArchivedRemindersInactive => '已归档，提醒不再生效';
+
+  @override
+  String get anniversaryReminderDisabled => '未启用';
 
   @override
   String get anniversaryRemindersLabel => '提醒';

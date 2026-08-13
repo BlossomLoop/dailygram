@@ -108,6 +108,10 @@ class _AnniversariesPageState extends ConsumerState<AnniversariesPage> {
                   children: [
                     IconButton(
                       tooltip: l10n.anniversaryArchiveAction,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 48,
+                        height: 48,
+                      ),
                       onPressed: _writing
                           ? null
                           : () => _archive(value.anniversary.id),

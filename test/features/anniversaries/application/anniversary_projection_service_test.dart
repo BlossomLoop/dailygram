@@ -50,6 +50,32 @@ void main() {
     expect(result.first.daysLabel, AnniversaryDaysLabel.today);
     expect(result.last.daysLabel, AnniversaryDaysLabel.upcoming);
   });
+
+  test('yearly lunar support exhaustion is not presented as elapsed', () {
+    final result =
+        AnniversaryProjectionService(
+          AnniversaryOccurrenceService(lunarCalendar: _BoundaryLunarCalendar()),
+        ).list([
+          Anniversary(
+            id: 'boundary',
+            name: 'boundary',
+            dateSpec: AnniversaryDateSpec.lunar(
+              year: 2000,
+              month: 1,
+              day: 1,
+              leapMonth: false,
+              recurrence: AnniversaryRecurrence.yearly,
+            ),
+            colorToken: 'rose',
+            sortOrder: 0,
+            status: AnniversaryStatus.active,
+            reminders: const [],
+          ),
+        ], today: LocalDate(2100, 12, 31));
+
+    expect(result.single.daysLabel, AnniversaryDaysLabel.unsupported);
+    expect(result.single.daysValue, isNull);
+  });
 }
 
 Anniversary _anniversary(
@@ -86,4 +112,17 @@ final class _UnusedLunarCalendar implements LunarCalendarPort {
     required int day,
     required bool leapMonth,
   }) => throw UnimplementedError();
+}
+
+final class _BoundaryLunarCalendar implements LunarCalendarPort {
+  @override
+  int monthLength(int lunarYear, int month, {required bool leapMonth}) => 30;
+
+  @override
+  LocalDate resolveLunarDate({
+    required int lunarYear,
+    required int month,
+    required int day,
+    required bool leapMonth,
+  }) => LocalDate(lunarYear, month, day);
 }

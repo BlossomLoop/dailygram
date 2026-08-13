@@ -282,6 +282,7 @@ void main() {
         int day = 29,
         int isLeapMonth = 0,
         int repeatYearly = 1,
+        String colorToken = 'rose',
       }) {
         return database.customStatement(
           '''
@@ -289,9 +290,19 @@ void main() {
             (id, name, calendar_type, year, month, day, is_leap_month,
              repeat_yearly, color_token, sort_order, status,
              created_at_utc, updated_at_utc)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'rose', 0, 'active', 1, 1)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'active', 1, 1)
         ''',
-          [id, name, calendarType, year, month, day, isLeapMonth, repeatYearly],
+          [
+            id,
+            name,
+            calendarType,
+            year,
+            month,
+            day,
+            isLeapMonth,
+            repeatYearly,
+            colorToken,
+          ],
         );
       }
 
@@ -307,6 +318,7 @@ void main() {
           month: 2,
           day: 29,
         ),
+        () => insertAnniversary(id: 'bad-color', colorToken: 'unknown'),
       ]) {
         await expectLater(invalid(), throwsA(anything));
       }

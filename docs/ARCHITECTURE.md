@@ -88,13 +88,17 @@ ios/
 
 Flutter 侧使用 Drift 管理 schema、迁移和类型安全查询；底层仍为 SQLite。Android 小组件使用 Kotlin 的受限数据库网关访问同一个 SQLite 文件。
 
-共享契约只允许：
+共享契约对 Android 小组件只开放固定、可枚举的 surface：
 
-- 查询今日可展示习惯；
-- 按 `(habit_id, business_date)` UPSERT 一条 `habit_records`；
-- 查询单习惯当前值；
-- 读取换日配置；
-- 读取小组件绑定。
+- 在 `widget_refresh_snapshot` 短只读事务中批量读取 binding、换日设置、active habits、
+  Today/Single 所需排期、暂停、记录和提醒投影；非空 habit ID 集合去重且最多 500 项；
+- 通过独立 `widget_binding_upsert`、`widget_binding_reconcile`、`widget_binding_delete` 和
+  `widget_binding_rollback` 短事务保存、对账、删除或补偿单条 binding；
+- 通过 `record_write` 事务登记 operation receipt、回读并核对完整身份、读取 habit/schedule/
+  pause/current/generation，再按 `(habit_id, business_date)` UPSERT 一条 `habit_records`；
+- 记录提交后只读最新 reminder requested generation，并进入既有 WorkManager 协调；
+- 所有 SQL、列、谓词、参数、顺序、结果基数和影响行数均由 schema v3 authority 冻结，调用方
+  不能传入任意 SQL 或列名。
 
 原生模块不得：
 
@@ -117,13 +121,17 @@ Android 官方把可勾选集合项归为集合/控制型小组件。DailyGram �
 
 动作流程：
 
-1. 用户点击小组件动作；
-2. Kotlin `BroadcastReceiver` 验证 widget、habit 和 schema；
-3. 根据当前时区与换日分钟计算业务日；
-4. 在短事务中 UPSERT 当日记录；
-5. 读取写入结果并刷新关联小组件；
-6. 通知提醒协调器取消已完成任务的追提醒；
-7. 下次 Flutter 启动时从 SQLite 自然读取最新数据，不做二次同步。
+1. 用户点击显式 PendingIntent；普通动作 immutable，集合 template 仅保留 Android 协议要求的
+   最小 mutable，并由行 fill-in 提供完整冻结身份；
+2. 私有 `WidgetActionReceiver` 在 `goAsync()` 前严格验证 action、package、component、data URI、
+   extras、provider/widget/habit/date/action/operation；
+3. Kotlin 使用当前 IANA 时区与换日分钟重算业务日，不接受渲染时旧日期直接写入；
+4. 在 `record_write` 短事务中登记并回读 receipt，核对 habit/schedule/pause/current/generation，
+   再原子 UPSERT 当日记录；duplicate 不重复写记录或推进 generation；
+5. 提交后刷新全部 live binding，并读取最新 reminder generation 进入既有 WorkManager；数据库
+   busy 或 enqueue 失败使用同 operation 的私有有界 Alarm 重试；
+6. Flutter 重新启动时从同一 SQLite 自然读取最新数据；平台 launch payload 只允许 closed
+   `today`/`habitId`，由 Dart 校验目标后构造内部路由。
 
 小组件只重复两条不可避免的纯规则：业务日计算和达标判断。两端使用同一份 fixture 契约测试，防止漂移。
 
@@ -322,14 +330,16 @@ iOS 实现进入后续跨平台阶段时必须复用稳定 ID、达标取消和�
 
 ## 12. 当前环境事实
 
-2026-07-31 检查结果：
+2026-08-13 检查结果：
 
 - Java 21 可用；
 - Flutter 3.44.8、Dart 3.12.2 已安装，CLI 遥测已关闭；
-- Android SDK、Command-line Tools、API 36 与 ARM64 模拟器可用；
-- Android 16 / API 36 模拟器已完成首次开机和 ADB 验证；
+- Android SDK、Command-line Tools、API 28/36 与 ARM64 模拟器可用；
+- Android 9 / API 28 与 Android 16 / API 36 模拟器均已完成 ADB 和 closed matrix 验证；
+- M5 小组件 Task 1～8 完成，API 36 自动化、性能、视觉宿主、冷进程和正式 APK/AAR
+  子门通过；API 28/36 closed matrix 均已在 ARM64 AVD 通过；
 - 当前 `xcode-select` 指向 Command Line Tools；
 - `simctl` 不可用，说明完整 Xcode/iOS Simulator 尚未就绪。
 
 Android 工程初始化条件已满足。iOS 构建仍需完整 Xcode、iOS Simulator
-和 CocoaPods；Xiaomi 真机连接与系统版本仍待验证。
+和 CocoaPods；真实 Launcher/TalkBack 以及 Xiaomi 真机连接、系统版本和最终矩阵按计划留到 M9。

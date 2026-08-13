@@ -10,10 +10,12 @@ DailyGram 是一个完全离线的日常打卡与纪念日应用方案，第一�
 
 当前仓库已完成 Android 工程骨架、M2A～M2C 数据/规则基础，以及 M3A～M3C 的生产组合根、
 本地设置、首次引导、习惯管理、今天打卡和历史记录闭环，以及 M4A 提醒规则、M4B Task 0～6
-后台运行与 M4C Task 1～3 的提醒配置、权限、本地诊断和今天页提醒优先级。Android 安装包已可创建四种习惯，
+后台运行与 M4C Task 1～3 的提醒配置、权限、本地诊断和今天页提醒优先级。M5 Android 小组件
+Task 1～8 已完成，并通过 API 28/36 自动化、性能、视觉宿主和正式产物门禁。Android 安装包已可创建四种习惯，
 支持固定星期与每周目标，并可编辑、排序、暂停、恢复、归档、永久删除、打卡、撤销和历史改值。
-M1 因 iOS smoke build 未验证仍为部分完成；完整生命周期验收和 Xiaomi 真机验证尚未完成，桌面小组件、
-纪念日、日历、统计、备份和应用锁仍由 M4～M9 交付。当前仍是工程预览，不是可用 Beta。
+M1 因 iOS smoke build 未验证仍为部分完成；真实 Launcher、TalkBack 和 Xiaomi 真机验证按计划
+保留到最终设备/M9 阶段。纪念日、日历、统计、备份和应用锁仍由
+M6～M9 交付。当前仍是工程预览，不是可用 Beta。
 
 ## 方案文档
 
@@ -35,14 +37,15 @@ M1 因 iOS smoke build 未验证仍为部分完成；完整生命周期验收和
 | 阶段 | 状态 | 当前事实 |
 |---|---|---|
 | 产品与架构 | 已确认 | Android 优先的 Beta 范围、页面、数据模型和架构已建立 |
-| 工具链 | 部分完成 | Flutter 3.44.8、Android API 36 和 ARM64 AVD 可用；完整 iOS 环境、Xiaomi 真机和 API 28 AVD 未完成 |
+| 工具链 | 部分完成 | Flutter 3.44.8、Android API 28/36 ARM64 AVD 可用；完整 iOS 环境和 Xiaomi 真机未完成 |
 | M1 | 部分完成 | Riverpod、GoRouter、中文资源、主题和 Android 质量门禁已接入；iOS smoke build 未验证 |
 | M2A | 完成 | 业务日、习惯领域、Drift schema v1、数据库约束和迁移快照 |
 | M2B | 完成 | Repository、事务服务、精确一次记录语义和真实数据库回滚测试 |
 | M2C | 完成 | 派生规则、历史投影、共享数据库契约、迁移 fixture 和 10 年性能回归 |
 | M3 | 完成 | M3A～M3C 功能、完整门禁和 Android API 36 模拟器用户闭环均已完成 |
-| M4 | 进行中 | M4A、M4B Task 0～6、M4C Task 1～3 完成；提醒配置、权限、本地诊断和今天页到期优先级已可达，当前执行 Task 4；生命周期整体验收与 Xiaomi 真机仍待完成 |
-| M5～M9 | 未开始 | 小组件、纪念日、统计、备份、应用锁和 Beta 硬化均未形成用户闭环 |
+| M4 | 进行中 | M4A、M4B Task 0～6、M4C Task 1～3 的既有证据已记录；生命周期整体验收与 Xiaomi 真机仍待完成 |
+| M5 | 完成 | Task 1～8 完成；API 28/36 自动化、性能、产物与证据门禁通过；真实 Launcher/TalkBack 与 Xiaomi 真机按计划留到 M9 |
+| M6～M9 | 未开始 | 纪念日、统计、备份、应用锁和 Beta 硬化均未形成用户闭环 |
 
 最近一次 M3 完整门禁记录：契约 10/10、迁移 11/11、集成测试 1/1、全仓测试 592/592、
 静态分析 0 问题、Debug APK 与 Release Manifest 门禁通过；APK SHA-256 为
@@ -82,3 +85,11 @@ M4C Task 3 已完成今天页提醒到期优先级：未完成且普通提醒时
 权限、精确模式或送达状态。最新证据为 Flutter 全仓 940/940、静态分析 0、格式 195/195、
 500 习惯固定 6 次查询，以及 Debug/Release APK 构建通过。当前进入 Task 4；上述证据不代表
 M4C、M4 或 Xiaomi 真机完成。
+
+M5 当前 authority SHA-256 为
+`5eb758066fdb32f366069dc3a1ff06b6fa6e791838dcb850d289530518fce6f1`。API 36 证据为
+Flutter 984/984、API 28/36 插件 instrumentation 179/179、App 默认 instrumentation 10/10，并包含
+0/1/50/51/500 habits、1/10/50 widget instances、1,000 次 Alarm 身份上界、四组视觉宿主、
+冷进程/最近任务恢复以及 Debug/Release APK+AAR 隔离门禁。完整事实与未关闭边界见
+[`docs/evidence/m5-api36-widget-matrix.md`](docs/evidence/m5-api36-widget-matrix.md) 和
+[`docs/evidence/m5-api28-widget-matrix.md`](docs/evidence/m5-api28-widget-matrix.md)。

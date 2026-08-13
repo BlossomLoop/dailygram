@@ -1,11 +1,9 @@
 # DailyGram 交付状态与需求追踪
 
-> 最后更新：2026-08-10
-> 当前远端基线：`main` / `origin/main` 均为 `778d4d2`；M4 基础代码提交为 `ecdda74`，
-> M4 计划与交付状态提交为 `7f623c2`，Task 2 开发检查点重置提交为 `778d4d2`。Task 2 已以
-> `f0feefe` 推送至远端任务分支；当前分支为 `codex/m4c-reminder-ui-device-acceptance`。
-> M4C Task 1 已形成 `46a7c35` 本地检查点，Task 2 已形成 `e268b32` 本地检查点；Task 3 代码、
-> 自动化、构建和复审已完成，尚未 commit/push，下一执行门为 M4C Task 4。
+> 最后更新：2026-08-13
+> 当前分支：`codex/m4c-reminder-ui-device-acceptance`；M5 实现与验收已形成连续本地提交，
+> 最新验收提交为 `620aba0`，本次仅剩状态文档待提交，未 push。M4 历史基线与
+> 既有检查点保留在本文后续记录中；M5 API 28/36 closed matrix 已关闭，当前执行门转向 M6。
 > 状态事实来源：仓库代码、自动化测试、构建产物和设备验证记录。未经证据验证的能力不得标记为完成。
 
 需求与工作包的设计、执行计划和门禁归属见
@@ -30,20 +28,20 @@
 
 | 阶段 | 计划 | 代码 | 用户可达 | 自动化 | 设备 | 总体状态 | 证据与边界 |
 |---|---|---|---|---|---|---|---|
-| 准入工具链 | 详细 | 部分完成 | 不适用 | 部分通过 | Android 模拟器通过 | **部分完成** | Flutter 3.44.8、Android API 36、AVD 可用；Xcode、iOS Simulator、CocoaPods、Xiaomi 真机和 API 28 模拟器未完成 |
+| 准入工具链 | 详细 | 部分完成 | 不适用 | 部分通过 | Android API 28/36 模拟器通过 | **部分完成** | Flutter 3.44.8、Android API 28/36 ARM64 AVD 可用；Xcode、iOS Simulator、CocoaPods 和 Xiaomi 真机未完成 |
 | M1 工程骨架 | 详细 | Android 范围完成 | 仅四个占位页 | Android 门禁通过 | Android 模拟器通过 | **部分完成** | `4a0acfb`；主计划要求 iOS smoke build，但尚未验证 |
 | M2A 领域/数据库 | 详细 | 完成 | 不直接提供页面 | 通过 | 不要求业务设备验收 | **完成** | `c59d017`；领域模型、Drift schema v1、迁移快照和数据库约束 |
 | M2B 持久化/事务 | 详细 | 完成 | 未接入生产页面 | 通过 | 不要求业务设备验收 | **完成** | `66096a9`；Repository、事务服务及真实数据库回滚测试 |
 | M2C 派生规则/契约 | 详细 | 完成 | 未接入生产页面 | 通过 | 不要求业务设备验收 | **完成** | `8669f0d`；目标测试 268/268、全仓测试 338/338、Debug APK 和 Release Manifest 门禁 |
 | M3 今日与习惯闭环 | 已冻结（M3A～M3C） | 完成 | 首次引导、设置、习惯管理、今天打卡和历史记录可达 | 通过（592/592） | API 36 模拟器通过 | **完成** | M3A～M3C 已闭环；提醒优先级、纪念日入口和统计图仍按 M4/M6/M7 交付 |
-| M4 本地提醒 | 已冻结（M4A～M4C） | M4A、M4B Task 0～6、M4C Task 1～3 完成 | 通知点击、提醒配置、权限、本地诊断和今天页到期优先级可达 | Task 3：Flutter 940/940、analyze 0、格式 195/195、500 习惯固定 6 SELECT、Debug/Release APK 构建 | API 36 已验证后台完整链和 Task 2 平台桥；Task 3 为共享 Dart/UI 逻辑，Xiaomi 未验证 | **进行中** | 当前执行 M4C Task 4；生命周期整体验收和 Xiaomi 真机仍未完成 |
-| M5 Android 小组件 | 概要 | 仅数据库契约前置完成 | 不可达 | 仅契约测试通过 | 未验证 | **未开始** | 尚无 AppWidget、配置页、Kotlin 数据库网关和启动器验证 |
+| M4 本地提醒 | 已冻结（M4A～M4C） | M4A、M4B Task 0～6、M4C Task 1～3 完成 | 通知点击、提醒配置、权限、本地诊断和今天页到期优先级可达 | Task 3：Flutter 940/940、analyze 0、格式 195/195、500 习惯固定 6 SELECT、Debug/Release APK 构建 | API 36 已验证后台完整链和 Task 2 平台桥；Task 3 为共享 Dart/UI 逻辑，Xiaomi 未验证 | **进行中** | M4C 生命周期整体验收和 Xiaomi 真机仍未完成；详细状态以 M4C 计划为准 |
+| M5 Android 小组件 | 已冻结 | Task 1～8 完成 | production provider/config/launch 可达；真实 Launcher 人工走查留到 M9 | API 28/36、性能、产物与证据门禁 GREEN | API 28/36 ARM64 AVD 通过；真实 Launcher/TalkBack/Xiaomi 留到 M9 | **完成** | authority `5eb758…`；Flutter 984/984、两端 plugin 179/179、App 10/10；API 28 显式 fixture 3/3 |
 | M6 纪念日 | 概要 | 未开始 | 不可达 | 未运行 | 未验证 | **未开始** | 尚无纪念日领域、持久化、页面和提醒实现 |
 | M7 日历与统计 | 概要 | 仅部分纯规则前置完成 | 不可达 | 规则测试通过 | 未验证 | **未开始** | 尚无月历、统计页面和趋势图；M2C 只提供部分计算前置 |
 | M8 隐私/应用锁/备份 | 概要 | 仅离线 Manifest 前置完成 | 不可达 | 部分门禁通过 | 未验证 | **未开始** | 尚无应用锁、通知隐私、加密导入导出和诊断页面 |
 | M9 Beta 硬化 | 概要 | 未开始 | 不可达 | 未运行 | 未验证 | **未开始** | Release APK、Xiaomi 14 天、iOS Simulator 和升级演练均未完成 |
 
-当前可交付结论：仓库完成了 Android 工程骨架、M2 数据/规则基础，以及 M3A～M3C 的数据库升级、生产组合根、本地设置、首次引导、习惯管理、今天打卡和历史记录闭环。用户可创建四种习惯，执行今天主动作，从卡片进入详情并编辑、归零或删除记录，也可完成排序、暂停、恢复、归档和永久删除。M4A 已完成 schema v3、提醒配置、Planner/Reconciler、可重建投影和真实数据库/性能门禁；M4B Task 0～6 已完成 Android 后台提醒完整链；M4C Task 1～3 已交付习惯提醒配置、提醒与权限页面、本地诊断、固定 10 秒测试通知和今天页提醒到期优先级。生命周期整体验收和 Xiaomi 真机矩阵仍未完成。小组件、纪念日、日历、统计、备份和应用锁仍属于 M5～M9，当前安装包仍不是可用 Beta。
+当前可交付结论：仓库完成了 Android 工程骨架、M2 数据/规则基础，以及 M3A～M3C 的数据库升级、生产组合根、本地设置、首次引导、习惯管理、今天打卡和历史记录闭环。用户可创建四种习惯，执行今天主动作，从卡片进入详情并编辑、归零或删除记录，也可完成排序、暂停、恢复、归档和永久删除。M4A 已完成 schema v3、提醒配置、Planner/Reconciler、可重建投影和真实数据库/性能门禁；M4B Task 0～6 已完成 Android 后台提醒完整链；M4C Task 1～3 已交付习惯提醒配置、提醒与权限页面、本地诊断、固定 10 秒测试通知和今天页提醒到期优先级。M5 Task 1～8 已完成 Android 小组件功能代码及 API 28/36 自动化证据门；真实 Launcher/TalkBack 与 Xiaomi 真机矩阵按计划留到 M9。纪念日、日历、统计、备份和应用锁仍属于 M6～M9，当前安装包仍不是可用 Beta。
 
 ## 3. 功能需求追踪（59 条）
 
@@ -89,13 +87,13 @@
 | FR-REMINDER-006 | M4B | 完成 | 无前台进程 headless、真实 Alarm→Receiver→通知、系统恢复、死进程 WorkManager 收敛、冷/热通知导航及 API 36 系统外路径矩阵均已验证 |
 | FR-REMINDER-007 | M4B/M4C | 部分完成 | 页面已区分权限/渠道/精确能力和保存状态并提供修复入口；resumed 后自动重查与协调由 Task 4 完成 |
 | FR-REMINDER-008 | M4B/M4C | 未开始 | Xiaomi 只诊断不绕过的边界已确认；真机尚未连接和验证 |
-| FR-WIDGET-001 | M5 | 前置完成 | schema 和绑定契约存在；两类 AppWidget 尚未实现 |
-| FR-WIDGET-002 | M5 | 前置完成 | 记录事务存在；原生点击动作尚未实现 |
-| FR-WIDGET-003 | M5 | 前置完成 | 数据契约前置存在；步长配置和原生动作尚未实现 |
-| FR-WIDGET-004 | M5 | 前置完成 | 权威 SQLite 契约已冻结；Kotlin 网关尚未实现 |
-| FR-WIDGET-005 | M5 | 未开始 | 原生刷新、失败回滚和诊断尚未实现 |
-| FR-WIDGET-006 | M5 | 未开始 | 换日和业务变化刷新链路尚未实现 |
-| FR-WIDGET-007 | M5 | 未开始 | 产品限制已记录，仍需在配置和交互中落实 |
+| FR-WIDGET-001 | M5 | 完成 | Today/Single production provider、三尺寸、配置与重新配置完成；API 28/36 closed matrix 通过 |
+| FR-WIDGET-002 | M5 | 完成 | boolean toggle 与 count increment 的严格 identity、receipt、防重和两端真实 SQLite 证据齐全 |
+| FR-WIDGET-003 | M5 | 完成 | number/duration 按 `widget_step_milli` 增加并覆盖达标/overflow |
+| FR-WIDGET-004 | M5 | 完成 | Flutter 未运行时 Kotlin 经冻结 authority 读写同一 schema v3 bundled SQLite；API 28/36 通过 |
+| FR-WIDGET-005 | M5 | 完成 | 写事务整体回滚，提交后 refresh/enqueue 有界恢复，P-019 展示封闭健康码 |
+| FR-WIDGET-006 | M5 | 完成 | app durable write、system events、resize/reconfigure、换日 Alarm 和 live ID 对账接入并通过自动化 |
+| FR-WIDGET-007 | M5 | 完成 | 首版按冻结范围只提供 toggle/预设步长，不含任意值输入、实时计时或跨端 widget |
 
 ### 3.3 纪念日与统计
 
@@ -158,7 +156,7 @@
 | P-016 隐私设置 | M8 | 未开始 | 无路由和页面 |
 | P-017 备份与恢复 | M8 | 未开始 | 无路由和页面 |
 | P-018 外观与语言 | M3 | 完成 | 跟随系统、浅色、深色可切换并由本地 SQLite 持久化；深色主题强停冷启动保持已在 API 36 模拟器验证，当前语言为简体中文 |
-| P-019 本地诊断 | M4C + M5 + M8 | 部分完成 | M4 提醒 generation、计数、封闭错误/恢复事件与本地时间已可达；M5 小组件和 M8 数据库健康/脱敏导出待后续阶段 |
+| P-019 本地诊断 | M4C + M5 + M8 | 部分完成 | M4 提醒诊断与 M5 widget configured/live/stale/最后封闭结果和本地时间已接入；M8 数据库健康/脱敏导出待后续阶段 |
 
 ## 5. 平台范围与完整路线
 
@@ -300,7 +298,7 @@ Release AAR 175499 bytes，SHA-256 `02c535b5de0b618fa260009d29849bc9618aa3f70a53
 常量一致。规格复审 GO（P0/P1/P2=0），质量复审 GO（P0/P1=0）。保留两个非阻断 P2：
 host-only 方法在默认 connected 报告中显示 pass 而非 skipped；生产 Receiver 保留 internal 可变
 operations factory 作为测试注入点。两者均未进入正式 APK/AAR 的测试类或外部安全边界。
-M4B Task 6 已完成；当前执行门为 M4C 页面、诊断与设备验收，Xiaomi 真机仍未完成。
+M4B Task 6 已完成；该条历史记录的后继门为 M4C 页面、诊断与设备验收，Xiaomi 真机仍未完成。
 
 M4B Task 6 fresh 门禁为格式 179/0、静态分析 0、契约 27/27、迁移 15/15、集成 21/21、
 全仓 882/882、plugin API 36 59/59、App 默认安全门禁 7/7、显式 chain phase suite 5/5
@@ -315,5 +313,27 @@ connected 在任何 Work/数据库变更前返回。Debug/Release APK SHA-256 �
 `2492fb6b350bedd33031f18dab57bc6a39b724bd4c1981727f8936564b3a9a81`、
 `9b344ce822621f149c0ebc1c98da6515652828c9970099807fb9f68fb77e518d`，测试类隔离通过。
 
-由于提醒、小组件、纪念日、统计、备份、应用锁、Xiaomi 真机与 iOS 环境仍未完成，
+### M5 Android 小组件当前证据
+
+M5 Task 1～8 完成，当前数据库 authority SHA-256 为
+`5eb758066fdb32f366069dc3a1ff06b6fa6e791838dcb850d289530518fce6f1`。API 36 子门记录：
+
+- Flutter 全仓 984/984、静态分析 0、格式 217/0；
+- API 36 plugin full instrumentation 179/179，App 默认 full instrumentation 10/10；
+- 0/1/50/51/500 habits × 1/10/50 widget instances 性能矩阵，非空 snapshot 固定 8 条 SQL；
+- 1,000 次 Alarm identity 数量为 1，清理后为 0；
+- day/night/font 2x/narrow 四组 test-only `AppWidgetHostView` 视觉证据；
+- HOME → `am kill` → Recents 同 task/new PID 恢复且 launch target 不二次消费；
+- Debug APK `244add5044a98f21d19227924a1d8fb32d14acdbf1941806d52175253bef00a4`；
+  Release APK `2870134cc6204e302466148f626632b3a6545555c77ded1d4ac3aed748924750`；
+  Debug AAR `8d4de949048e89b71451d87db8cad1c36a41c122b7aedc3db189d35b05565de0`；
+  Release AAR `b853446a5c80d9c60edc18547f96d86b288e07a80b88cd24f88012600ba852a1`。
+
+完整原始事实见 [`m5-api36-widget-matrix.md`](evidence/m5-api36-widget-matrix.md)。API 28
+plugin 179/179、App 默认 10/10、显式 fixture 3/3，见
+[`m5-api28-widget-matrix.md`](evidence/m5-api28-widget-matrix.md)。真实 Launcher picker/resize/
+remove、实际 TalkBack 焦点遍历和 Xiaomi 启动器/后台/省电矩阵按冻结范围保持 **M9 PENDING**。
+M5 当前结论是 **Task 1～8 完成、API 28/36 子门 GREEN、总体 GO**。
+
+由于提醒设备闭环、纪念日、统计、备份、应用锁、Xiaomi 真机与 iOS 环境仍未完成，
 安装包继续标记为“工程预览”，不能描述为可用 Beta。

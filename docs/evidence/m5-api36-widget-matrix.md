@@ -2,7 +2,7 @@
 
 验收日期：2026-08-11（Asia/Shanghai）
 
-本记录只陈述 `DailyGram_API_36` 模拟器上本轮实际执行并固化的结果。API 28、
+本记录只陈述 `DailyGram_API_36` 模拟器上本轮实际执行并固化的结果。API 28 结果另见独立矩阵，
 Xiaomi 真机和真实 launcher 走查均不在本记录的通过范围内；test-only Activity 中承载真实
 `AppWidgetHostView`/production `RemoteViews` 的视觉验收已执行。
 
@@ -85,10 +85,10 @@ fixture、test-only receiver/service/class/resource 或 `INTERNET` 权限泄漏�
 
 ## 4. 未关闭项与结论
 
-- API 28 closed matrix 未执行，详见 `m5-api28-widget-matrix.md`；不能用 API 36 外推。
+- API 28 closed matrix 已在独立 ARM64 AVD fresh 通过，详见 `m5-api28-widget-matrix.md`；两端结果互不外推。
 - TalkBack 实际焦点遍历与真实 launcher picker/resize/remove 尚未执行；本轮已保存语义 XML，不能
   等同于真实 TalkBack 操作。
 - Xiaomi launcher/缩放/移除/后台/省电矩阵按计划留到 M9 真机验收。
 
-因此，本轮 API 36 自动化、性能和正式产物子门为 GREEN，但 M5 Task 7 整体结论仍为
-**NO-GO / 未关闭**。
+因此，本轮 API 36 自动化、性能和正式产物子门为 GREEN；结合独立 API 28 矩阵，M5 Task 7
+自动化验收门为 **GREEN**。真实 Launcher/TalkBack/Xiaomi 仍按计划留到 M9。

@@ -57,6 +57,23 @@ Task 1 authority + shared fixtures
 | notification launch 一次消费模式 | widget 打开 today/habit | 复用模式但保留独立 trust boundary，不强行合并 store |
 | `/settings/diagnostics` | P-019 本地诊断入口 | 增加 widget 健康分组，不创建第二诊断页 |
 
+### 1.2 当前执行状态（2026-08-11）
+
+| 任务 | 状态 | 当前证据与边界 |
+|---|---|---|
+| Task 1 authority + shared fixtures | 完成 | Dart/Kotlin structure-only validator、共享 widget 规则 fixture；authority SHA-256 `5eb758066fdb32f366069dc3a1ff06b6fa6e791838dcb850d289530518fce6f1` |
+| Task 2 projection + binding | 完成 | 受限数据库访问、批量 projection/binding、future/corrupt/busy fail-closed |
+| Task 3 atomic widget record | 完成 | 四类动作、operation receipt、防重、generation/Work enqueue 与有界私有重试 |
+| Task 4 RemoteViews | 完成 | Today/Single、small/medium/large、集合缓存、稳定 PendingIntent 与 provider 生命周期 |
+| Task 5 configuration + launch | 完成 | 严格配置 Activity、binding rollback、closed launch target 与 Dart generation fence |
+| Task 6 refresh + diagnostics | 完成 | app/system/lifecycle 刷新、live ID 对账、换日调度与 P-019 脱敏诊断 |
+| Task 7 acceptance + artifacts | 完成 | API 28/36 自动化、性能、视觉宿主、冷进程、正式产物与证据门禁 GREEN；真实 Launcher/TalkBack/Xiaomi 按计划留到 M9 |
+| Task 8 docs/status closure | 完成 | 文档、追踪矩阵、双端证据 checker 与独立只读复核完成；缺失的可选 review 工具依赖不再作为产品门冒充 |
+
+API 36 原始矩阵见 [`m5-api36-widget-matrix.md`](../../evidence/m5-api36-widget-matrix.md)，
+API 28 fresh 记录见 [`m5-api28-widget-matrix.md`](../../evidence/m5-api28-widget-matrix.md)。
+当前 M5 结论是 Task 1～8 完成、API 28/36 自动化子门 GREEN，总体 **GO**。
+
 ## 2. 冻结身份与边界
 
 - Widget kinds：`today_list`、`single_habit`；
@@ -705,43 +722,43 @@ Task 1～8 按硬依赖链串行推进。authority、共享数据库访问、rec
 
 Synthesized from this review's findings. 每项均已映射到 Task 1～8，执行时按 TDD 逐项关闭。
 
-- [ ] **T1 (P1, human: ~1d / CC: ~45min)** — Database contract — 冻结 widget authority 与双端 structure-only validator
+- [x] **T1 (P1, human: ~1d / CC: ~45min)** — Database contract — 冻结 widget authority 与双端 structure-only validator
   - Surfaced by: Architecture — Kotlin 不能通过未建模 SQL 读取 Flutter 权威库
   - Files: `docs/contracts/`、`lib/core/database/`、plugin storage contract
   - Verify: Dart contract tests + Kotlin databaseContractJvmTest
-- [ ] **T2 (P1, human: ~1d / CC: ~45min)** — Storage — 抽取共享 DB 防护并实现批量 projection/binding gateway
+- [x] **T2 (P1, human: ~1d / CC: ~45min)** — Storage — 抽取共享 DB 防护并实现批量 projection/binding gateway
   - Surfaced by: Code Quality — 复制 reminder DB 防护会产生双实现漂移
   - Files: plugin storage/widget gateways
   - Verify: reminder gateway regression + widget real-SQL instrumentation
-- [ ] **T3 (P1, human: ~1d / CC: ~45min)** — Record write — 实现 admission 后原子记录、防重和 enqueue 重试
+- [x] **T3 (P1, human: ~1d / CC: ~45min)** — Record write — 实现 admission 后原子记录、防重和 enqueue 重试
   - Surfaced by: Architecture — click identity、业务日和 binding 都可能在点击前变陈旧
   - Files: widget action identity/writer/receiver/retry
   - Verify: receiver JVM + API36 busy/CAS/duplicate/cold-process E2E
-- [ ] **T4 (P1, human: ~2d / CC: ~1h)** — RemoteViews — 实现两类三尺寸视图与有界 PendingIntent/collection
+- [x] **T4 (P1, human: ~2d / CC: ~1h)** — RemoteViews — 实现两类三尺寸视图与有界 PendingIntent/collection
   - Surfaced by: Performance — N+1 SQL、无界行与随机 token 会随刷新累积
   - Files: widget providers/service/layout/resources
   - Verify: rendering tests + API28/36 provider tests + 1,000-refresh resource test
-- [ ] **T5 (P1, human: ~1d / CC: ~45min)** — Configuration/navigation — 实现严格配置和一次性安全启动目标
+- [x] **T5 (P1, human: ~1d / CC: ~45min)** — Configuration/navigation — 实现严格配置和一次性安全启动目标
   - Surfaced by: Architecture — exported config 与 ActivityRecord 恢复是平台 trust boundary
   - Files: configure activity、plugin delivery、Dart pending target/router
   - Verify: invalid/config/reconfigure + cold/hot/restore flow
-- [ ] **T6 (P1, human: ~1d / CC: ~45min)** — Refresh/recovery — 统一刷新来源并对账 live widget IDs
+- [x] **T6 (P1, human: ~1d / CC: ~45min)** — Refresh/recovery — 统一刷新来源并对账 live widget IDs
   - Surfaced by: Test Review — delete busy、ID 重用与系统恢复会留下 stale binding
   - Files: native refresh coordinator/system receiver、Dart refresh gateway
   - Verify: lifecycle matrix + action-specific system Intent tests
-- [ ] **T7 (P2, human: ~4h / CC: ~25min)** — Diagnostics — 扩展 P-019 widget 健康摘要且保持脱敏
+- [x] **T7 (P2, human: ~4h / CC: ~25min)** — Diagnostics — 扩展 P-019 widget 健康摘要且保持脱敏
   - Surfaced by: Test Review — `PAGES.md` 已要求 M5 扩展，但原计划未交付用户入口
   - Files: widget diagnostics store/bridge、existing diagnostics page/l10n/tests
   - Verify: healthy/stale/error/retry/privacy + 2x/narrow/dark/TalkBack
-- [ ] **T8 (P1, human: ~1d / CC: ~45min)** — Acceptance — 关闭 API28/36、冷进程和正式产物门禁
+- [x] **T8 (P1, human: ~1d / CC: ~45min)** — Acceptance — 关闭 API28/36、冷进程和正式产物门禁
   - Surfaced by: Test Review — helper 调用无法证明 Launcher/AMS/进程恢复真实链
   - Files: app/plugin instrumentation、quality gate、evidence docs
   - Verify: full Flutter/Kotlin/device/build/artifact matrix
-- [ ] **T9 (P2, human: ~3h / CC: ~20min)** — Performance — 建立 500 habits/50 widgets baseline
+- [x] **T9 (P2, human: ~3h / CC: ~20min)** — Performance — 建立 500 habits/50 widgets baseline
   - Surfaced by: Performance — RemoteViews 有系统时限且每实例重读会放大成本
   - Files: widget performance tests/evidence
   - Verify: fixed-query count、50-row cap、2x p95 regression gate、bounded tokens
-- [ ] **T10 (P2, human: ~3h / CC: ~20min)** — Documentation — 刷新需求追踪、架构与交付状态
+- [x] **T10 (P2, human: ~3h / CC: ~20min)** — Documentation — 刷新需求追踪、架构与交付状态
   - Surfaced by: Scope — M5 证据必须和 M9 Xiaomi/iOS/Harmony 状态分开
   - Files: README + delivery/implementation/traceability/pages/architecture/toolchain docs
   - Verify: stale scan + diff check + evidence link audit

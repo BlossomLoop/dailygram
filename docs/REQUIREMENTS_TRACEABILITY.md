@@ -83,8 +83,8 @@ G5 设备与发布闭环
 | M3C 今天与历史记录 | M3B | FR-TODAY-001～003、005、006 习惯部分；FR-RECORD-001～005；P-003、P-006 | `PRD.md` §5.1/5.3、`PAGES.md` §3 | [`M3C`](superpowers/plans/2026-08-01-m3c-today-recording.md) | projection/controller/page/full regression | API 36 用户闭环 | 完成 |
 | M4A 提醒规则与 schema v3 | M3C | FR-REMINDER-001～005；FR-HABIT-002/003/005 提醒部分 | [`M4 设计`](superpowers/plans/2026-08-03-m4-local-reminders-design.md) §3～6 | [`M4A`](superpowers/plans/2026-08-03-m4a-reminder-rules-schema-v3.md)，Task 1～6 已完成 | planner/reconciler/schema/migration/fixture；全仓 800/800 | 不单独宣称设备完成 | 完成 |
 | M4B Android 调度与恢复 | M4A | FR-REMINDER-006～008；P-015、P-019 平台能力 | `M4 设计` §4/6/8/9/14 | [`M4B`](superpowers/plans/2026-08-03-m4b-android-reminder-runtime.md)，Task 0～6 完成 | 全仓 882/882、API 36 plugin 59/59、App 默认安全门禁 7/7、显式 chain phase suite 5/5（其中 2 条真实链）、通知 cold/hot/Recents 与完整系统外路径矩阵 | headless、数据库、Alarm/渠道、Receiver CAS、真实通知、系统恢复、WorkManager 收敛、通知一次性导航与正式 APK 通过 | 完成；C1～C4 已关闭 |
-| M4C 页面、诊断与提醒验收 | M4B | FR-TODAY-001 提醒优先级；P-003、P-004、P-005、P-014、P-015、P-019 提醒部分 | `M4 设计` §7/10 | [`M4C`](superpowers/plans/2026-08-03-m4c-reminder-ui-device-acceptance.md)，Task 1～3 已完成、当前 Task 4 | Task 3：Flutter 940/940、analyze 0、格式 195/195、500 习惯固定 6 SELECT、Debug/Release APK 构建 | Xiaomi 真机矩阵仍待 Task 5 | 进行中；Task 1～3 已关闭 |
-| M5 Android 小组件 | M4C | FR-WIDGET-001～007；系统桌面入口 | `PRD.md` §5.5、`PAGES.md` §6、`ARCHITECTURE.md` §6 | 阶段开始前建立 | Kotlin/Dart 契约、instrumentation、回归 | API 28/36 + Xiaomi 启动器 | 概要基线 |
+| M4C 页面、诊断与提醒验收 | M4B | FR-TODAY-001 提醒优先级；P-003、P-004、P-005、P-014、P-015、P-019 提醒部分 | `M4 设计` §7/10 | [`M4C`](superpowers/plans/2026-08-03-m4c-reminder-ui-device-acceptance.md)，Task 1～3 已完成 | Task 3：Flutter 940/940、analyze 0、格式 195/195、500 习惯固定 6 SELECT、Debug/Release APK 构建 | Xiaomi 真机矩阵仍待 | 进行中；详细状态以 M4C 计划为准 |
+| M5 Android 小组件 | M4C | FR-WIDGET-001～007；系统桌面入口 | [`M5 设计`](superpowers/specs/2026-08-10-m5-android-widget-design.md) | [`M5 计划`](superpowers/plans/2026-08-10-m5-android-widget.md)；Task 1～8 完成 | Flutter 984/984、plugin API 28/36 179/179、App 默认 10/10、性能/视觉宿主/冷进程/产物隔离 | API 28/36 子门 GREEN；真实 Launcher/TalkBack 与 Xiaomi 按计划留到 M9 | 完成 |
 | M6 纪念日 | M4C | FR-ANNIV-001～006、FR-TODAY-004/006 纪念日部分；P-011、P-012、P-013 | `PRD.md` §4.4/5.6、`DATA_MODEL.md` 纪念日表 | 阶段开始前建立 | 公历/农历/闰月/提醒 fixture | Android 模拟器；iOS 仅共享规则 | 概要基线 |
 | M7 日历与统计 | M3C；按路线在 M6 后 | FR-STATS-001～006、FR-RECORD-004 可见闭环；P-005、P-008、P-009、P-010 | `PRD.md` §5.7、`DATA_MODEL.md` §6 | 阶段开始前建立 | 统计规则、查询、图表、性能 | Android 模拟器大数据路径 | 概要基线 |
 | M8 隐私、应用锁与备份 | M4/M5/M6 | FR-PRIVACY-004～006、FR-BACKUP-001～007；P-001、P-014、P-016、P-017、P-019 | `PRD.md` §5.8/5.9、`ARCHITECTURE.md` §8/9 | 阶段开始前建立 | 密码学容器、临时库、原子恢复、失败回滚 | Android/iOS fixture 互导；Xiaomi | 概要基线 |
@@ -120,7 +120,7 @@ G5 设备与发布闭环
 - `DELIVERY_STATUS.md`、README、追踪矩阵和设计文档的刷新点；
 - 未获用户明确确认时不得执行的 commit、push、安装或破坏性操作。
 
-## 6. M4 当前执行门
+## 6. M4 历史执行记录
 
 M4 产品与技术设计已由用户确认，G2 工程评审、G3 三份执行计划冻结和 M4A Task 1～6
 均已完成。M4B Task 0～6 已通过 headless/plugin/真实数据库阻断门、Kotlin 严格契约与投影网关、
@@ -128,10 +128,19 @@ AlarmManager/固定渠道、Receiver CAS/真实通知、系统事件恢复、Wor
 矩阵及独立规格与代码质量复审；Task 6 已以 882/882、plugin 59/59、App 默认 7/7、显式
 chain phase suite 5/5（其中 2 条真实链）和完整 API 36
 外路径矩阵关闭。Task 5 已以严格 API 36 冷通知 ActivityRecord → HOME → `am kill` → 真实最近
-任务恢复链关闭。M4C Task 1～3 已完成，当前执行 Task 4；每完成
-一项同步本矩阵与 `DELIVERY_STATUS.md`；只有 M4C 页面和设备矩阵完成后才关闭 M4。
+任务恢复链关闭。M4C Task 1～3 的既有证据保留于 M4C 计划和 `DELIVERY_STATUS.md`；本节
+不再作为当前执行门。M4 是否关闭仍只按 M4C 页面和设备矩阵的实际证据判断。
 
 M4A Task 1～6 与 M4B Task 0～1 已随 `ecdda74` 推送至 `origin/main`，计划与交付状态已随
 `7f623c2` 推送，Task 2 开发检查点重置已随 `778d4d2` 推送。Task 2 已以 `f0feefe` 推送至
 远端任务分支；当前分支为 `codex/m4c-reminder-ui-device-acceptance`，M4C Task 1～2 本地检查点
 为 `46a7c35`、`e268b32`，Task 3 尚未 commit/push。
+
+## 7. M5 当前执行门
+
+M5 已完成 G1 设计、G2 工程评审、G3 详细计划以及 Task 1～8。authority/shared fixture、
+projection/binding、原子记录、RemoteViews、配置/安全导航以及刷新/诊断功能代码完成。API 36
+证据子门为 GREEN，原始矩阵见
+[`m5-api36-widget-matrix.md`](evidence/m5-api36-widget-matrix.md)；API 28 fresh closed matrix 见
+[`m5-api28-widget-matrix.md`](evidence/m5-api28-widget-matrix.md)。两端自动化子门均为 GREEN。
+真实 Launcher、实际 TalkBack 和 Xiaomi 真机按计划保留到 M9，不作为 M5 完成门。

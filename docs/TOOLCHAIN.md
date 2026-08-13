@@ -1,6 +1,6 @@
 # DailyGram 开发工具链
 
-本文记录截至 2026-08-02 在当前 macOS Apple Silicon 开发机上实际验证过的
+本文记录截至 2026-08-13 在当前 macOS Apple Silicon 开发机上实际验证过的
 工具版本、固定路径和验证结果。未列为“通过”的项目不得视为已验证。
 
 ## 1. Flutter
@@ -181,9 +181,53 @@ cd android && ./gradlew --offline :app:processReleaseMainManifest
 
 ```text
 build/app/outputs/flutter-apk/app-debug.apk
-SHA-256: 99174b4e2e2ee171cad0ed145c52d25a32c58c51c24ea91b7edc934fb979a55a
-大小: 189234619 bytes（约 180 MiB）
+SHA-256: f48aae926045a696162c3016f67851013f026bf36030bc8aec912eaf08423c30
+大小: 189235610 bytes（约 180 MiB）
 ```
+
+### M4 API 36 提醒验收
+
+2026-08-10 使用隔离 ADB server（端口 `5038`）完成当前提醒版本验收：
+
+- `tool/quality_gate.sh` 通过，Flutter 全量 948/948、analyze 0；
+- App instrumentation 7/7，提醒插件 instrumentation 67/67；
+- 真实 Debug APK 覆盖安装后完成创建提醒、首次通知权限请求、拒绝后数据保持、
+  设置页再次请求、授权后状态刷新，以及 10 秒测试提醒；
+- NotificationManager 实测测试提醒使用正式渠道 `habit_reminders_v1`、固定 ID
+  `44001` 和 tag `dailygram-reminder-test-v1`。
+
+完整矩阵和未覆盖边界见
+[`docs/evidence/m4-api36-reminder-matrix.md`](evidence/m4-api36-reminder-matrix.md)。
+
+### M5 API 36 小组件验收
+
+2026-08-11 在 `DailyGram_API_36`（Android 16 / API 36、ARM64）完成 M5 当前代码的
+自动化、性能、视觉宿主、冷进程和正式产物子门：
+
+- `tool/quality_gate.sh` 通过，Flutter 全量 984/984、analyze 0、格式 217/0；
+- 小组件插件 API 36 instrumentation 179/179，App 默认安全矩阵 10/10；
+- 性能矩阵覆盖 0/1/50/51/500 habits 与 1/10/50 widget instances，非空 snapshot 固定
+  8 条 SQL，50 个 collection factory 发布后只读不可变缓存；
+- 1,000 次显式 Alarm 测试的 retry identity 仅 1 个，清理后为 0；
+- test-only `AppWidgetHostView` 保存 day/night、2x 字体和窄宽四组截图；该证据不等于
+  真实 Launcher picker/resize/remove 或实际 TalkBack 遍历；
+- Debug/Release APK 与 AAR 均构建并通过精确 Manifest、test fixture 和测试类隔离门禁。
+
+当前正式产物：
+
+| 产物 | 大小（bytes） | SHA-256 |
+|---|---:|---|
+| Debug APK | 205424266 | `244add5044a98f21d19227924a1d8fb32d14acdbf1941806d52175253bef00a4` |
+| Release APK | 69211774 | `2870134cc6204e302466148f626632b3a6545555c77ded1d4ac3aed748924750` |
+| Debug AAR | 741577 | `8d4de949048e89b71451d87db8cad1c36a41c122b7aedc3db189d35b05565de0` |
+| Release AAR | 706197 | `b853446a5c80d9c60edc18547f96d86b288e07a80b88cd24f88012600ba852a1` |
+
+数据库 authority SHA-256 为
+`5eb758066fdb32f366069dc3a1ff06b6fa6e791838dcb850d289530518fce6f1`。原始结果、截图、
+性能 baseline 和逐项 hash 见
+[`m5-api36-widget-matrix.md`](evidence/m5-api36-widget-matrix.md)。API 28 已在现有 ARM64 AVD
+fresh 通过 plugin 179/179、App 默认 10/10 与显式 fixture 3/3，详见
+[`m5-api28-widget-matrix.md`](evidence/m5-api28-widget-matrix.md)。
 
 ## 7. 未完成项
 
@@ -192,5 +236,5 @@ SHA-256: 99174b4e2e2ee171cad0ed145c52d25a32c58c51c24ea91b7edc934fb979a55a
 - CocoaPods 尚未安装；
 - iOS 构建尚未验证；
 - Xiaomi 真机尚未连接，型号、系统版本和 Android API 未记录；
-- Release APK 尚未完成构建验证；Release 合并 Manifest 已通过离线与禁备份门禁；
-- Android API 28 最低版本兼容性模拟器尚未安装。
+- M5 Release APK 已完成构建与产物隔离验证；最终发布签名、商店和 M9 Release 门禁仍未开始；
+- 真实 Launcher picker/resize/remove、实际 TalkBack 焦点遍历和 Xiaomi 真机矩阵尚未验证。

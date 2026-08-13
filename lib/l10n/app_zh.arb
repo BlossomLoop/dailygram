@@ -162,7 +162,7 @@
   "@onboardingReminderTitle": {
     "description": "首次引导的提醒价值说明标题"
   },
-  "onboardingReminderBody": "提醒功能将在后续版本提供，当前版本尚不支持设置提醒。",
+  "onboardingReminderBody": "为习惯设置本地提醒，在合适的时间收到通知；权限与精确模式由你决定。",
   "@onboardingReminderBody": {
     "description": "首次引导的提醒价值说明正文"
   },
@@ -436,6 +436,34 @@
   },
   "reminderLastRecoveryAt": "最近恢复时间：{time}",
   "@reminderLastRecoveryAt": {
+    "placeholders": {"time": {"type": "String"}}
+  },
+  "widgetDiagnosticsSectionTitle": "小组件健康",
+  "widgetDiagnosticsReadFailed": "暂时无法读取小组件诊断，请重试",
+  "widgetDiagnosticsRetry": "重试小组件诊断",
+  "widgetConfiguredCount": "已配置：{count}",
+  "@widgetConfiguredCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "widgetLiveTodayCount": "Today 在线：{count}",
+  "@widgetLiveTodayCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "widgetLiveSingleCount": "单习惯在线：{count}",
+  "@widgetLiveSingleCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "widgetStaleBindingCount": "陈旧绑定：{count}",
+  "@widgetStaleBindingCount": {
+    "placeholders": {"count": {"type": "int"}}
+  },
+  "widgetLastResultSuccess": "最近结果：成功",
+  "widgetLastResultBusy": "最近结果：数据库繁忙",
+  "widgetLastResultDatabaseMissing": "最近结果：数据库不可用",
+  "widgetLastResultUpgradeRequired": "最近结果：需要升级应用",
+  "widgetLastResultError": "最近结果：失败",
+  "widgetLastUpdatedAt": "最近刷新：{time}",
+  "@widgetLastUpdatedAt": {
     "placeholders": {"time": {"type": "String"}}
   }
 }

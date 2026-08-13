@@ -158,7 +158,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingReminderTitle => '让提醒帮你记住重要的事';
 
   @override
-  String get onboardingReminderBody => '提醒功能将在后续版本提供，当前版本尚不支持设置提醒。';
+  String get onboardingReminderBody => '为习惯设置本地提醒，在合适的时间收到通知；权限与精确模式由你决定。';
 
   @override
   String get onboardingBackupTitle => '定期备份，换机也更安心';
@@ -731,5 +731,54 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String reminderLastRecoveryAt(String time) {
     return '最近恢复时间：$time';
+  }
+
+  @override
+  String get widgetDiagnosticsSectionTitle => '小组件健康';
+
+  @override
+  String get widgetDiagnosticsReadFailed => '暂时无法读取小组件诊断，请重试';
+
+  @override
+  String get widgetDiagnosticsRetry => '重试小组件诊断';
+
+  @override
+  String widgetConfiguredCount(int count) {
+    return '已配置：$count';
+  }
+
+  @override
+  String widgetLiveTodayCount(int count) {
+    return 'Today 在线：$count';
+  }
+
+  @override
+  String widgetLiveSingleCount(int count) {
+    return '单习惯在线：$count';
+  }
+
+  @override
+  String widgetStaleBindingCount(int count) {
+    return '陈旧绑定：$count';
+  }
+
+  @override
+  String get widgetLastResultSuccess => '最近结果：成功';
+
+  @override
+  String get widgetLastResultBusy => '最近结果：数据库繁忙';
+
+  @override
+  String get widgetLastResultDatabaseMissing => '最近结果：数据库不可用';
+
+  @override
+  String get widgetLastResultUpgradeRequired => '最近结果：需要升级应用';
+
+  @override
+  String get widgetLastResultError => '最近结果：失败';
+
+  @override
+  String widgetLastUpdatedAt(String time) {
+    return '最近刷新：$time';
   }
 }

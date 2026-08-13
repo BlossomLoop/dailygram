@@ -5,6 +5,7 @@ import 'package:dailygram/app/providers/reminder_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
 import 'package:dailygram/app/theme/app_theme.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
+import 'package:dailygram/features/widgets/application/widget_refresh_gateway.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,7 @@ class _DailyGramAppState extends ConsumerState<DailyGramApp>
 
   void _coordinateReminderLifecycle() {
     unawaited(ref.read(reminderLifecycleResumeProvider)());
+    refreshWidgetsBestEffort(ref.read(widgetRefreshGatewayProvider));
   }
 
   @override

@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/widget_providers.dart';
 import 'package:dailygram/features/reminders/application/reminder_diagnostics_controller.dart';
 import 'package:dailygram/features/reminders/domain/reminder_diagnostics.dart';
+import 'package:dailygram/features/widgets/domain/widget_diagnostics.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,59 +64,134 @@ class _ReminderDiagnosticsPageState
   }
 }
 
-class _DiagnosticsBody extends StatelessWidget {
+class _DiagnosticsBody extends ConsumerWidget {
   const _DiagnosticsBody({required this.diagnostics});
 
   final ReminderDiagnostics diagnostics;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final localizations = AppLocalizations.of(context);
-    return ListView(
+    return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-      children: [
-        if (!diagnostics.hasRuntimeData)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(localizations.reminderDiagnosticsNoData),
-          ),
-        Text(
-          localizations.reminderRequestedGeneration(
-            diagnostics.requestedGeneration,
-          ),
-        ),
-        Text(
-          localizations.reminderCompletedGeneration(
-            diagnostics.completedGeneration,
-          ),
-        ),
-        Text(localizations.reminderScheduledCount(diagnostics.scheduledCount)),
-        Text(localizations.reminderRetryCount(diagnostics.retryCount)),
-        Text(
-          localizations.reminderCapacityWaitingCount(
-            diagnostics.capacityWaitingCount,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(_lastResult(localizations, diagnostics.lastResult)),
-        Text(_lastError(localizations, diagnostics.lastErrorCode)),
-        Text(_lastRecovery(localizations, diagnostics.lastRecoveryEvent)),
-        if (diagnostics.lastReconciledAtUtc != null)
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!diagnostics.hasRuntimeData)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(localizations.reminderDiagnosticsNoData),
+            ),
           Text(
-            localizations.reminderLastReconciledAt(
-              _formatLocalDateTime(context, diagnostics.lastReconciledAtUtc!),
+            localizations.reminderRequestedGeneration(
+              diagnostics.requestedGeneration,
             ),
           ),
-        if (diagnostics.lastRecoveryAtUtc != null)
           Text(
-            localizations.reminderLastRecoveryAt(
-              _formatLocalDateTime(context, diagnostics.lastRecoveryAtUtc!),
+            localizations.reminderCompletedGeneration(
+              diagnostics.completedGeneration,
+            ),
+          ),
+          Text(
+            localizations.reminderScheduledCount(diagnostics.scheduledCount),
+          ),
+          Text(localizations.reminderRetryCount(diagnostics.retryCount)),
+          Text(
+            localizations.reminderCapacityWaitingCount(
+              diagnostics.capacityWaitingCount,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(_lastResult(localizations, diagnostics.lastResult)),
+          Text(_lastError(localizations, diagnostics.lastErrorCode)),
+          Text(_lastRecovery(localizations, diagnostics.lastRecoveryEvent)),
+          if (diagnostics.lastReconciledAtUtc != null)
+            Text(
+              localizations.reminderLastReconciledAt(
+                _formatLocalDateTime(context, diagnostics.lastReconciledAtUtc!),
+              ),
+            ),
+          if (diagnostics.lastRecoveryAtUtc != null)
+            Text(
+              localizations.reminderLastRecoveryAt(
+                _formatLocalDateTime(context, diagnostics.lastRecoveryAtUtc!),
+              ),
+            ),
+          const SizedBox(height: 24),
+          Text(
+            localizations.widgetDiagnosticsSectionTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          switch (ref.watch(widgetDiagnosticsProvider)) {
+            AsyncData(:final value) => _WidgetDiagnosticsContent(value),
+            AsyncError() => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(localizations.widgetDiagnosticsReadFailed),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: () => ref.invalidate(widgetDiagnosticsProvider),
+                  child: Text(localizations.widgetDiagnosticsRetry),
+                ),
+              ],
+            ),
+            _ => const Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          },
+        ],
+      ),
+    );
+  }
+}
+
+class _WidgetDiagnosticsContent extends StatelessWidget {
+  const _WidgetDiagnosticsContent(this.diagnostics);
+
+  final WidgetDiagnostics diagnostics;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(localizations.widgetConfiguredCount(diagnostics.configuredCount)),
+        Text(localizations.widgetLiveTodayCount(diagnostics.liveTodayCount)),
+        Text(localizations.widgetLiveSingleCount(diagnostics.liveSingleCount)),
+        Text(
+          localizations.widgetStaleBindingCount(diagnostics.staleBindingCount),
+        ),
+        Text(_widgetLastResult(localizations, diagnostics.lastResult)),
+        if (diagnostics.lastUpdatedAtUtc case final lastUpdatedAtUtc?)
+          Text(
+            localizations.widgetLastUpdatedAt(
+              _formatLocalDateTime(context, lastUpdatedAtUtc),
             ),
           ),
       ],
     );
   }
 }
+
+String _widgetLastResult(
+  AppLocalizations localizations,
+  WidgetDiagnosticsResult result,
+) => switch (result) {
+  WidgetDiagnosticsResult.idle => localizations.reminderLastResultIdle,
+  WidgetDiagnosticsResult.success => localizations.widgetLastResultSuccess,
+  WidgetDiagnosticsResult.databaseBusy => localizations.widgetLastResultBusy,
+  WidgetDiagnosticsResult.databaseMissing =>
+    localizations.widgetLastResultDatabaseMissing,
+  WidgetDiagnosticsResult.upgradeRequired =>
+    localizations.widgetLastResultUpgradeRequired,
+  WidgetDiagnosticsResult.error => localizations.widgetLastResultError,
+};
 
 String _lastResult(
   AppLocalizations localizations,

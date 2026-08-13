@@ -1,5 +1,6 @@
 import 'package:dailygram/app/app.dart';
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/widget_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/settings/drift_app_settings_repository.dart';
@@ -8,11 +9,13 @@ import 'package:dailygram/features/reminders/application/reminder_settings_contr
 import 'package:dailygram/features/reminders/domain/reminder_diagnostics.dart';
 import 'package:dailygram/features/reminders/presentation/reminder_diagnostics_page.dart';
 import 'package:dailygram/features/reminders/presentation/reminder_settings_page.dart';
+import 'package:dailygram/features/widgets/domain/widget_diagnostics.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -77,6 +80,9 @@ void main() {
       child: const ReminderDiagnosticsPage(),
       overrides: [
         reminderDiagnosticsControllerProvider.overrideWith((ref) => controller),
+        widgetDiagnosticsReaderProvider.overrideWithValue(
+          _healthyWidgetDiagnosticsReader(),
+        ),
       ],
     );
 
@@ -133,6 +139,7 @@ void main() {
   testWidgets(
     'diagnostics labels local times and remains ordered at narrow 2x dark layout',
     (tester) async {
+      final semanticsHandle = tester.ensureSemantics();
       tester.view.physicalSize = const Size(640, 1280);
       tester.view.devicePixelRatio = 2;
       tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -152,6 +159,16 @@ void main() {
           lastReconciledAtUtc: DateTime.utc(2026, 8, 10, 8, 0),
           lastRecoveryAtUtc: DateTime.utc(2026, 8, 10, 7, 30),
         );
+      final widgetReader = _WidgetDiagnosticsReaderFake(
+        WidgetDiagnostics(
+          configuredCount: 3,
+          liveTodayCount: 2,
+          liveSingleCount: 1,
+          staleBindingCount: 4,
+          lastResult: WidgetDiagnosticsResult.databaseBusy,
+          lastUpdatedAtUtc: DateTime.utc(2026, 8, 11, 8),
+        ),
+      );
 
       await _pump(
         tester,
@@ -161,6 +178,7 @@ void main() {
           reminderDiagnosticsControllerProvider.overrideWith(
             (ref) => ReminderDiagnosticsController(reader),
           ),
+          widgetDiagnosticsReaderProvider.overrideWithValue(widgetReader),
         ],
       );
 
@@ -170,16 +188,23 @@ void main() {
       expect(find.textContaining('最近协调时间：'), findsOneWidget);
       expect(find.textContaining('最近恢复时间：'), findsOneWidget);
       expect(find.textContaining('2026-08-10T'), findsNothing);
-      final orderedLabels = tester
-          .widgetList<Text>(
-            find.descendant(
-              of: find.byType(ListView),
-              matching: find.byType(Text),
-            ),
-          )
-          .map((text) => text.data)
-          .whereType<String>()
-          .toList();
+      expect(find.text('小组件健康'), findsOneWidget);
+      expect(find.text('已配置：3'), findsOneWidget);
+      expect(find.text('Today 在线：2'), findsOneWidget);
+      expect(find.text('单习惯在线：1'), findsOneWidget);
+      expect(find.text('陈旧绑定：4'), findsOneWidget);
+      expect(find.text('最近结果：数据库繁忙'), findsOneWidget);
+      expect(find.textContaining('最近刷新：'), findsOneWidget);
+      final semanticsRoot = tester
+          .binding
+          .renderViews
+          .single
+          .owner!
+          .semanticsOwner!
+          .rootSemanticsNode!;
+      final orderedLabels = _semanticsLabelsInTraversalOrder(
+        semanticsRoot,
+      ).toList();
       expect(
         orderedLabels.indexOf('请求代际：4'),
         lessThan(orderedLabels.indexOf('完成代际：3')),
@@ -188,8 +213,81 @@ void main() {
         orderedLabels.indexOf('完成代际：3'),
         lessThan(orderedLabels.indexOf('已调度：2')),
       );
+      expect(
+        orderedLabels.lastIndexWhere((text) => text.startsWith('最近恢复时间：')),
+        lessThan(orderedLabels.indexOf('小组件健康')),
+      );
+      semanticsHandle.dispose();
     },
   );
+
+  testWidgets('widget diagnostics failure is isolated and retry is safe', (
+    tester,
+  ) async {
+    final widgetReader = _WidgetDiagnosticsReaderFake(
+      WidgetDiagnostics(
+        configuredCount: 1,
+        liveTodayCount: 1,
+        liveSingleCount: 0,
+        staleBindingCount: 0,
+        lastResult: WidgetDiagnosticsResult.success,
+        lastUpdatedAtUtc: DateTime.utc(2026, 8, 11, 8),
+      ),
+    )..failure = StateError('habitId raw payload');
+
+    await _pump(
+      tester,
+      child: const ReminderDiagnosticsPage(),
+      overrides: [
+        reminderDiagnosticsControllerProvider.overrideWith(
+          (ref) => ReminderDiagnosticsController(_DiagnosticsReaderFake()),
+        ),
+        widgetDiagnosticsReaderProvider.overrideWithValue(widgetReader),
+      ],
+    );
+
+    expect(find.text('请求代际：0'), findsOneWidget);
+    expect(find.text('暂时无法读取小组件诊断，请重试'), findsOneWidget);
+    expect(find.textContaining('habitId'), findsNothing);
+    expect(find.textContaining('payload'), findsNothing);
+
+    widgetReader.failure = null;
+    await tester.tap(find.text('重试小组件诊断'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('已配置：1'), findsOneWidget);
+    expect(widgetReader.readCount, 2);
+  });
+
+  testWidgets('widget diagnostics idle omits a fake last refresh time', (
+    tester,
+  ) async {
+    final widgetReader = _WidgetDiagnosticsReaderFake(
+      const WidgetDiagnostics(
+        configuredCount: 0,
+        liveTodayCount: 0,
+        liveSingleCount: 0,
+        staleBindingCount: 0,
+        lastResult: WidgetDiagnosticsResult.idle,
+        lastUpdatedAtUtc: null,
+      ),
+    );
+
+    await _pump(
+      tester,
+      child: const ReminderDiagnosticsPage(),
+      overrides: [
+        reminderDiagnosticsControllerProvider.overrideWith(
+          (ref) => ReminderDiagnosticsController(_DiagnosticsReaderFake()),
+        ),
+        widgetDiagnosticsReaderProvider.overrideWithValue(widgetReader),
+      ],
+    );
+
+    expect(find.text('最近结果：暂无'), findsAtLeastNWidgets(1));
+    expect(find.textContaining('最近刷新：'), findsNothing);
+    expect(find.textContaining('1970'), findsNothing);
+  });
 
   testWidgets('settings distinguishes permanent, app and channel blocking', (
     tester,
@@ -242,6 +340,9 @@ void main() {
           ),
           reminderSettingsEnqueueProvider.overrideWithValue((_) async {}),
           todayItemsProvider.overrideWith((ref) async => const []),
+          widgetDiagnosticsReaderProvider.overrideWithValue(
+            _healthyWidgetDiagnosticsReader(),
+          ),
         ],
         child: DailyGramApp(router: router),
       ),
@@ -264,6 +365,15 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
     await tester.pump(const Duration(milliseconds: 1));
   });
+}
+
+Iterable<String> _semanticsLabelsInTraversalOrder(SemanticsNode node) sync* {
+  if (node.label.isNotEmpty) yield node.label;
+  for (final child in node.debugListChildrenInOrder(
+    DebugSemanticsDumpOrder.traversalOrder,
+  )) {
+    yield* _semanticsLabelsInTraversalOrder(child);
+  }
 }
 
 Future<void> _pump(
@@ -351,4 +461,33 @@ final class _DiagnosticsReaderFake implements ReminderDiagnosticsReader {
     if (currentFailure != null) throw currentFailure;
     return diagnostics;
   }
+}
+
+final class _WidgetDiagnosticsReaderFake implements WidgetDiagnosticsReader {
+  _WidgetDiagnosticsReaderFake(this.diagnostics);
+
+  final WidgetDiagnostics diagnostics;
+  Object? failure;
+  int readCount = 0;
+
+  @override
+  Future<WidgetDiagnostics> read() async {
+    readCount += 1;
+    final currentFailure = failure;
+    if (currentFailure != null) throw currentFailure;
+    return diagnostics;
+  }
+}
+
+_WidgetDiagnosticsReaderFake _healthyWidgetDiagnosticsReader() {
+  return _WidgetDiagnosticsReaderFake(
+    WidgetDiagnostics(
+      configuredCount: 0,
+      liveTodayCount: 0,
+      liveSingleCount: 0,
+      staleBindingCount: 0,
+      lastResult: WidgetDiagnosticsResult.success,
+      lastUpdatedAtUtc: DateTime.utc(2026, 8, 11, 8),
+    ),
+  );
 }

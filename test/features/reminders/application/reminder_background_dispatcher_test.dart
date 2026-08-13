@@ -136,8 +136,10 @@ void main() {
     });
 
     test('returns success for a completed reconcile', () async {
+      var widgetRefreshes = 0;
       final runner = ReminderBackgroundTaskRunner(
         run: (_) async => ReminderHeadlessRunResult.success,
+        onReconciled: () async => widgetRefreshes += 1,
       );
 
       expect(
@@ -146,7 +148,25 @@ void main() {
         }),
         ReminderHeadlessRunResult.success,
       );
+      expect(widgetRefreshes, 1);
     });
+
+    test(
+      'widget refresh failure cannot change a completed reconcile',
+      () async {
+        final runner = ReminderBackgroundTaskRunner(
+          run: (_) async => ReminderHeadlessRunResult.success,
+          onReconciled: () async => throw StateError('platform unavailable'),
+        );
+
+        expect(
+          await runner.run(reminderBackgroundTaskName, const {
+            reminderBackgroundGenerationInputKey: 3,
+          }),
+          ReminderHeadlessRunResult.success,
+        );
+      },
+    );
 
     test('preserves the closed retry and failure outcomes', () async {
       for (final outcome in const [

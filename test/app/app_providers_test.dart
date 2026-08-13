@@ -8,6 +8,7 @@ import 'package:dailygram/core/settings/app_settings_repository.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
+import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
 import 'package:dailygram/features/habits/application/history_projection_service.dart';
 import 'package:dailygram/features/habits/data/drift_habit_repository.dart';
@@ -17,6 +18,10 @@ import 'package:dailygram/features/habits/data/drift_schedule_repository.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/reminders/application/reminder_config_initializer.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
+import 'package:dailygram/features/records/application/historical_record_controller.dart';
+import 'package:dailygram/features/today/application/today_record_controller.dart';
+import 'package:dailygram/features/widgets/application/widget_refresh_gateway.dart';
+import 'package:flutter/foundation.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -443,6 +448,72 @@ void main() {
       expect(factoryCalls, 1);
     },
   );
+
+  test('all durable write refresh callbacks use one widget gateway', () async {
+    final gateway = _WidgetRefreshGatewayFake();
+    final container = ProviderContainer.test(
+      overrides: [widgetRefreshGatewayProvider.overrideWithValue(gateway)],
+    );
+    addTearDown(container.dispose);
+
+    container.read(todayRecordRefreshProvider)(
+      const TodayRecordRefresh(habitId: 'today-habit'),
+    );
+    container.read(historicalRecordRefreshProvider)(
+      HistoricalRecordRefresh(
+        key: HistoricalRecordKey(
+          habitId: 'history-habit',
+          businessDate: BusinessDate.parse('2026-08-11'),
+        ),
+      ),
+    );
+    container.read(habitManagementRefreshProvider)(
+      HabitManagementRefresh(habitIds: const {'habit'}, affectsToday: true),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(gateway.calls, 3);
+  });
+
+  test(
+    'widget refresh failure is reported without escaping durable callback',
+    () async {
+      final gateway = _WidgetRefreshGatewayFake()
+        ..failure = StateError('private');
+      final container = ProviderContainer.test(
+        overrides: [widgetRefreshGatewayProvider.overrideWithValue(gateway)],
+      );
+      addTearDown(container.dispose);
+      final previous = FlutterError.onError;
+      FlutterErrorDetails? reported;
+      FlutterError.onError = (details) => reported = details;
+      addTearDown(() => FlutterError.onError = previous);
+
+      expect(
+        () => container.read(todayRecordRefreshProvider)(
+          const TodayRecordRefresh(habitId: 'habit'),
+        ),
+        returnsNormally,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(reported?.exception, isA<StateError>());
+      expect(reported?.library, 'DailyGram widgets');
+      expect(reported.toString(), isNot(contains('private')));
+    },
+  );
+}
+
+final class _WidgetRefreshGatewayFake implements WidgetRefreshGateway {
+  int calls = 0;
+  Object? failure;
+
+  @override
+  Future<void> refresh() async {
+    calls += 1;
+    final error = failure;
+    if (error != null) throw error;
+  }
 }
 
 final class _CountingAppDatabase extends AppDatabase {

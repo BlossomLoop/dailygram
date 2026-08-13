@@ -8,6 +8,7 @@ import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/app_settings_repository.dart';
 import 'package:dailygram/core/settings/drift_app_settings_repository.dart';
+import 'package:dailygram/features/widgets/application/widget_refresh_gateway.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,6 +130,7 @@ void main() {
     testWidgets('rollover saves $expectedTime as minute $expectedMinute', (
       tester,
     ) async {
+      final widgetGateway = _WidgetRefreshGatewayFake();
       final repository = _AppSettingsRepositoryFake(
         value: AppPreferences(
           themeMode: AppThemePreference.system,
@@ -140,7 +142,13 @@ void main() {
       addTearDown(repository.close);
       addTearDown(router.dispose);
 
-      await _pumpApp(tester, repository: repository, router: router);
+      await _pumpApp(
+        tester,
+        repository: repository,
+        router: router,
+        widgetGateway: widgetGateway,
+      );
+      final lifecycleRefreshes = widgetGateway.calls;
       await _openRolloverSettings(tester);
       await _chooseTime(
         tester,
@@ -154,6 +162,7 @@ void main() {
       expect(repository.value.rolloverMinute, expectedMinute);
       expect(repository.rolloverWrites, [expectedMinute]);
       expect(find.text(expectedTime), findsOneWidget);
+      expect(widgetGateway.calls, lifecycleRefreshes + 1);
     });
   }
 
@@ -270,25 +279,44 @@ Future<void> _pumpApp(
   WidgetTester tester, {
   required _AppSettingsRepositoryFake repository,
   required GoRouter router,
+  WidgetRefreshGateway? widgetGateway,
 }) async {
-  await _pumpAppWithRepository(tester, repository: repository, router: router);
+  await _pumpAppWithRepository(
+    tester,
+    repository: repository,
+    router: router,
+    widgetGateway: widgetGateway,
+  );
 }
 
 Future<void> _pumpAppWithRepository(
   WidgetTester tester, {
   required AppSettingsRepository repository,
   required GoRouter router,
+  WidgetRefreshGateway? widgetGateway,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         todayItemsProvider.overrideWith((ref) async => const []),
         appSettingsRepositoryProvider.overrideWithValue(repository),
+        widgetRefreshGatewayProvider.overrideWithValue(
+          widgetGateway ?? _WidgetRefreshGatewayFake(),
+        ),
       ],
       child: DailyGramApp(router: router),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+final class _WidgetRefreshGatewayFake implements WidgetRefreshGateway {
+  int calls = 0;
+
+  @override
+  Future<void> refresh() async {
+    calls += 1;
+  }
 }
 
 Future<void> _disposeAppAndFlushQueryStreams(WidgetTester tester) async {

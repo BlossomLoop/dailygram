@@ -30,7 +30,7 @@ void main() {
     expect(find.text('数据只保存在这台设备'), findsOneWidget);
     expect(find.text('让提醒帮你记住重要的事'), findsOneWidget);
     expect(find.text('定期备份，换机也更安心'), findsOneWidget);
-    expect(find.text('提醒功能将在后续版本提供，当前版本尚不支持设置提醒。'), findsOneWidget);
+    expect(find.text('为习惯设置本地提醒，在合适的时间收到通知；权限与精确模式由你决定。'), findsOneWidget);
     expect(find.text('当前版本尚不支持导出备份。数据仅保存在本机，请勿卸载应用或清除应用数据。'), findsOneWidget);
     expect(find.byKey(OnboardingPage.startButtonKey), findsOneWidget);
   });

@@ -1,4 +1,5 @@
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/features/widgets/application/widget_refresh_gateway.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,6 +100,7 @@ class _RolloverSettingsPageState extends ConsumerState<RolloverSettingsPage> {
       await ref
           .read(appSettingsRepositoryProvider)
           .setRolloverMinute(selectedMinute);
+      refreshWidgetsBestEffort(ref.read(widgetRefreshGatewayProvider));
       if (mounted) {
         setState(() => _draftMinute = null);
       }

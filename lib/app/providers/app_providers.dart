@@ -40,6 +40,8 @@ import 'package:dailygram/features/today/application/today_record_controller.dar
 import 'package:dailygram/features/today/data/drift_today_read_repository.dart';
 import 'package:dailygram/features/today/domain/today_habit_item.dart';
 import 'package:dailygram/features/today/domain/today_read_repository.dart';
+import 'package:dailygram/features/widgets/application/widget_refresh_gateway.dart';
+import 'package:dailygram/features/widgets/data/method_channel_widget_refresh_gateway.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:uuid/uuid.dart';
@@ -136,6 +138,10 @@ final reminderDiagnosticsControllerProvider =
         DriftReminderDiagnosticsReader(ref.watch(appDatabaseProvider)),
       );
     });
+
+final widgetRefreshGatewayProvider = Provider<WidgetRefreshGateway>(
+  (ref) => const MethodChannelWidgetRefreshGateway(),
+);
 
 final habitRepositoryProvider = Provider<HabitRepository>(
   (ref) => DriftHabitRepository(ref.watch(appDatabaseProvider)),
@@ -364,9 +370,11 @@ final todayRecordCommandsProvider = Provider<TodayRecordCommands>(
 );
 
 final todayRecordRefreshProvider = Provider<TodayRecordRefreshCallback>((ref) {
+  final widgetRefreshGateway = ref.watch(widgetRefreshGatewayProvider);
   return (refresh) {
     ref.invalidate(todayItemsProvider);
     ref.invalidate(habitByIdProvider(refresh.habitId));
+    refreshWidgetsBestEffort(widgetRefreshGateway);
   };
 });
 
@@ -388,10 +396,12 @@ final historicalRecordCommandsProvider = Provider<HistoricalRecordCommands>(
 
 final historicalRecordRefreshProvider =
     Provider<HistoricalRecordRefreshCallback>((ref) {
+      final widgetRefreshGateway = ref.watch(widgetRefreshGatewayProvider);
       return (refresh) {
         ref.invalidate(historicalRecordProvider(refresh.key));
         ref.invalidate(todayItemsProvider);
         ref.invalidate(habitByIdProvider(refresh.key.habitId));
+        refreshWidgetsBestEffort(widgetRefreshGateway);
       };
     });
 
@@ -410,6 +420,7 @@ final habitManagementCommandsProvider = Provider<HabitManagementCommands>(
 
 final habitManagementRefreshProvider = Provider<HabitManagementRefreshCallback>(
   (ref) {
+    final widgetRefreshGateway = ref.watch(widgetRefreshGatewayProvider);
     return (refresh) {
       ref.invalidate(allHabitsProvider);
       for (final habitId in refresh.habitIds) {
@@ -418,6 +429,7 @@ final habitManagementRefreshProvider = Provider<HabitManagementRefreshCallback>(
       if (refresh.affectsToday) {
         ref.invalidate(todayItemsProvider);
       }
+      refreshWidgetsBestEffort(widgetRefreshGateway);
     };
   },
 );

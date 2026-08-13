@@ -523,7 +523,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
           return;
         }
         _invalidateEditedHabitProviders(widget.habitId!);
-        await _enqueueReminderGeneration(editResult.metadata);
+        await _coordinateCommittedReminder(editResult.metadata);
       } else {
         final habits = await ref.read(allHabitsProvider.future);
         if (!mounted) return;
@@ -540,7 +540,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
         if (!mounted || _writeDidNotSucceed(createResult.status, controller)) {
           return;
         }
-        await _enqueueReminderGeneration(createResult.metadata);
+        await _coordinateCommittedReminder(createResult.metadata);
       }
       succeeded = true;
     } catch (error) {
@@ -590,7 +590,7 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     return true;
   }
 
-  Future<void> _enqueueReminderGeneration(
+  Future<void> _coordinateCommittedReminder(
     HabitReminderWriteMetadata? metadata,
   ) async {
     if (metadata == null) return;
@@ -599,6 +599,15 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
     } on Object {
       // The committed generation remains recoverable by startup and periodic
       // reconciliation when the immediate system request is unavailable.
+    }
+    if (!metadata.shouldRequestNotificationPermission) return;
+    try {
+      await ref
+          .read(reminderSettingsGatewayProvider)
+          .requestNotificationPermission();
+    } on Object {
+      // Permission can be requested again from reminder settings. The local
+      // reminder configuration has already committed and remains authoritative.
     }
   }
 

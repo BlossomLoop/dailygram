@@ -379,7 +379,7 @@ abstract class AppLocalizations {
   /// 首次引导的提醒价值说明正文
   ///
   /// In zh, this message translates to:
-  /// **'提醒功能将在后续版本提供，当前版本尚不支持设置提醒。'**
+  /// **'为习惯设置本地提醒，在合适的时间收到通知；权限与精确模式由你决定。'**
   String get onboardingReminderBody;
 
   /// 首次引导的本地备份提示标题
@@ -1455,6 +1455,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'最近恢复时间：{time}'**
   String reminderLastRecoveryAt(String time);
+
+  /// No description provided for @widgetDiagnosticsSectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'小组件健康'**
+  String get widgetDiagnosticsSectionTitle;
+
+  /// No description provided for @widgetDiagnosticsReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取小组件诊断，请重试'**
+  String get widgetDiagnosticsReadFailed;
+
+  /// No description provided for @widgetDiagnosticsRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试小组件诊断'**
+  String get widgetDiagnosticsRetry;
+
+  /// No description provided for @widgetConfiguredCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配置：{count}'**
+  String widgetConfiguredCount(int count);
+
+  /// No description provided for @widgetLiveTodayCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'Today 在线：{count}'**
+  String widgetLiveTodayCount(int count);
+
+  /// No description provided for @widgetLiveSingleCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'单习惯在线：{count}'**
+  String widgetLiveSingleCount(int count);
+
+  /// No description provided for @widgetStaleBindingCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'陈旧绑定：{count}'**
+  String widgetStaleBindingCount(int count);
+
+  /// No description provided for @widgetLastResultSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近结果：成功'**
+  String get widgetLastResultSuccess;
+
+  /// No description provided for @widgetLastResultBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近结果：数据库繁忙'**
+  String get widgetLastResultBusy;
+
+  /// No description provided for @widgetLastResultDatabaseMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近结果：数据库不可用'**
+  String get widgetLastResultDatabaseMissing;
+
+  /// No description provided for @widgetLastResultUpgradeRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近结果：需要升级应用'**
+  String get widgetLastResultUpgradeRequired;
+
+  /// No description provided for @widgetLastResultError.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近结果：失败'**
+  String get widgetLastResultError;
+
+  /// No description provided for @widgetLastUpdatedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近刷新：{time}'**
+  String widgetLastUpdatedAt(String time);
 }
 
 class _AppLocalizationsDelegate

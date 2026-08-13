@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dailygram/app/providers/app_providers.dart';
+import 'package:dailygram/app/providers/widget_providers.dart';
 import 'package:dailygram/app/view/app_shell.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/calendar/presentation/calendar_page.dart';
@@ -19,6 +20,7 @@ import 'package:dailygram/features/settings/presentation/rollover_settings_page.
 import 'package:dailygram/features/settings/presentation/settings_page.dart';
 import 'package:dailygram/features/statistics/presentation/statistics_page.dart';
 import 'package:dailygram/features/today/presentation/today_page.dart';
+import 'package:dailygram/features/widgets/application/pending_widget_launch_target.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,10 +34,8 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
     initialLocation: initialLocation,
     routes: [
       ShellRoute(
-        builder: (context, state, child) => _NotificationLaunchCoordinator(
-          currentPath: state.uri.path,
-          child: child,
-        ),
+        builder: (context, state, child) =>
+            _AppLaunchCoordinator(currentPath: state.uri.path, child: child),
         routes: [
           GoRoute(
             path: StartupGatePage.routePath,
@@ -149,32 +149,38 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
   );
 }
 
-class _NotificationLaunchCoordinator extends ConsumerStatefulWidget {
-  const _NotificationLaunchCoordinator({
-    required this.currentPath,
-    required this.child,
-  });
+class _AppLaunchCoordinator extends ConsumerStatefulWidget {
+  const _AppLaunchCoordinator({required this.currentPath, required this.child});
 
   final String currentPath;
   final Widget child;
 
   @override
-  ConsumerState<_NotificationLaunchCoordinator> createState() =>
-      _NotificationLaunchCoordinatorState();
+  ConsumerState<_AppLaunchCoordinator> createState() =>
+      _AppLaunchCoordinatorState();
 }
 
-class _NotificationLaunchCoordinatorState
-    extends ConsumerState<_NotificationLaunchCoordinator> {
-  late final PendingNotificationTarget _coordinator;
-  late final StreamSubscription<NotificationLaunchOutcome> _subscription;
+class _AppLaunchCoordinatorState extends ConsumerState<_AppLaunchCoordinator> {
+  late final PendingNotificationTarget _notificationCoordinator;
+  late final PendingWidgetLaunchTarget _widgetCoordinator;
+  late final StreamSubscription<NotificationLaunchOutcome>
+  _notificationSubscription;
+  late final StreamSubscription<WidgetLaunchOutcome> _widgetSubscription;
   bool? _scheduledReadiness;
 
   @override
   void initState() {
     super.initState();
-    _coordinator = ref.read(pendingNotificationTargetProvider);
-    _subscription = _coordinator.outcomes.listen(_handleOutcome);
-    unawaited(_coordinator.start());
+    _notificationCoordinator = ref.read(pendingNotificationTargetProvider);
+    _widgetCoordinator = ref.read(pendingWidgetLaunchTargetProvider);
+    _notificationSubscription = _notificationCoordinator.outcomes.listen(
+      _handleNotificationOutcome,
+    );
+    _widgetSubscription = _widgetCoordinator.outcomes.listen(
+      _handleWidgetOutcome,
+    );
+    unawaited(_notificationCoordinator.start());
+    unawaited(_widgetCoordinator.start());
   }
 
   @override
@@ -198,11 +204,12 @@ class _NotificationLaunchCoordinatorState
     _scheduledReadiness = ready;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _scheduledReadiness != ready) return;
-      _coordinator.setNavigationReady(ready);
+      _notificationCoordinator.setNavigationReady(ready);
+      _widgetCoordinator.setNavigationReady(ready);
     });
   }
 
-  void _handleOutcome(NotificationLaunchOutcome outcome) {
+  void _handleNotificationOutcome(NotificationLaunchOutcome outcome) {
     if (!mounted) return;
     switch (outcome.type) {
       case NotificationLaunchOutcomeType.openHabit:
@@ -232,9 +239,45 @@ class _NotificationLaunchCoordinatorState
     }
   }
 
+  void _handleWidgetOutcome(WidgetLaunchOutcome outcome) {
+    if (!mounted) return;
+    switch (outcome.type) {
+      case WidgetLaunchOutcomeType.openToday:
+        context.goNamed(_todayRouteName);
+        return;
+      case WidgetLaunchOutcomeType.openHabit:
+        context.goNamed(
+          _habitDetailRouteName,
+          pathParameters: {'habitId': outcome.habitId!},
+        );
+        return;
+      case WidgetLaunchOutcomeType.todayWithWarning:
+        context.goNamed(_todayRouteName);
+        _showUnavailableMessage();
+        return;
+    }
+  }
+
+  void _showUnavailableMessage() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).notificationLaunchUnavailableMessage,
+            ),
+          ),
+        );
+    });
+  }
+
   @override
   void dispose() {
-    unawaited(_subscription.cancel());
+    unawaited(_notificationSubscription.cancel());
+    unawaited(_widgetSubscription.cancel());
     super.dispose();
   }
 }

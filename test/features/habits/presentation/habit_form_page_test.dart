@@ -16,6 +16,7 @@ import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/domain/schedule_repository.dart';
 import 'package:dailygram/features/habits/presentation/habit_form_page.dart';
 import 'package:dailygram/features/reminders/application/reminder_form_draft.dart';
+import 'package:dailygram/features/reminders/application/reminder_settings_controller.dart';
 import 'package:dailygram/features/reminders/domain/reminder_config.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -186,6 +187,38 @@ void main() {
     expect(reminder!.enabled, isTrue);
     expect(reminder.minuteOfDays, [20 * 60]);
   });
+
+  testWidgets(
+    'create requests notification permission after commit without blocking navigation',
+    (tester) async {
+      final commands = _CommandsFake();
+      final settingsGateway = _ReminderSettingsGatewayFake(
+        requestError: StateError('permission request unavailable'),
+      );
+      await tester.pumpWidget(
+        _formHost(commands, settingsGateway: settingsGateway),
+      );
+      await tester.tap(find.byKey(const ValueKey('open-create-form')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(HabitFormPage.nameFieldKey), '权限请求测试');
+      await tester.scrollUntilVisible(
+        find.text('提醒'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('提醒'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('确定'));
+      await tester.pumpAndSettle();
+
+      await _tapSave(tester);
+      await tester.pumpAndSettle();
+
+      expect(commands.created, hasLength(1));
+      expect(settingsGateway.permissionRequestCalls, 1);
+      expect(find.byKey(const ValueKey('form-host')), findsOneWidget);
+    },
+  );
 
   testWidgets('create draft uses the current global follow-up default', (
     tester,
@@ -1125,6 +1158,7 @@ Widget _form({
   String? missingHabitId,
   ReminderConfig? reminder,
   ReminderFormDraft? newReminder,
+  ReminderSettingsGateway? settingsGateway,
   TextScaler textScaler = TextScaler.noScaling,
 }) {
   return _scope(
@@ -1138,6 +1172,7 @@ Widget _form({
     missingHabitId: missingHabitId,
     reminder: reminder,
     newReminder: newReminder,
+    settingsGateway: settingsGateway,
     child: MaterialApp(
       locale: const Locale('zh'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -1152,10 +1187,16 @@ Widget _form({
   );
 }
 
-Widget _formHost(_CommandsFake commands, {String? habitId, Habit? habit}) {
+Widget _formHost(
+  _CommandsFake commands, {
+  String? habitId,
+  Habit? habit,
+  ReminderSettingsGateway? settingsGateway,
+}) {
   return _scope(
     commands: commands,
     habit: habit,
+    settingsGateway: settingsGateway,
     child: MaterialApp(
       locale: const Locale('zh'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -1190,6 +1231,7 @@ Widget _scope({
   String? missingHabitId,
   ReminderConfig? reminder,
   ReminderFormDraft? newReminder,
+  ReminderSettingsGateway? settingsGateway,
 }) {
   final overrides = [
     todayItemsProvider.overrideWith((ref) async => const []),
@@ -1228,6 +1270,8 @@ Widget _scope({
     if (controller != null)
       habitManagementControllerProvider.overrideWith((ref) => controller),
     reminderGenerationEnqueueProvider.overrideWithValue((_) async {}),
+    if (settingsGateway != null)
+      reminderSettingsGatewayProvider.overrideWithValue(settingsGateway),
     if (effectiveDate != null)
       habitScheduleEffectiveDateProvider(
         habit!.id,
@@ -1362,6 +1406,41 @@ final class _ScheduleRepositoryFake implements ScheduleRepository {
 
   @override
   Future<void> replace(ReplaceScheduleCommand command) async {}
+}
+
+final class _ReminderSettingsGatewayFake implements ReminderSettingsGateway {
+  _ReminderSettingsGatewayFake({this.requestError});
+
+  final Object? requestError;
+  var permissionRequestCalls = 0;
+
+  @override
+  Future<ReminderPermissionStatus> requestNotificationPermission() async {
+    permissionRequestCalls += 1;
+    if (requestError case final error?) throw error;
+    return ReminderPermissionStatus.allowed;
+  }
+
+  @override
+  Future<int> readCapacity() async => 128;
+
+  @override
+  Future<ReminderPlatformCapabilities> readCapabilities() async =>
+      const ReminderPlatformCapabilities(
+        permissionStatus: ReminderPermissionStatus.denied,
+        appNotificationsEnabled: true,
+        channelEnabled: true,
+        exactSchedulingAvailable: false,
+      );
+
+  @override
+  Future<void> openSystemSettings(
+    ReminderSystemSettingsDestination destination,
+  ) async {}
+
+  @override
+  Future<ReminderTestNotificationResultCode> scheduleTestReminder() async =>
+      ReminderTestNotificationResultCode.scheduled;
 }
 
 final class _SettingsRepositoryFake implements AppSettingsRepository {

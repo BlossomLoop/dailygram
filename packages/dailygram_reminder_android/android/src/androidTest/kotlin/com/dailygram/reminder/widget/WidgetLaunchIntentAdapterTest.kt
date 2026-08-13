@@ -1,6 +1,5 @@
 package com.dailygram.reminder.widget
 
-import android.Manifest
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -10,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import android.test.InstrumentationTestCase
+import com.dailygram.reminder.withAppWidgetBindPermissionCompat
 import com.dailygram.reminder.NotificationLaunchIntentAdapter
 import com.dailygram.reminder.NotificationLaunchIntentStore
 import com.dailygram.reminder.NotificationLaunchOffer
@@ -71,70 +71,70 @@ class WidgetLaunchIntentAdapterTest : InstrumentationTestCase() {
         }
         val manager = AppWidgetManager.getInstance(targetContext)
         val host = AppWidgetHost(targetContext, 0xD621)
-        instrumentation.uiAutomation.adoptShellPermissionIdentity(Manifest.permission.BIND_APPWIDGET)
-        val widgetId = host.allocateAppWidgetId()
-        try {
-            assertTrue(
-                manager.bindAppWidgetIdIfAllowed(
+        instrumentation.withAppWidgetBindPermissionCompat {
+            val widgetId = host.allocateAppWidgetId()
+            try {
+                assertTrue(
+                    manager.bindAppWidgetIdIfAllowed(
+                        widgetId,
+                        ComponentName(targetContext, SingleHabitWidgetProvider::class.java),
+                    ),
+                )
+                val gateway = WidgetDatabaseGateway(targetContext)
+                gateway.upsertBinding(
                     widgetId,
-                    ComponentName(targetContext, SingleHabitWidgetProvider::class.java),
-                ),
-            )
-            val gateway = WidgetDatabaseGateway(targetContext)
-            gateway.upsertBinding(
-                widgetId,
-                WidgetKind.SINGLE_HABIT,
-                "fixture-habit",
-                WidgetSizeClass.MEDIUM,
-                1_767_225_600_000L,
-            )
-            assertTrue(
-                "single provider must own the allocated widget",
-                SingleHabitWidgetProvider.ownsWidgetId(targetContext, manager, widgetId),
-            )
-            val bindings = gateway.readBindings()
-            assertTrue("bindings must be readable: $bindings", bindings is WidgetBindingsResult.Success)
-            assertTrue(
-                "exact binding must exist: $bindings",
-                (bindings as WidgetBindingsResult.Success).bindings.any {
-                    it.platformWidgetId == widgetId &&
-                        it.kind == WidgetKind.SINGLE_HABIT &&
-                        it.habitId == "fixture-habit"
-                },
-            )
-            val validator = WidgetLaunchOwnershipValidator(targetContext, manager, gateway)
+                    WidgetKind.SINGLE_HABIT,
+                    "fixture-habit",
+                    WidgetSizeClass.MEDIUM,
+                    1_767_225_600_000L,
+                )
+                assertTrue(
+                    "single provider must own the allocated widget",
+                    SingleHabitWidgetProvider.ownsWidgetId(targetContext, manager, widgetId),
+                )
+                val bindings = gateway.readBindings()
+                assertTrue("bindings must be readable: $bindings", bindings is WidgetBindingsResult.Success)
+                assertTrue(
+                    "exact binding must exist: $bindings",
+                    (bindings as WidgetBindingsResult.Success).bindings.any {
+                        it.platformWidgetId == widgetId &&
+                            it.kind == WidgetKind.SINGLE_HABIT &&
+                            it.habitId == "fixture-habit"
+                    },
+                )
+                val validator = WidgetLaunchOwnershipValidator(targetContext, manager, gateway)
 
-            assertTrue(
-                validator.validate(
-                    WidgetLaunchOwnership(
-                        WidgetActionIdentity.SINGLE_PROVIDER_CLASS_NAME,
-                        widgetId,
-                        "fixture-habit",
+                assertTrue(
+                    validator.validate(
+                        WidgetLaunchOwnership(
+                            WidgetActionIdentity.SINGLE_PROVIDER_CLASS_NAME,
+                            widgetId,
+                            "fixture-habit",
+                        ),
                     ),
-                ),
-            )
-            assertFalse(
-                validator.validate(
-                    WidgetLaunchOwnership(
-                        WidgetActionIdentity.SINGLE_PROVIDER_CLASS_NAME,
-                        widgetId,
-                        "other-habit",
+                )
+                assertFalse(
+                    validator.validate(
+                        WidgetLaunchOwnership(
+                            WidgetActionIdentity.SINGLE_PROVIDER_CLASS_NAME,
+                            widgetId,
+                            "other-habit",
+                        ),
                     ),
-                ),
-            )
-            assertFalse(
-                validator.validate(
-                    WidgetLaunchOwnership(
-                        WidgetActionIdentity.TODAY_PROVIDER_CLASS_NAME,
-                        widgetId,
-                        null,
+                )
+                assertFalse(
+                    validator.validate(
+                        WidgetLaunchOwnership(
+                            WidgetActionIdentity.TODAY_PROVIDER_CLASS_NAME,
+                            widgetId,
+                            null,
+                        ),
                     ),
-                ),
-            )
-        } finally {
-            runCatching { host.deleteAppWidgetId(widgetId) }
-            runCatching { host.deleteHost() }
-            instrumentation.uiAutomation.dropShellPermissionIdentity()
+                )
+            } finally {
+                runCatching { host.deleteAppWidgetId(widgetId) }
+                runCatching { host.deleteHost() }
+            }
         }
     }
 

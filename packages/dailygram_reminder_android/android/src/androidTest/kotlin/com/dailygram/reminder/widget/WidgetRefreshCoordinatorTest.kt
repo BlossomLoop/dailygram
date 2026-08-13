@@ -1,17 +1,17 @@
 package com.dailygram.reminder.widget
 
 import android.app.PendingIntent
-import android.Manifest
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabaseLockedException
 import com.dailygram.reminder.storage.DailygramSqliteDatabase as SQLiteDatabase
 import android.test.InstrumentationTestCase
 import android.os.SystemClock
 import com.dailygram.reminder.storage.DatabaseContract
+import com.dailygram.reminder.getReceiverInfoCompat
+import com.dailygram.reminder.withAppWidgetBindPermissionCompat
 import java.io.File
 import java.io.FileInputStream
 import java.time.Instant
@@ -347,10 +347,10 @@ class WidgetRefreshCoordinatorTest : InstrumentationTestCase() {
         )
 
         assertEquals(1, tasks.size)
-        tasks.removeFirst().run()
+        tasks.removeAt(0).run()
         assertEquals(listOf(1), finishes)
         assertEquals(1, tasks.size)
-        tasks.removeFirst().run()
+        tasks.removeAt(0).run()
         assertEquals(2, refreshes)
         assertEquals(setOf(1, 2), completions.map { it.first }.toSet())
         assertTrue(completions.all { it.second == WidgetRefreshResultCode.SUCCESS })
@@ -730,10 +730,12 @@ class WidgetRefreshCoordinatorTest : InstrumentationTestCase() {
                 WidgetSizeClass.MEDIUM,
                 NOW,
             )
+            val oldBinding = (gateway.readBindings() as WidgetBindingsResult.Success).bindings
+                .single { it.platformWidgetId == widgetId }
             val oldIdentity = WidgetBindingDeleteIdentity(
                 widgetId,
                 WidgetKind.SINGLE_HABIT,
-                NOW + 1,
+                oldBinding.updatedAtUtc,
             )
             val busyGateway = WidgetDatabaseGateway(targetContext) { operation, _ ->
                 if (operation == "delete_widget_binding") {
@@ -830,14 +832,12 @@ class WidgetRefreshCoordinatorTest : InstrumentationTestCase() {
     }
 
     private fun assertManifestSystemActionRefreshesAndReschedules(arguments: String) {
-        val systemInfo = targetContext.packageManager.getReceiverInfo(
+        val systemInfo = targetContext.packageManager.getReceiverInfoCompat(
             ComponentName(targetContext, WidgetSystemEventReceiver::class.java),
-            PackageManager.ComponentInfoFlags.of(0),
         )
         assertTrue(systemInfo.exported)
-        val rolloverInfo = targetContext.packageManager.getReceiverInfo(
+        val rolloverInfo = targetContext.packageManager.getReceiverInfoCompat(
             ComponentName(targetContext, WidgetDayRolloverReceiver::class.java),
-            PackageManager.ComponentInfoFlags.of(0),
         )
         assertFalse(rolloverInfo.exported)
 
@@ -993,20 +993,20 @@ class WidgetRefreshCoordinatorTest : InstrumentationTestCase() {
     ) {
         val manager = AppWidgetManager.getInstance(targetContext)
         val host = AppWidgetHost(targetContext, 0xD618)
-        instrumentation.uiAutomation.adoptShellPermissionIdentity(Manifest.permission.BIND_APPWIDGET)
-        val widgetId = host.allocateAppWidgetId()
-        try {
-            assertTrue(
-                manager.bindAppWidgetIdIfAllowed(
-                    widgetId,
-                    ComponentName(targetContext.packageName, providerClass.name),
-                ),
-            )
-            block(manager, widgetId)
-        } finally {
-            runCatching { host.deleteAppWidgetId(widgetId) }
-            runCatching { host.deleteHost() }
-            instrumentation.uiAutomation.dropShellPermissionIdentity()
+        instrumentation.withAppWidgetBindPermissionCompat {
+            val widgetId = host.allocateAppWidgetId()
+            try {
+                assertTrue(
+                    manager.bindAppWidgetIdIfAllowed(
+                        widgetId,
+                        ComponentName(targetContext.packageName, providerClass.name),
+                    ),
+                )
+                block(manager, widgetId)
+            } finally {
+                runCatching { host.deleteAppWidgetId(widgetId) }
+                runCatching { host.deleteHost() }
+            }
         }
     }
 

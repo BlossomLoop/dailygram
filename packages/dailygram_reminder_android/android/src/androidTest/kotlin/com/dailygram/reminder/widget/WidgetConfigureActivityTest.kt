@@ -1,6 +1,5 @@
 package com.dailygram.reminder.widget
 
-import android.Manifest
 import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
@@ -10,6 +9,7 @@ import android.content.res.Configuration
 import com.dailygram.reminder.storage.DailygramSqliteDatabase as SQLiteDatabase
 import android.os.SystemClock
 import android.test.InstrumentationTestCase
+import com.dailygram.reminder.withAppWidgetBindPermissionCompat
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -698,20 +698,20 @@ class WidgetConfigureActivityTest : InstrumentationTestCase() {
     private fun withBoundSingleWidget(block: (AppWidgetManager, Int) -> Unit) {
         val manager = AppWidgetManager.getInstance(targetContext)
         val host = AppWidgetHost(targetContext, 0xD620)
-        instrumentation.uiAutomation.adoptShellPermissionIdentity(Manifest.permission.BIND_APPWIDGET)
-        val widgetId = host.allocateAppWidgetId()
-        try {
-            assertTrue(
-                manager.bindAppWidgetIdIfAllowed(
-                    widgetId,
-                    ComponentName(targetContext, SingleHabitWidgetProvider::class.java),
-                ),
-            )
-            block(manager, widgetId)
-        } finally {
-            runCatching { host.deleteAppWidgetId(widgetId) }
-            runCatching { host.deleteHost() }
-            instrumentation.uiAutomation.dropShellPermissionIdentity()
+        instrumentation.withAppWidgetBindPermissionCompat {
+            val widgetId = host.allocateAppWidgetId()
+            try {
+                assertTrue(
+                    manager.bindAppWidgetIdIfAllowed(
+                        widgetId,
+                        ComponentName(targetContext, SingleHabitWidgetProvider::class.java),
+                    ),
+                )
+                block(manager, widgetId)
+            } finally {
+                runCatching { host.deleteAppWidgetId(widgetId) }
+                runCatching { host.deleteHost() }
+            }
         }
     }
 

@@ -355,11 +355,21 @@ class ReminderWorkAppChainTest : InstrumentationTestCase() {
 @Suppress("DEPRECATION")
 class DailyGramHostTestRunner : android.test.InstrumentationTestRunner() {
     override fun onCreate(arguments: Bundle) {
-        Companion.arguments = Bundle(arguments)
-        super.onCreate(arguments)
+        val effectiveArguments = Bundle(arguments)
+        if (!effectiveArguments.containsKey("class")) {
+            effectiveArguments.putString("class", DEFAULT_TEST_CLASSES)
+        }
+        Companion.arguments = Bundle(effectiveArguments)
+        super.onCreate(effectiveArguments)
     }
 
     companion object {
+        private val DEFAULT_TEST_CLASSES =
+            listOf(
+                "com.dailygram.app.NotificationLaunchHostFixtureTest",
+                "com.dailygram.app.ReminderWorkAppChainTest",
+                "com.dailygram.app.WidgetAppChainTest",
+            ).joinToString(",")
         var arguments = Bundle()
             private set
     }

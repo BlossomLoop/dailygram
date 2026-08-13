@@ -7,6 +7,7 @@ import android.content.ContentValues
 import android.content.pm.PackageManager
 import com.dailygram.reminder.storage.DailygramSqliteDatabase as SQLiteDatabase
 import android.test.InstrumentationTestCase
+import android.os.Build
 import com.dailygram.reminder.notification.ReminderNotificationFactory
 import com.dailygram.reminder.notification.ReminderNotificationChannels
 import com.dailygram.reminder.scheduler.AlarmIdentity
@@ -18,6 +19,7 @@ import com.dailygram.reminder.storage.DatabaseContract
 import com.dailygram.reminder.storage.ReminderDatabaseGateway
 import com.dailygram.reminder.storage.ReminderProjection
 import com.dailygram.reminder.storage.DatabaseLockService
+import com.dailygram.reminder.getReceiverInfoCompat
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -49,9 +51,8 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
     }
 
     fun test01ManifestReceiverIsPrivateAndNotificationUsesClosedSnapshot() {
-        val receiverInfo = targetContext.packageManager.getReceiverInfo(
+        val receiverInfo = targetContext.packageManager.getReceiverInfoCompat(
             android.content.ComponentName(targetContext, ReminderAlarmReceiver::class.java),
-            PackageManager.ComponentInfoFlags.of(0),
         )
         assertFalse(receiverInfo.exported)
         insertProjection(id = "named", habitName = "喝水")
@@ -95,7 +96,9 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         assertEquals(1L, contentIntentSource.getLongExtra("revision", -1))
         assertFalse(contentIntentSource.hasExtra("route"))
         val contentIntent = factory.contentIntentFor(private)
-        assertTrue(contentIntent.isImmutable)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            assertTrue(contentIntent.isImmutable)
+        }
     }
 
     fun test02ValidSingleDeliveryFiresExactlyOnce() {
@@ -485,14 +488,18 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
                 active.notification.extras.getString(Notification.EXTRA_TEXT),
             )
             assertNotNull(active.notification.contentIntent)
-            assertTrue(active.notification.contentIntent.isImmutable)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                assertTrue(active.notification.contentIntent.isImmutable)
+            }
             assertTrue(active.notification.contentIntent.isActivity)
         } finally {
             alarmGateway.cancel(identity)
             notificationManager.cancel(id, 0)
             notificationManager.deleteNotificationChannel(ReminderNotificationChannels.CHANNEL_ID)
             assertFalse(alarmGateway.exists(identity))
-            assertTrue(notificationManager.activeNotifications.none { it.tag == id })
+            awaitCondition("real AlarmManager notification cleanup did not settle") {
+                notificationManager.activeNotifications.none { it.tag == id }
+            }
             assertNull(
                 notificationManager.getNotificationChannel(
                     ReminderNotificationChannels.CHANNEL_ID,
@@ -519,7 +526,9 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
                     ReminderNotificationChannels.CHANNEL_ID,
                 ),
             )
-            assertTrue(notificationManager.activeNotifications.isNotEmpty())
+            awaitCondition("fixture notification was not published") {
+                notificationManager.activeNotifications.isNotEmpty()
+            }
 
             cleanFixedTestArtifacts()
 
@@ -529,7 +538,9 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
                     ReminderNotificationChannels.CHANNEL_ID,
                 ),
             )
-            assertTrue(notificationManager.activeNotifications.isEmpty())
+            awaitCondition("fixture notification cleanup did not settle") {
+                notificationManager.activeNotifications.isEmpty()
+            }
         } finally {
             fixedTestAlarmIdentities.forEach(alarmGateway::cancel)
             notificationManager.cancelAll()
@@ -611,6 +622,11 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
     }
 
     private fun assertNotificationPermissionProvisionedByRunner() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            assertFalse(PermissionIsolatingInstrumentationTestRunner.permissionMutationOptedIn)
+            assertEquals(0, PermissionIsolatingInstrumentationTestRunner.permissionMutationCount)
+            return
+        }
         assertTrue(
             "notification permission tests require the emulator-only runner opt-in",
             PermissionIsolatingInstrumentationTestRunner.permissionMutationOptedIn,

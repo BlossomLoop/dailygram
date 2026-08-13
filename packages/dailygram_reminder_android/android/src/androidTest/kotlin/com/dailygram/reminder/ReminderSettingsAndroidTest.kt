@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.test.InstrumentationTestCase
 import com.dailygram.reminder.notification.ReminderNotificationChannels
@@ -97,6 +96,10 @@ class ReminderSettingsAndroidTest : InstrumentationTestCase() {
                 putExtra(Intent.EXTRA_ALARM_COUNT, 1)
             },
         )
+        val deadline = SystemClock.elapsedRealtime() + 2_000L
+        while (!activeTestNotification(manager) && SystemClock.elapsedRealtime() < deadline) {
+            Thread.sleep(20L)
+        }
         assertTrue(activeTestNotification(manager))
         val active = manager.activeNotifications.single {
             it.tag == ReminderTestNotificationIdentity.notificationTag &&
@@ -161,9 +164,8 @@ class ReminderSettingsAndroidTest : InstrumentationTestCase() {
 
     fun test05ManifestKeepsTestReceiverPrivate() {
         val context = instrumentation.targetContext
-        val info = context.packageManager.getReceiverInfo(
+        val info = context.packageManager.getReceiverInfoCompat(
             ComponentName(context, ReminderTestNotificationReceiver::class.java),
-            PackageManager.ComponentInfoFlags.of(0),
         )
         assertFalse(info.exported)
     }

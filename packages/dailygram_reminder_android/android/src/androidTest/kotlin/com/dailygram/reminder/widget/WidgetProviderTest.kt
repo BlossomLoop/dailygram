@@ -21,6 +21,9 @@ import android.widget.ListView
 import android.widget.TextView
 import android.test.InstrumentationTestCase
 import com.dailygram.reminder.R
+import com.dailygram.reminder.getReceiverInfoCompat
+import com.dailygram.reminder.getServiceInfoCompat
+import com.dailygram.reminder.withAppWidgetBindPermissionCompat
 import com.dailygram.reminder.storage.DatabaseContract
 import java.io.File
 import java.time.Instant
@@ -385,13 +388,13 @@ class WidgetProviderTest : InstrumentationTestCase() {
         val packageManager = targetContext.packageManager
         val todayComponent = ComponentName(targetContext, TodayWidgetProvider::class.java)
         val singleComponent = ComponentName(targetContext, SingleHabitWidgetProvider::class.java)
-        val todayInfo = packageManager.getReceiverInfo(
+        val todayInfo = packageManager.getReceiverInfoCompat(
             todayComponent,
-            PackageManager.ComponentInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
+            PackageManager.GET_META_DATA,
         )
-        val singleInfo = packageManager.getReceiverInfo(
+        val singleInfo = packageManager.getReceiverInfoCompat(
             singleComponent,
-            PackageManager.ComponentInfoFlags.of(PackageManager.GET_META_DATA.toLong()),
+            PackageManager.GET_META_DATA,
         )
         assertTrue(todayInfo.exported)
         assertTrue(singleInfo.exported)
@@ -403,42 +406,38 @@ class WidgetProviderTest : InstrumentationTestCase() {
             R.xml.dailygram_single_habit_widget_info,
             singleInfo.metaData.getInt(AppWidgetManager.META_DATA_APPWIDGET_PROVIDER),
         )
-        val serviceInfo = packageManager.getServiceInfo(
+        val serviceInfo = packageManager.getServiceInfoCompat(
             ComponentName(targetContext, TodayWidgetRemoteViewsService::class.java),
-            PackageManager.ComponentInfoFlags.of(0),
         )
         assertEquals(Manifest.permission.BIND_REMOTEVIEWS, serviceInfo.permission)
         assertFalse(serviceInfo.exported)
-        val retryInfo = packageManager.getReceiverInfo(
+        val retryInfo = packageManager.getReceiverInfoCompat(
             ComponentName(targetContext, WidgetBindingCleanupRetryReceiver::class.java),
-            PackageManager.ComponentInfoFlags.of(0),
         )
         assertFalse(retryInfo.exported)
-        val refreshRetryInfo = packageManager.getReceiverInfo(
+        val refreshRetryInfo = packageManager.getReceiverInfoCompat(
             ComponentName(targetContext, WidgetRefreshRetryReceiver::class.java),
-            PackageManager.ComponentInfoFlags.of(0),
         )
         assertFalse(refreshRetryInfo.exported)
-        val reconcileRetryInfo = packageManager.getReceiverInfo(
+        val reconcileRetryInfo = packageManager.getReceiverInfoCompat(
             ComponentName(targetContext, WidgetBindingReconcileRetryReceiver::class.java),
-            PackageManager.ComponentInfoFlags.of(0),
         )
         assertFalse(reconcileRetryInfo.exported)
 
         val manager = AppWidgetManager.getInstance(targetContext)
         val host = AppWidgetHost(targetContext, 0xD614)
-        instrumentation.uiAutomation.adoptShellPermissionIdentity(Manifest.permission.BIND_APPWIDGET)
-        val widgetId = host.allocateAppWidgetId()
-        try {
-            assertTrue(manager.bindAppWidgetIdIfAllowed(widgetId, todayComponent))
-            assertTrue(widgetId in manager.getAppWidgetIds(todayComponent))
-            assertFalse(widgetId in manager.getAppWidgetIds(singleComponent))
-            assertTrue(TodayWidgetProvider.ownsWidgetId(targetContext, manager, widgetId))
-            assertFalse(SingleHabitWidgetProvider.ownsWidgetId(targetContext, manager, widgetId))
-        } finally {
-            runCatching { host.deleteAppWidgetId(widgetId) }
-            runCatching { host.deleteHost() }
-            instrumentation.uiAutomation.dropShellPermissionIdentity()
+        instrumentation.withAppWidgetBindPermissionCompat {
+            val widgetId = host.allocateAppWidgetId()
+            try {
+                assertTrue(manager.bindAppWidgetIdIfAllowed(widgetId, todayComponent))
+                assertTrue(widgetId in manager.getAppWidgetIds(todayComponent))
+                assertFalse(widgetId in manager.getAppWidgetIds(singleComponent))
+                assertTrue(TodayWidgetProvider.ownsWidgetId(targetContext, manager, widgetId))
+                assertFalse(SingleHabitWidgetProvider.ownsWidgetId(targetContext, manager, widgetId))
+            } finally {
+                runCatching { host.deleteAppWidgetId(widgetId) }
+                runCatching { host.deleteHost() }
+            }
         }
     }
 
@@ -1031,22 +1030,22 @@ class WidgetProviderTest : InstrumentationTestCase() {
     ) {
         val manager = AppWidgetManager.getInstance(targetContext)
         val host = AppWidgetHost(targetContext, 0xD615 + providerClass.name.hashCode())
-        instrumentation.uiAutomation.adoptShellPermissionIdentity(Manifest.permission.BIND_APPWIDGET)
-        val widgetId = host.allocateAppWidgetId()
-        try {
-            assertTrue(
-                manager.bindAppWidgetIdIfAllowed(
-                    widgetId,
-                    ComponentName(targetContext.packageName, providerClass.name),
-                ),
-            )
-            awaitProviderIdle()
-            block(manager, widgetId)
-        } finally {
-            runCatching { host.deleteAppWidgetId(widgetId) }
-            runCatching { host.deleteHost() }
-            awaitProviderIdle()
-            instrumentation.uiAutomation.dropShellPermissionIdentity()
+        instrumentation.withAppWidgetBindPermissionCompat {
+            val widgetId = host.allocateAppWidgetId()
+            try {
+                assertTrue(
+                    manager.bindAppWidgetIdIfAllowed(
+                        widgetId,
+                        ComponentName(targetContext.packageName, providerClass.name),
+                    ),
+                )
+                awaitProviderIdle()
+                block(manager, widgetId)
+            } finally {
+                runCatching { host.deleteAppWidgetId(widgetId) }
+                runCatching { host.deleteHost() }
+                awaitProviderIdle()
+            }
         }
     }
 

@@ -49,6 +49,7 @@ val androidTestFrameworkJars = providers.provider {
 
 dependencies {
     androidTestCompileOnly(files(androidTestFrameworkJars))
+    androidTestImplementation("androidx.sqlite:sqlite-bundled:2.7.0")
     androidTestImplementation("androidx.work:work-runtime:2.11.2")
 }
 

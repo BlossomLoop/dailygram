@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import com.dailygram.reminder.storage.DailygramSqliteDatabase as SQLiteDatabase
 import android.test.InstrumentationTestCase
+import com.dailygram.reminder.getReceiverInfoCompat
+import com.dailygram.reminder.queryBroadcastReceiversCompat
 import com.dailygram.reminder.storage.DatabaseContract
 import com.dailygram.reminder.storage.ReminderContractException
 import com.dailygram.reminder.storage.ReminderDatabaseErrorCode
@@ -156,22 +158,21 @@ class ReminderSystemEventReceiverTest : InstrumentationTestCase() {
     }
 
     fun test05ManifestExportsOnlyTheProtectedFiveActionReceiver() {
-        val info = targetContext.packageManager.getReceiverInfo(
+        val info = targetContext.packageManager.getReceiverInfoCompat(
             ComponentName(targetContext, ReminderSystemEventReceiver::class.java),
-            PackageManager.ComponentInfoFlags.of(PackageManager.GET_RESOLVED_FILTER.toLong()),
+            PackageManager.GET_RESOLVED_FILTER,
         )
         assertTrue(info.exported)
         assertFalse(info.directBootAware)
-        val retryInfo = targetContext.packageManager.getReceiverInfo(
+        val retryInfo = targetContext.packageManager.getReceiverInfoCompat(
             ComponentName(targetContext, ReminderSystemEventRetryReceiver::class.java),
-            PackageManager.ComponentInfoFlags.of(0),
         )
         assertFalse(retryInfo.exported)
         assertFalse(retryInfo.directBootAware)
         val actions = mutableSetOf<String>()
-        val query = targetContext.packageManager.queryBroadcastReceivers(
+        val query = targetContext.packageManager.queryBroadcastReceiversCompat(
             Intent(Intent.ACTION_BOOT_COMPLETED).setPackage(targetContext.packageName),
-            PackageManager.ResolveInfoFlags.of(PackageManager.GET_RESOLVED_FILTER.toLong()),
+            PackageManager.GET_RESOLVED_FILTER,
         )
         query.single { it.activityInfo.name == ReminderSystemEventReceiver::class.java.name }
             .filter.actionsIterator().forEachRemaining(actions::add)

@@ -98,6 +98,68 @@ void main() {
     expect(v3Operations, containsAll(v2Operations));
   });
 
+  test(
+    'widget refresh snapshot authority is closed and mutation resistant',
+    () {
+      final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
+      final transaction = _objects(gateway['transactions'], 'transactions')
+          .singleWhere(
+            (candidate) => candidate['id'] == 'widget_refresh_snapshot',
+          );
+      expect(transaction['readOnly'], isTrue);
+      expect(transaction['maximumExecutionsPerOperation'], 1);
+      expect(
+        _strings(transaction['orderedOperationIds'], 'orderedOperationIds'),
+        hasLength(11),
+      );
+      expect(
+        _objects(
+          transaction['optionalOperationGroups'],
+          'optionalOperationGroups',
+        ),
+        hasLength(2),
+      );
+      final jsonParameters = _objects(
+        transaction['jsonArrayParameters'],
+        'jsonArrayParameters',
+      );
+      expect(
+        jsonParameters.singleWhere(
+          (parameter) => parameter['parameter'] == 'single_habit_ids',
+        )['maximumItems'],
+        500,
+      );
+
+      for (final mutation in <String, void Function(Map<String, Object?>)>{
+        'operation order': (value) {
+          final ordered = value['orderedOperationIds']! as List<Object?>;
+          ordered.add(ordered.removeAt(0));
+        },
+        'single ids overflow': (value) {
+          _objects(
+                value['jsonArrayParameters'],
+                'jsonArrayParameters',
+              ).singleWhere(
+                (parameter) => parameter['parameter'] == 'single_habit_ids',
+              )['maximumItems'] =
+              501;
+        },
+        'optional branch': (value) {
+          (value['optionalOperationGroups']! as List<Object?>).removeLast();
+        },
+        'extra field': (value) => value['unexpected'] = true,
+      }.entries) {
+        final mutated = _clone(contract);
+        mutation.value(_transactionById(mutated, 'widget_refresh_snapshot'));
+        expect(
+          () => _validateContractShape(mutated),
+          throwsStateError,
+          reason: mutation.key,
+        );
+      }
+    },
+  );
+
   test('native terminal writes have closed machine assignments', () {
     final operations = {
       for (final operation in _objects(
@@ -447,8 +509,8 @@ void main() {
       for (final operation in operations) operation['id'] as String: operation,
     };
 
-    expect(operationsById.keys, _expectedKotlinGatewayOperationIds);
-    expect(operationsById.keys, _expectedOperations.keys);
+    expect(operationsById.keys.toSet(), _expectedKotlinGatewayOperationIds);
+    expect(operationsById.keys.toSet(), _expectedOperations.keys.toSet());
 
     final schemaColumns = <String, Set<String>>{
       for (final table in _objects(contract['tables'], 'tables'))
@@ -522,6 +584,7 @@ void main() {
     expect(writeOperations.map((operation) => operation['table']).toSet(), {
       'habit_record_operations',
       'habit_records',
+      'widget_bindings',
       'scheduled_notifications',
       'reminder_runtime_state',
     });
@@ -532,6 +595,10 @@ void main() {
         databaseContractReceiverDeliveryClaimTransactionId,
         _systemRecoveryTransactionId,
         _systemGenerationTransactionId,
+        databaseContractWidgetBindingUpsertTransactionId,
+        databaseContractWidgetBindingReconcileTransactionId,
+        databaseContractWidgetBindingDeleteTransactionId,
+        _widgetBindingRollbackTransactionId,
         'none',
       },
     );
@@ -585,6 +652,426 @@ void main() {
       _expectedSystemGenerationTransaction,
     );
   });
+
+  test(
+    'widget authority declares its closed operation and transaction surface',
+    () {
+      final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
+      final operations = {
+        for (final operation in _objects(
+          gateway['allowedOperations'],
+          'allowedOperations',
+        ))
+          operation['id']! as String: operation,
+      };
+      final transactions = {
+        for (final transaction in _objects(
+          gateway['transactions'],
+          'transactions',
+        ))
+          transaction['id']! as String: transaction,
+      };
+
+      for (final entry in _expectedWidgetOperationShapes.entries) {
+        expect(operations[entry.key], entry.value, reason: entry.key);
+      }
+      for (final entry in _expectedWidgetTransactionShapes.entries) {
+        expect(transactions[entry.key], entry.value, reason: entry.key);
+      }
+      expect(
+        transactions[databaseContractRecordWriteTransactionId],
+        _expectedRecordWriteTransaction,
+      );
+    },
+  );
+
+  test(
+    'widget record replay authority closes receipt validation and outcomes',
+    () {
+      final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
+      final operations = {
+        for (final operation in _objects(
+          gateway['allowedOperations'],
+          'allowedOperations',
+        ))
+          operation['id']! as String: operation,
+      };
+      final receipt = operations['read_widget_record_operation'];
+      expect(receipt, isNotNull);
+      expect(receipt!['transaction'], databaseContractRecordWriteTransactionId);
+      expect(receipt['table'], 'habit_record_operations');
+      expect(receipt['columns'], [
+        'operation_id',
+        'habit_id',
+        'business_date',
+        'operation_type',
+        'operand_milli',
+        'applied_at_utc',
+        'write_source',
+      ]);
+      expect(receipt['resultCardinality'], 'exactly_one');
+
+      final generation = operations['read_widget_requested_generation'];
+      expect(generation, isNotNull);
+      expect(generation!['transaction'], 'none');
+      expect(generation['table'], 'reminder_runtime_state');
+      expect(generation['columns'], ['singleton_id', 'requested_generation']);
+      expect(generation['resultCardinality'], 'exactly_one');
+
+      final transactionGeneration = operations['read_widget_record_generation'];
+      expect(transactionGeneration, isNotNull);
+      expect(
+        transactionGeneration!['transaction'],
+        databaseContractRecordWriteTransactionId,
+      );
+      expect(transactionGeneration['table'], 'reminder_runtime_state');
+      expect(transactionGeneration['columns'], [
+        'singleton_id',
+        'requested_generation',
+      ]);
+      expect(transactionGeneration['resultCardinality'], 'exactly_one');
+
+      final transaction = _transactionById(
+        contract,
+        databaseContractRecordWriteTransactionId,
+      );
+      expect(transaction['orderedOperationIds'], [
+        'register_record_operation',
+        'read_widget_record_operation',
+        'read_widget_record_habit',
+        'read_widget_record_schedule',
+        'read_widget_record_pause',
+        'read_widget_record_current',
+        'read_widget_record_generation',
+        'upsert_habit_record',
+      ]);
+      expect(
+        transaction['duplicateValidationOperationId'],
+        'read_widget_record_operation',
+      );
+      expect(transaction['duplicateValidationColumns'], [
+        'operation_id',
+        'habit_id',
+        'business_date',
+        'operation_type',
+        'operand_milli',
+        'write_source',
+      ]);
+      expect(
+        transaction['duplicateStopsAfterOperationId'],
+        'read_widget_record_operation',
+      );
+      expect(transaction['affectedRowsByOutcome'], {
+        'applied': {
+          'register_record_operation': 1,
+          'upsert_habit_record': 1,
+          'total': 2,
+        },
+        'duplicate': {
+          'register_record_operation': 0,
+          'upsert_habit_record': 0,
+          'total': 0,
+        },
+      });
+      expect(transaction, isNot(contains('maxAggregateRows')));
+      expect(
+        transaction,
+        isNot(contains('expectedAffectedRowsPerRecordWrite')),
+      );
+    },
+  );
+
+  test(
+    'widget structure rejects every single-field mutation without a digest',
+    () {
+      final mutations = <void Function(Map<String, Object?>)>[];
+      final names = <String>[];
+
+      for (final operationId in _widgetOperationIds) {
+        void add(String suffix, void Function(Map<String, Object?>) mutation) {
+          names.add('$operationId $suffix');
+          mutations.add(mutation);
+        }
+
+        add('missing field', (mutated) {
+          _operationById(mutated, operationId).remove('columns');
+        });
+        add('extra field', (mutated) {
+          _operationById(mutated, operationId)['unknown'] = true;
+        });
+        add('duplicate id', (mutated) {
+          final gateway = _object(mutated['kotlinGateway'], 'kotlinGateway');
+          final operation = _clone(_operationById(mutated, operationId));
+          (gateway['allowedOperations']! as List<Object?>).add(operation);
+        });
+        add('action', (mutated) {
+          _operationById(mutated, operationId)['action'] = 'arbitrary_sql';
+        });
+        add('result cardinality', (mutated) {
+          final operation = _operationById(mutated, operationId);
+          operation['resultCardinality'] =
+              operation['resultCardinality'] == 'many' ? 'exactly_one' : 'many';
+        });
+        final expectedPredicates =
+            _expectedWidgetOperationShapes[operationId]!['predicates']!
+                as List<Object?>;
+        if (expectedPredicates.isNotEmpty) {
+          add('predicate operator', (mutated) {
+            final operation = _operationById(mutated, operationId);
+            final predicate = _objects(
+              operation['predicates'],
+              '$operationId.predicates',
+            ).first;
+            predicate['operator'] = predicate['operator'] == 'equals'
+                ? 'in'
+                : 'equals';
+          });
+          add('predicate parameter', (mutated) {
+            final operation = _operationById(mutated, operationId);
+            final predicate = _objects(
+              operation['predicates'],
+              '$operationId.predicates',
+            ).first;
+            final operand = _object(
+              predicate['operand'],
+              '$operationId.predicate.operand',
+            );
+            if (operand['source'] == 'parameter') {
+              operand['parameter'] = 'wrong_parameter';
+            } else {
+              operand['value'] = '__wrong_literal__';
+            }
+          });
+        }
+      }
+
+      names.add('read_widget_binding_habit wrong transaction');
+      mutations.add((mutated) {
+        _operationById(mutated, 'read_widget_binding_habit')['transaction'] =
+            'none';
+      });
+      names.add('read_widget_binding_habit wrong active predicate');
+      mutations.add((mutated) {
+        final operation = _operationById(mutated, 'read_widget_binding_habit');
+        _object(
+          _predicateByColumn(operation, 'status')['operand'],
+          'read_widget_binding_habit.status.operand',
+        )['value'] = 'paused';
+      });
+
+      for (final transactionId in _expectedWidgetTransactionShapes.keys) {
+        void add(String suffix, void Function(Map<String, Object?>) mutation) {
+          names.add('$transactionId $suffix');
+          mutations.add(mutation);
+        }
+
+        add('missing field', (mutated) {
+          _transactionById(mutated, transactionId).remove('atomic');
+        });
+        add('extra field', (mutated) {
+          _transactionById(mutated, transactionId)['unknown'] = true;
+        });
+        add('duplicate id', (mutated) {
+          final gateway = _object(mutated['kotlinGateway'], 'kotlinGateway');
+          final transaction = _clone(_transactionById(mutated, transactionId));
+          (gateway['transactions']! as List<Object?>).add(transaction);
+        });
+        add('order', (mutated) {
+          final ordered =
+              _transactionById(mutated, transactionId)['orderedOperationIds']!
+                  as List<Object?>;
+          ordered[0] = 'read_widget_binding';
+        });
+        add('rows', (mutated) {
+          final transaction = _transactionById(mutated, transactionId);
+          if (transaction.containsKey('expectedAffectedRowsPerWrite')) {
+            transaction['expectedAffectedRowsPerWrite'] = 0;
+          } else {
+            transaction['maximumAffectedRowsPerWrite'] = 2;
+          }
+        });
+        add('rollback', (mutated) {
+          _transactionById(
+            mutated,
+            transactionId,
+          )['rollbackOnUnexpectedAffectedRows'] = false;
+        });
+      }
+
+      names.add('widget_binding_upsert missing same-source binding');
+      mutations.add((mutated) {
+        _transactionById(
+          mutated,
+          databaseContractWidgetBindingUpsertTransactionId,
+        ).remove('sameSourceBindings');
+      });
+      names.add('widget_binding_upsert exact SQL drift');
+      mutations.add((mutated) {
+        _transactionById(
+          mutated,
+          databaseContractWidgetBindingUpsertTransactionId,
+        )['exactSql'] = 'INSERT INTO widget_bindings DEFAULT VALUES';
+      });
+      names.add('widget_binding_upsert wrong same-source target');
+      mutations.add((mutated) {
+        final transaction = _transactionById(
+          mutated,
+          databaseContractWidgetBindingUpsertTransactionId,
+        );
+        final binding =
+            _objects(
+              transaction['sameSourceBindings'],
+              'widget_binding_upsert.sameSourceBindings',
+            ).singleWhere(
+              (value) =>
+                  _object(
+                    value['source'],
+                    'widget_binding_upsert.source',
+                  )['parameter'] ==
+                  'habit_id',
+            );
+        final target = _objects(
+          binding['targets'],
+          'widget_binding_upsert.targets',
+        ).last;
+        target['column'] = 'platform_widget_id';
+      });
+
+      for (final transactionId in {databaseContractRecordWriteTransactionId}) {
+        names.add('$transactionId operation order');
+        mutations.add((mutated) {
+          final ordered =
+              _transactionById(mutated, transactionId)['orderedOperationIds']!
+                  as List<Object?>;
+          ordered.insert(0, ordered.removeLast());
+        });
+        names.add('$transactionId duplicate generation');
+        mutations.add((mutated) {
+          _transactionById(
+            mutated,
+            transactionId,
+          )['duplicateOperationAdvancesGeneration'] = true;
+        });
+        names.add('$transactionId generation authority');
+        mutations.add((mutated) {
+          _transactionById(
+            mutated,
+            transactionId,
+          )['generationAdvanceAuthority'] = 'gateway';
+        });
+        names.add('$transactionId duplicate validation operation');
+        mutations.add((mutated) {
+          _transactionById(
+            mutated,
+            transactionId,
+          )['duplicateValidationOperationId'] = 'read_widget_record_current';
+        });
+        names.add('$transactionId duplicate validation columns');
+        mutations.add((mutated) {
+          final columns =
+              _transactionById(
+                    mutated,
+                    transactionId,
+                  )['duplicateValidationColumns']!
+                  as List<Object?>;
+          columns.removeLast();
+        });
+        names.add('$transactionId duplicate stop');
+        mutations.add((mutated) {
+          _transactionById(
+            mutated,
+            transactionId,
+          )['duplicateStopsAfterOperationId'] = 'register_record_operation';
+        });
+        for (final outcome in const ['applied', 'duplicate']) {
+          for (final key in const [
+            'register_record_operation',
+            'upsert_habit_record',
+            'total',
+          ]) {
+            names.add('$transactionId $outcome $key rows');
+            mutations.add((mutated) {
+              final rows = _object(
+                _object(
+                  _transactionById(
+                    mutated,
+                    transactionId,
+                  )['affectedRowsByOutcome'],
+                  'record_write.affectedRowsByOutcome',
+                )[outcome],
+                'record_write.$outcome',
+              );
+              rows[key] = (rows[key]! as int) + 1;
+            });
+          }
+        }
+        names.add('$transactionId rollback');
+        mutations.add((mutated) {
+          _transactionById(
+            mutated,
+            transactionId,
+          )['rollbackOnUnexpectedAffectedRows'] = false;
+        });
+        names.add('$transactionId missing business-date validation target');
+        mutations.add((mutated) {
+          final transaction = _transactionById(mutated, transactionId);
+          final binding =
+              _objects(
+                transaction['sameSourceBindings'],
+                'record_write.sameSourceBindings',
+              ).singleWhere(
+                (value) =>
+                    _object(
+                      value['source'],
+                      'record_write.source',
+                    )['parameter'] ==
+                    'business_date',
+              );
+          final targets = binding['targets']! as List<Object?>;
+          targets.removeWhere(
+            (value) =>
+                _object(value, 'record_write.target')['operationId'] ==
+                    'read_widget_record_pause' &&
+                _object(value, 'record_write.target')['column'] == 'starts_on',
+          );
+        });
+        names.add('$transactionId wrong business-date validation target');
+        mutations.add((mutated) {
+          final transaction = _transactionById(mutated, transactionId);
+          final binding =
+              _objects(
+                transaction['sameSourceBindings'],
+                'record_write.sameSourceBindings',
+              ).singleWhere(
+                (value) =>
+                    _object(
+                      value['source'],
+                      'record_write.source',
+                    )['parameter'] ==
+                    'business_date',
+              );
+          final target =
+              _objects(
+                binding['targets'],
+                'record_write.businessDate.targets',
+              ).singleWhere(
+                (value) =>
+                    value['operationId'] == 'read_widget_record_schedule' &&
+                    value['column'] == 'effective_until',
+              );
+          target['column'] = 'business_date';
+        });
+      }
+
+      final accepted = <String>[];
+      for (var index = 0; index < mutations.length; index++) {
+        final mutated = _clone(contract);
+        mutations[index](mutated);
+        if (_runCatchingValidation(mutated)) accepted.add(names[index]);
+      }
+      expect(accepted, isEmpty, reason: 'accepted widget mutations: $accepted');
+    },
+  );
 
   test('system recovery authority rejects every structural mutation', () {
     final mutations = <String, void Function(Map<String, Object?>)>{
@@ -765,7 +1252,7 @@ void main() {
     final gateway = _object(contract['kotlinGateway'], 'kotlinGateway');
     final transactions = _objects(gateway['transactions'], 'transactions');
 
-    expect(transactions, hasLength(4));
+    expect(transactions, hasLength(9));
     final recordWrite = transactions.singleWhere(
       (transaction) =>
           transaction['id'] == databaseContractRecordWriteTransactionId,
@@ -1380,6 +1867,20 @@ typedef _ExpectedOperation = ({
   List<String> updateColumns,
 });
 
+Map<String, Object?> _expectedOperationShape(
+  String id,
+  _ExpectedOperation operation,
+) => <String, Object?>{
+  'id': id,
+  'action': operation.action,
+  'transaction': operation.transaction,
+  'table': operation.table,
+  'columns': operation.columns,
+  'predicates': operation.predicates,
+  'resultCardinality': operation.resultCardinality,
+  'updateColumns': operation.updateColumns,
+};
+
 const _expectedFiredAssignments = <Map<String, Object>>[
   {
     'column': 'status',
@@ -1480,7 +1981,46 @@ const _systemGenerationAdvanceId = 'advance_system_generation';
 const _systemGenerationReadId = 'read_system_generation';
 const _systemRecoveryTransactionId = 'system_recovery_record_and_advance';
 const _systemGenerationTransactionId = 'system_generation_advance';
+const _widgetBindingRollbackTransactionId = 'widget_binding_rollback';
+const _widgetBindingReconcileTransactionId = 'widget_binding_reconcile';
+const _widgetRefreshSnapshotTransactionId = 'widget_refresh_snapshot';
 const _maximumGeneration = 9223372036854775807;
+const _widgetOperationIds = <String>{
+  'read_widget_bindings',
+  'read_widget_binding_epoch',
+  'read_widget_binding_habit',
+  'upsert_widget_binding',
+  'read_widget_reconcile_binding',
+  'read_widget_reconcile_habit',
+  'reconcile_widget_binding',
+  'delete_widget_binding',
+  'read_widget_rollback_habit',
+  'rollback_delete_widget_binding',
+  'rollback_restore_widget_binding',
+  'read_widget_reminder_configs',
+  'read_widget_reminder_times',
+  'read_widget_week_records',
+  'read_widget_week_schedule_versions',
+  'read_widget_week_pauses',
+  'read_widget_refresh_bindings',
+  'read_widget_refresh_rollover_setting',
+  'read_widget_refresh_today_habits',
+  'read_widget_refresh_today_schedule_versions',
+  'read_widget_refresh_today_pauses',
+  'read_widget_refresh_today_records',
+  'read_widget_refresh_reminder_configs',
+  'read_widget_refresh_reminder_times',
+  'read_widget_refresh_week_records_batch',
+  'read_widget_refresh_week_schedule_versions_batch',
+  'read_widget_refresh_week_pauses_batch',
+  'read_widget_record_habit',
+  'read_widget_record_schedule',
+  'read_widget_record_pause',
+  'read_widget_record_current',
+  'read_widget_record_operation',
+  'read_widget_record_generation',
+  'read_widget_requested_generation',
+};
 
 const _systemRecoveryOperationIds = <String>{
   _systemRecoveryFutureReadId,
@@ -1912,6 +2452,778 @@ const _expectedOperations = <String, _ExpectedOperation>{
       },
     ],
     resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'read_widget_bindings': (
+    action: 'select',
+    table: 'widget_bindings',
+    transaction: 'none',
+    columns: [
+      'platform_widget_id',
+      'kind',
+      'habit_id',
+      'size_class',
+      'updated_at_utc',
+    ],
+    predicates: [],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_binding_epoch': (
+    action: 'select',
+    table: 'widget_bindings',
+    transaction: databaseContractWidgetBindingUpsertTransactionId,
+    columns: ['platform_widget_id', 'updated_at_utc'],
+    predicates: [
+      {
+        'column': 'platform_widget_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'platform_widget_id'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'read_widget_binding_habit': (
+    action: 'select',
+    table: 'habits',
+    transaction: databaseContractWidgetBindingUpsertTransactionId,
+    columns: ['id', 'status'],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'active'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'upsert_widget_binding': (
+    action: 'upsert_single',
+    table: 'widget_bindings',
+    transaction: databaseContractWidgetBindingUpsertTransactionId,
+    columns: [
+      'platform_widget_id',
+      'kind',
+      'habit_id',
+      'size_class',
+      'updated_at_utc',
+    ],
+    predicates: [
+      {
+        'column': 'platform_widget_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'platform_widget_id'},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: ['kind', 'habit_id', 'size_class', 'updated_at_utc'],
+  ),
+  'read_widget_reconcile_binding': (
+    action: 'select',
+    table: 'widget_bindings',
+    transaction: _widgetBindingReconcileTransactionId,
+    columns: [
+      'platform_widget_id',
+      'kind',
+      'habit_id',
+      'size_class',
+      'updated_at_utc',
+    ],
+    predicates: [
+      {
+        'column': 'platform_widget_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'platform_widget_id'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'read_widget_reconcile_habit': (
+    action: 'select',
+    table: 'habits',
+    transaction: _widgetBindingReconcileTransactionId,
+    columns: ['id', 'status'],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'active'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'reconcile_widget_binding': (
+    action: 'upsert_single',
+    table: 'widget_bindings',
+    transaction: _widgetBindingReconcileTransactionId,
+    columns: [
+      'platform_widget_id',
+      'kind',
+      'habit_id',
+      'size_class',
+      'updated_at_utc',
+    ],
+    predicates: [
+      {
+        'column': 'platform_widget_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'platform_widget_id'},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: ['kind', 'habit_id', 'size_class', 'updated_at_utc'],
+  ),
+  'delete_widget_binding': (
+    action: 'delete_single',
+    table: 'widget_bindings',
+    transaction: databaseContractWidgetBindingDeleteTransactionId,
+    columns: ['platform_widget_id', 'kind', 'updated_at_utc'],
+    predicates: [
+      {
+        'column': 'platform_widget_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'platform_widget_id'},
+      },
+      {
+        'column': 'kind',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'kind'},
+      },
+      {
+        'column': 'updated_at_utc',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'updated_at_utc'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'read_widget_rollback_habit': (
+    action: 'select',
+    table: 'habits',
+    transaction: _widgetBindingRollbackTransactionId,
+    columns: ['id', 'status'],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'active'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'rollback_delete_widget_binding': (
+    action: 'delete_single',
+    table: 'widget_bindings',
+    transaction: _widgetBindingRollbackTransactionId,
+    columns: ['platform_widget_id', 'kind', 'updated_at_utc'],
+    predicates: [
+      {
+        'column': 'platform_widget_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'platform_widget_id'},
+      },
+      {
+        'column': 'kind',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'kind'},
+      },
+      {
+        'column': 'updated_at_utc',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'updated_at_utc'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'rollback_restore_widget_binding': (
+    action: 'insert_single',
+    table: 'widget_bindings',
+    transaction: _widgetBindingRollbackTransactionId,
+    columns: [
+      'platform_widget_id',
+      'kind',
+      'habit_id',
+      'size_class',
+      'updated_at_utc',
+    ],
+    predicates: [
+      {
+        'column': 'platform_widget_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'platform_widget_id'},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: [],
+  ),
+  'read_widget_reminder_configs': (
+    action: 'select',
+    table: 'habit_reminder_configs',
+    transaction: 'none',
+    columns: [
+      'habit_id',
+      'enabled',
+      'follow_up_count',
+      'follow_up_interval_minutes',
+    ],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'habit_ids'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_reminder_times': (
+    action: 'select',
+    table: 'habit_reminder_times',
+    transaction: 'none',
+    columns: ['id', 'habit_id', 'minute_of_day'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'habit_ids'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_week_records': (
+    action: 'select',
+    table: 'habit_records',
+    transaction: 'none',
+    columns: ['habit_id', 'business_date', 'value_milli', 'is_complete'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'business_date',
+        'operator': 'greater_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_start'},
+      },
+      {
+        'column': 'business_date',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_end'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_week_schedule_versions': (
+    action: 'select',
+    table: 'habit_schedule_versions',
+    transaction: 'none',
+    columns: [
+      'id',
+      'habit_id',
+      'kind',
+      'weekdays_mask',
+      'weekly_target_days',
+      'daily_target_value_milli',
+      'effective_from',
+      'effective_until',
+    ],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'effective_from',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_end'},
+      },
+      {
+        'column': 'effective_until',
+        'operator': 'is_null_or_greater_than',
+        'operand': {'source': 'parameter', 'parameter': 'week_start'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_week_pauses': (
+    action: 'select',
+    table: 'habit_pauses',
+    transaction: 'none',
+    columns: ['id', 'habit_id', 'starts_on', 'ends_on'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'starts_on',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_end'},
+      },
+      {
+        'column': 'ends_on',
+        'operator': 'is_null_or_greater_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_start'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_bindings': (
+    action: 'select',
+    table: 'widget_bindings',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: [
+      'platform_widget_id',
+      'kind',
+      'habit_id',
+      'size_class',
+      'updated_at_utc',
+    ],
+    predicates: [],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_rollover_setting': (
+    action: 'select',
+    table: 'app_settings',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: ['key', 'value_json'],
+    predicates: [
+      {
+        'column': 'key',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'rollover_minute'},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_today_habits': (
+    action: 'select',
+    table: 'habits',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: [
+      'id',
+      'name',
+      'record_type',
+      'unit',
+      'target_value_milli',
+      'widget_step_milli',
+      'color_token',
+      'sort_order',
+      'status',
+      'starts_on',
+    ],
+    predicates: [
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'active'},
+      },
+      {
+        'column': 'starts_on',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_today_schedule_versions': (
+    action: 'select',
+    table: 'habit_schedule_versions',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: [
+      'id',
+      'habit_id',
+      'kind',
+      'weekdays_mask',
+      'weekly_target_days',
+      'daily_target_value_milli',
+      'effective_from',
+      'effective_until',
+    ],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'today_habit_ids'},
+      },
+      {
+        'column': 'effective_from',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+      {
+        'column': 'effective_until',
+        'operator': 'is_null_or_greater_than',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_today_pauses': (
+    action: 'select',
+    table: 'habit_pauses',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: ['habit_id', 'starts_on', 'ends_on'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'today_habit_ids'},
+      },
+      {
+        'column': 'starts_on',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+      {
+        'column': 'ends_on',
+        'operator': 'is_null_or_greater_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_today_records': (
+    action: 'select',
+    table: 'habit_records',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: ['habit_id', 'business_date', 'value_milli', 'is_complete'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'today_habit_ids'},
+      },
+      {
+        'column': 'business_date',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_reminder_configs': (
+    action: 'select',
+    table: 'habit_reminder_configs',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: [
+      'habit_id',
+      'enabled',
+      'follow_up_count',
+      'follow_up_interval_minutes',
+    ],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'today_habit_ids'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_reminder_times': (
+    action: 'select',
+    table: 'habit_reminder_times',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: ['id', 'habit_id', 'minute_of_day'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'today_habit_ids'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_week_records_batch': (
+    action: 'select',
+    table: 'habit_records',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: ['habit_id', 'business_date', 'value_milli', 'is_complete'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'single_habit_ids'},
+      },
+      {
+        'column': 'business_date',
+        'operator': 'greater_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_start'},
+      },
+      {
+        'column': 'business_date',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_end'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_week_schedule_versions_batch': (
+    action: 'select',
+    table: 'habit_schedule_versions',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: [
+      'id',
+      'habit_id',
+      'kind',
+      'weekdays_mask',
+      'weekly_target_days',
+      'daily_target_value_milli',
+      'effective_from',
+      'effective_until',
+    ],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'single_habit_ids'},
+      },
+      {
+        'column': 'effective_from',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_end'},
+      },
+      {
+        'column': 'effective_until',
+        'operator': 'is_null_or_greater_than',
+        'operand': {'source': 'parameter', 'parameter': 'week_start'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_refresh_week_pauses_batch': (
+    action: 'select',
+    table: 'habit_pauses',
+    transaction: _widgetRefreshSnapshotTransactionId,
+    columns: ['id', 'habit_id', 'starts_on', 'ends_on'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'in',
+        'operand': {'source': 'parameter', 'parameter': 'single_habit_ids'},
+      },
+      {
+        'column': 'starts_on',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_end'},
+      },
+      {
+        'column': 'ends_on',
+        'operator': 'is_null_or_greater_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'week_start'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_record_habit': (
+    action: 'select',
+    table: 'habits',
+    transaction: 'record_write',
+    columns: [
+      'id',
+      'record_type',
+      'target_value_milli',
+      'widget_step_milli',
+      'status',
+      'starts_on',
+    ],
+    predicates: [
+      {
+        'column': 'id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'status',
+        'operator': 'equals',
+        'operand': {'source': 'literal', 'value': 'active'},
+      },
+      {
+        'column': 'starts_on',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'read_widget_record_schedule': (
+    action: 'select',
+    table: 'habit_schedule_versions',
+    transaction: 'record_write',
+    columns: [
+      'id',
+      'habit_id',
+      'kind',
+      'weekdays_mask',
+      'weekly_target_days',
+      'daily_target_value_milli',
+      'effective_from',
+      'effective_until',
+    ],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'effective_from',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+      {
+        'column': 'effective_until',
+        'operator': 'is_null_or_greater_than',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'read_widget_record_pause': (
+    action: 'select',
+    table: 'habit_pauses',
+    transaction: 'record_write',
+    columns: ['id', 'habit_id', 'starts_on', 'ends_on'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'starts_on',
+        'operator': 'less_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+      {
+        'column': 'ends_on',
+        'operator': 'is_null_or_greater_than_or_equal',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+    ],
+    resultCardinality: 'many',
+    updateColumns: [],
+  ),
+  'read_widget_record_current': (
+    action: 'select',
+    table: 'habit_records',
+    transaction: 'record_write',
+    columns: ['habit_id', 'business_date', 'value_milli', 'is_complete'],
+    predicates: [
+      {
+        'column': 'habit_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'habit_id'},
+      },
+      {
+        'column': 'business_date',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'business_date'},
+      },
+    ],
+    resultCardinality: 'zero_or_one',
+    updateColumns: [],
+  ),
+  'read_widget_record_operation': (
+    action: 'select',
+    table: 'habit_record_operations',
+    transaction: 'record_write',
+    columns: [
+      'operation_id',
+      'habit_id',
+      'business_date',
+      'operation_type',
+      'operand_milli',
+      'applied_at_utc',
+      'write_source',
+    ],
+    predicates: [
+      {
+        'column': 'operation_id',
+        'operator': 'equals',
+        'operand': {'source': 'parameter', 'parameter': 'operation_id'},
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: [],
+  ),
+  'read_widget_record_generation': (
+    action: 'select',
+    table: 'reminder_runtime_state',
+    transaction: 'record_write',
+    columns: ['singleton_id', 'requested_generation'],
+    predicates: [
+      {
+        'column': 'singleton_id',
+        'operator': 'equals',
+        'operand': {
+          'source': 'literal',
+          'value': databaseContractMetadataSingletonId,
+        },
+      },
+    ],
+    resultCardinality: 'exactly_one',
+    updateColumns: [],
+  ),
+  'read_widget_requested_generation': (
+    action: 'select',
+    table: 'reminder_runtime_state',
+    transaction: 'none',
+    columns: ['singleton_id', 'requested_generation'],
+    predicates: [
+      {
+        'column': 'singleton_id',
+        'operator': 'equals',
+        'operand': {
+          'source': 'literal',
+          'value': databaseContractMetadataSingletonId,
+        },
+      },
+    ],
+    resultCardinality: 'exactly_one',
     updateColumns: [],
   ),
   'read_schema_metadata': (
@@ -2472,6 +3784,11 @@ const _expectedRecordWriteBindings = <Map<String, Object>>[
     'source': {'source': 'parameter', 'parameter': 'habit_id'},
     'targets': [
       {'operationId': 'register_record_operation', 'column': 'habit_id'},
+      {'operationId': 'read_widget_record_operation', 'column': 'habit_id'},
+      {'operationId': 'read_widget_record_habit', 'column': 'id'},
+      {'operationId': 'read_widget_record_schedule', 'column': 'habit_id'},
+      {'operationId': 'read_widget_record_pause', 'column': 'habit_id'},
+      {'operationId': 'read_widget_record_current', 'column': 'habit_id'},
       {'operationId': 'upsert_habit_record', 'column': 'habit_id'},
     ],
   },
@@ -2479,6 +3796,22 @@ const _expectedRecordWriteBindings = <Map<String, Object>>[
     'source': {'source': 'parameter', 'parameter': 'business_date'},
     'targets': [
       {'operationId': 'register_record_operation', 'column': 'business_date'},
+      {
+        'operationId': 'read_widget_record_operation',
+        'column': 'business_date',
+      },
+      {'operationId': 'read_widget_record_habit', 'column': 'starts_on'},
+      {
+        'operationId': 'read_widget_record_schedule',
+        'column': 'effective_from',
+      },
+      {
+        'operationId': 'read_widget_record_schedule',
+        'column': 'effective_until',
+      },
+      {'operationId': 'read_widget_record_pause', 'column': 'starts_on'},
+      {'operationId': 'read_widget_record_pause', 'column': 'ends_on'},
+      {'operationId': 'read_widget_record_current', 'column': 'business_date'},
       {'operationId': 'upsert_habit_record', 'column': 'business_date'},
     ],
   },
@@ -2486,6 +3819,7 @@ const _expectedRecordWriteBindings = <Map<String, Object>>[
     'source': {'source': 'parameter', 'parameter': 'write_source'},
     'targets': [
       {'operationId': 'register_record_operation', 'column': 'write_source'},
+      {'operationId': 'read_widget_record_operation', 'column': 'write_source'},
       {'operationId': 'upsert_habit_record', 'column': 'write_source'},
     ],
   },
@@ -2495,11 +3829,451 @@ const _expectedRecordWriteTransaction = <String, Object>{
   'id': databaseContractRecordWriteTransactionId,
   'mode': 'short',
   'atomic': true,
+  'orderedOperationIds': [
+    'register_record_operation',
+    'read_widget_record_operation',
+    'read_widget_record_habit',
+    'read_widget_record_schedule',
+    'read_widget_record_pause',
+    'read_widget_record_current',
+    'read_widget_record_generation',
+    'upsert_habit_record',
+  ],
+  'duplicateOperationBehavior': 'validate_receipt_then_no_op',
+  'duplicateValidationOperationId': 'read_widget_record_operation',
+  'duplicateValidationColumns': [
+    'operation_id',
+    'habit_id',
+    'business_date',
+    'operation_type',
+    'operand_milli',
+    'write_source',
+  ],
+  'duplicateStopsAfterOperationId': 'read_widget_record_operation',
+  'affectedRowsByOutcome': {
+    'applied': {
+      'register_record_operation': 1,
+      'upsert_habit_record': 1,
+      'total': 2,
+    },
+    'duplicate': {
+      'register_record_operation': 0,
+      'upsert_habit_record': 0,
+      'total': 0,
+    },
+  },
+  'rollbackOnUnexpectedAffectedRows': true,
+  'duplicateOperationAdvancesGeneration': false,
+  'generationAdvanceAuthority': 'schema_v3_habit_records_trigger',
+  'sameSourceBindings': _expectedRecordWriteBindings,
+};
+
+const _expectedLegacyRecordWriteTransaction = <String, Object>{
+  'id': databaseContractRecordWriteTransactionId,
+  'mode': 'short',
+  'atomic': true,
   'orderedOperationIds': ['register_record_operation', 'upsert_habit_record'],
   'duplicateOperationBehavior': 'no_op_entire_transaction',
   'maxAggregateRows': 1,
-  'sameSourceBindings': _expectedRecordWriteBindings,
+  'sameSourceBindings': <Map<String, Object>>[
+    {
+      'source': {'source': 'parameter', 'parameter': 'habit_id'},
+      'targets': [
+        {'operationId': 'register_record_operation', 'column': 'habit_id'},
+        {'operationId': 'upsert_habit_record', 'column': 'habit_id'},
+      ],
+    },
+    {
+      'source': {'source': 'parameter', 'parameter': 'business_date'},
+      'targets': [
+        {'operationId': 'register_record_operation', 'column': 'business_date'},
+        {'operationId': 'upsert_habit_record', 'column': 'business_date'},
+      ],
+    },
+    {
+      'source': {'source': 'parameter', 'parameter': 'write_source'},
+      'targets': [
+        {'operationId': 'register_record_operation', 'column': 'write_source'},
+        {'operationId': 'upsert_habit_record', 'column': 'write_source'},
+      ],
+    },
+  ],
 };
+
+final _expectedWidgetOperationShapes = <String, Map<String, Object?>>{
+  for (final operationId in _widgetOperationIds)
+    operationId: _expectedOperationShape(
+      operationId,
+      _expectedOperations[operationId]!,
+    ),
+};
+
+const _widgetRefreshSnapshotOperationIds = <String>[
+  'read_widget_refresh_bindings',
+  'read_widget_refresh_rollover_setting',
+  'read_widget_refresh_today_habits',
+  'read_widget_refresh_today_schedule_versions',
+  'read_widget_refresh_today_pauses',
+  'read_widget_refresh_today_records',
+  'read_widget_refresh_reminder_configs',
+  'read_widget_refresh_reminder_times',
+  'read_widget_refresh_week_records_batch',
+  'read_widget_refresh_week_schedule_versions_batch',
+  'read_widget_refresh_week_pauses_batch',
+];
+
+const _widgetRefreshSnapshotSql = <String, String>{
+  'read_widget_refresh_bindings':
+      'SELECT platform_widget_id, kind, habit_id, size_class, updated_at_utc FROM widget_bindings',
+  'read_widget_refresh_rollover_setting':
+      "SELECT key, value_json FROM app_settings WHERE key = 'rollover_minute'",
+  'read_widget_refresh_today_habits':
+      "SELECT id, name, record_type, unit, target_value_milli, widget_step_milli, color_token, sort_order, status, starts_on FROM habits WHERE status = 'active' AND starts_on <= ?",
+  'read_widget_refresh_today_schedule_versions':
+      'SELECT id, habit_id, kind, weekdays_mask, weekly_target_days, daily_target_value_milli, effective_from, effective_until FROM habit_schedule_versions WHERE habit_id IN (SELECT value FROM json_each(?)) AND effective_from <= ? AND (effective_until IS NULL OR effective_until > ?)',
+  'read_widget_refresh_today_pauses':
+      'SELECT habit_id, starts_on, ends_on FROM habit_pauses WHERE habit_id IN (SELECT value FROM json_each(?)) AND starts_on <= ? AND (ends_on IS NULL OR ends_on >= ?)',
+  'read_widget_refresh_today_records':
+      'SELECT habit_id, business_date, value_milli, is_complete FROM habit_records WHERE habit_id IN (SELECT value FROM json_each(?)) AND business_date = ?',
+  'read_widget_refresh_reminder_configs':
+      'SELECT habit_id, enabled, follow_up_count, follow_up_interval_minutes FROM habit_reminder_configs WHERE habit_id IN (SELECT value FROM json_each(?))',
+  'read_widget_refresh_reminder_times':
+      'SELECT id, habit_id, minute_of_day FROM habit_reminder_times WHERE habit_id IN (SELECT value FROM json_each(?))',
+  'read_widget_refresh_week_records_batch':
+      'SELECT habit_id, business_date, value_milli, is_complete FROM habit_records WHERE habit_id IN (SELECT value FROM json_each(?)) AND business_date >= ? AND business_date <= ?',
+  'read_widget_refresh_week_schedule_versions_batch':
+      'SELECT id, habit_id, kind, weekdays_mask, weekly_target_days, daily_target_value_milli, effective_from, effective_until FROM habit_schedule_versions WHERE habit_id IN (SELECT value FROM json_each(?)) AND effective_from <= ? AND (effective_until IS NULL OR effective_until > ?)',
+  'read_widget_refresh_week_pauses_batch':
+      'SELECT id, habit_id, starts_on, ends_on FROM habit_pauses WHERE habit_id IN (SELECT value FROM json_each(?)) AND starts_on <= ? AND (ends_on IS NULL OR ends_on >= ?)',
+};
+
+const _expectedWidgetTransactionShapes = <String, Map<String, Object>>{
+  _widgetRefreshSnapshotTransactionId: {
+    'id': _widgetRefreshSnapshotTransactionId,
+    'mode': 'short',
+    'atomic': true,
+    'readOnly': true,
+    'orderedOperationIds': _widgetRefreshSnapshotOperationIds,
+    'optionalOperationGroups': [
+      {
+        'condition': 'has_live_today_and_active_habits',
+        'whenFalse': 'skip_group',
+        'operationIds': [
+          'read_widget_refresh_today_schedule_versions',
+          'read_widget_refresh_today_pauses',
+          'read_widget_refresh_today_records',
+          'read_widget_refresh_reminder_configs',
+          'read_widget_refresh_reminder_times',
+        ],
+      },
+      {
+        'condition': 'has_bound_live_single',
+        'whenFalse': 'skip_group',
+        'operationIds': [
+          'read_widget_refresh_week_records_batch',
+          'read_widget_refresh_week_schedule_versions_batch',
+          'read_widget_refresh_week_pauses_batch',
+        ],
+      },
+    ],
+    'maximumExecutionsPerOperation': 1,
+    'jsonArrayParameters': [
+      {
+        'parameter': 'today_habit_ids',
+        'acceptedJsonType': 'array',
+        'elementType': 'non_blank_string',
+        'minimumItems': 1,
+        'maximumItems': 500,
+        'uniqueItems': true,
+        'rejectUnknownFields': true,
+      },
+      {
+        'parameter': 'single_habit_ids',
+        'acceptedJsonType': 'array',
+        'elementType': 'non_blank_string',
+        'minimumItems': 1,
+        'maximumItems': 500,
+        'uniqueItems': true,
+        'rejectUnknownFields': true,
+      },
+    ],
+    'sameSourceBindings': [
+      {
+        'source': {'source': 'parameter', 'parameter': 'business_date'},
+        'targets': [
+          {
+            'operationId': 'read_widget_refresh_today_habits',
+            'column': 'starts_on',
+          },
+          {
+            'operationId': 'read_widget_refresh_today_schedule_versions',
+            'column': 'effective_from',
+          },
+          {
+            'operationId': 'read_widget_refresh_today_schedule_versions',
+            'column': 'effective_until',
+          },
+          {
+            'operationId': 'read_widget_refresh_today_pauses',
+            'column': 'starts_on',
+          },
+          {
+            'operationId': 'read_widget_refresh_today_pauses',
+            'column': 'ends_on',
+          },
+          {
+            'operationId': 'read_widget_refresh_today_records',
+            'column': 'business_date',
+          },
+        ],
+      },
+      {
+        'source': {'source': 'parameter', 'parameter': 'today_habit_ids'},
+        'targets': [
+          {
+            'operationId': 'read_widget_refresh_today_schedule_versions',
+            'column': 'habit_id',
+          },
+          {
+            'operationId': 'read_widget_refresh_today_pauses',
+            'column': 'habit_id',
+          },
+          {
+            'operationId': 'read_widget_refresh_today_records',
+            'column': 'habit_id',
+          },
+          {
+            'operationId': 'read_widget_refresh_reminder_configs',
+            'column': 'habit_id',
+          },
+          {
+            'operationId': 'read_widget_refresh_reminder_times',
+            'column': 'habit_id',
+          },
+        ],
+      },
+      {
+        'source': {'source': 'parameter', 'parameter': 'single_habit_ids'},
+        'targets': [
+          {
+            'operationId': 'read_widget_refresh_week_records_batch',
+            'column': 'habit_id',
+          },
+          {
+            'operationId': 'read_widget_refresh_week_schedule_versions_batch',
+            'column': 'habit_id',
+          },
+          {
+            'operationId': 'read_widget_refresh_week_pauses_batch',
+            'column': 'habit_id',
+          },
+        ],
+      },
+      {
+        'source': {'source': 'parameter', 'parameter': 'week_start'},
+        'targets': [
+          {
+            'operationId': 'read_widget_refresh_week_records_batch',
+            'column': 'business_date',
+          },
+          {
+            'operationId': 'read_widget_refresh_week_schedule_versions_batch',
+            'column': 'effective_until',
+          },
+          {
+            'operationId': 'read_widget_refresh_week_pauses_batch',
+            'column': 'ends_on',
+          },
+        ],
+      },
+      {
+        'source': {'source': 'parameter', 'parameter': 'week_end'},
+        'targets': [
+          {
+            'operationId': 'read_widget_refresh_week_records_batch',
+            'column': 'business_date',
+          },
+          {
+            'operationId': 'read_widget_refresh_week_schedule_versions_batch',
+            'column': 'effective_from',
+          },
+          {
+            'operationId': 'read_widget_refresh_week_pauses_batch',
+            'column': 'starts_on',
+          },
+        ],
+      },
+    ],
+    'exactSqlByOperationId': _widgetRefreshSnapshotSql,
+  },
+  databaseContractWidgetBindingUpsertTransactionId: {
+    'id': databaseContractWidgetBindingUpsertTransactionId,
+    'mode': 'short',
+    'atomic': true,
+    'orderedOperationIds': [
+      'read_widget_binding_epoch',
+      'read_widget_binding_habit',
+      'upsert_widget_binding',
+    ],
+    'expectedAffectedRowsPerWrite': 1,
+    'rollbackOnUnexpectedAffectedRows': true,
+    'exactSql': _widgetBindingUpsertSql,
+    'sameSourceBindings': [
+      {
+        'source': {'source': 'parameter', 'parameter': 'habit_id'},
+        'targets': [
+          {'operationId': 'read_widget_binding_habit', 'column': 'id'},
+          {'operationId': 'upsert_widget_binding', 'column': 'habit_id'},
+        ],
+      },
+      {
+        'source': {'source': 'parameter', 'parameter': 'platform_widget_id'},
+        'targets': [
+          {
+            'operationId': 'read_widget_binding_epoch',
+            'column': 'platform_widget_id',
+          },
+          {
+            'operationId': 'upsert_widget_binding',
+            'column': 'platform_widget_id',
+          },
+        ],
+      },
+    ],
+  },
+  _widgetBindingReconcileTransactionId: {
+    'id': _widgetBindingReconcileTransactionId,
+    'mode': 'short',
+    'atomic': true,
+    'orderedOperationIds': [
+      'read_widget_reconcile_binding',
+      'read_widget_reconcile_habit',
+      'reconcile_widget_binding',
+    ],
+    'maximumExecutionsPerOperation': 1,
+    'closedBranches': [
+      {
+        'outcome': 'stale',
+        'operationIds': ['read_widget_reconcile_binding'],
+      },
+      {
+        'outcome': 'applied_today',
+        'operationIds': [
+          'read_widget_reconcile_binding',
+          'reconcile_widget_binding',
+        ],
+      },
+      {
+        'outcome': 'applied_single',
+        'operationIds': [
+          'read_widget_reconcile_binding',
+          'read_widget_reconcile_habit',
+          'reconcile_widget_binding',
+        ],
+      },
+    ],
+    'expectedSnapshotColumns': [
+      'platform_widget_id',
+      'kind',
+      'habit_id',
+      'size_class',
+      'updated_at_utc',
+    ],
+    'absenceIsExpectedSnapshot': true,
+    'affectedRowsByOutcome': {
+      'stale': {'reconcile_widget_binding': 0, 'total': 0},
+      'applied_today': {'reconcile_widget_binding': 1, 'total': 1},
+      'applied_single': {'reconcile_widget_binding': 1, 'total': 1},
+    },
+    'rollbackOnUnexpectedAffectedRows': true,
+    'exactSql': _widgetBindingUpsertSql,
+    'sameSourceBindings': [
+      {
+        'source': {'source': 'parameter', 'parameter': 'platform_widget_id'},
+        'targets': [
+          {
+            'operationId': 'read_widget_reconcile_binding',
+            'column': 'platform_widget_id',
+          },
+          {
+            'operationId': 'reconcile_widget_binding',
+            'column': 'platform_widget_id',
+          },
+        ],
+      },
+      {
+        'source': {'source': 'parameter', 'parameter': 'habit_id'},
+        'targets': [
+          {'operationId': 'read_widget_reconcile_habit', 'column': 'id'},
+          {'operationId': 'reconcile_widget_binding', 'column': 'habit_id'},
+        ],
+      },
+    ],
+  },
+  databaseContractWidgetBindingDeleteTransactionId: {
+    'id': databaseContractWidgetBindingDeleteTransactionId,
+    'mode': 'short',
+    'atomic': true,
+    'orderedOperationIds': ['delete_widget_binding'],
+    'minimumAffectedRowsPerWrite': 0,
+    'maximumAffectedRowsPerWrite': 1,
+    'rollbackOnUnexpectedAffectedRows': true,
+  },
+  _widgetBindingRollbackTransactionId: {
+    'id': _widgetBindingRollbackTransactionId,
+    'mode': 'short',
+    'atomic': true,
+    'orderedOperationIds': [
+      'read_widget_rollback_habit',
+      'rollback_delete_widget_binding',
+      'rollback_restore_widget_binding',
+    ],
+    'optionalOperationIds': [
+      'read_widget_rollback_habit',
+      'rollback_restore_widget_binding',
+    ],
+    'affectedRowsByOutcome': {
+      'stale': {
+        'rollback_delete_widget_binding': 0,
+        'rollback_restore_widget_binding': 0,
+        'total': 0,
+      },
+      'removed': {
+        'rollback_delete_widget_binding': 1,
+        'rollback_restore_widget_binding': 0,
+        'total': 1,
+      },
+      'restored': {
+        'rollback_delete_widget_binding': 1,
+        'rollback_restore_widget_binding': 1,
+        'total': 2,
+      },
+    },
+    'rollbackOnUnexpectedAffectedRows': true,
+    'restoreRequiresDeleteAffectedRows': 1,
+    'exactDeleteSql': _widgetBindingRollbackDeleteSql,
+    'exactRestoreSql': _widgetBindingRollbackRestoreSql,
+  },
+};
+
+const _widgetBindingUpsertSql =
+    'INSERT INTO widget_bindings '
+    '(platform_widget_id, kind, habit_id, size_class, updated_at_utc) '
+    'VALUES (?, ?, ?, ?, ?) ON CONFLICT(platform_widget_id) DO UPDATE SET '
+    'kind = excluded.kind, habit_id = excluded.habit_id, '
+    'size_class = excluded.size_class, updated_at_utc = CASE '
+    'WHEN widget_bindings.updated_at_utc = 9223372036854775807 THEN NULL '
+    'WHEN excluded.updated_at_utc <= widget_bindings.updated_at_utc '
+    'THEN widget_bindings.updated_at_utc + 1 ELSE excluded.updated_at_utc END';
+
+const _widgetBindingRollbackDeleteSql =
+    'DELETE FROM widget_bindings WHERE platform_widget_id = ? '
+    'AND kind = ? AND updated_at_utc = ?';
+
+const _widgetBindingRollbackRestoreSql =
+    'INSERT INTO widget_bindings '
+    '(platform_widget_id, kind, habit_id, size_class, updated_at_utc) '
+    'VALUES (?, ?, ?, ?, ?)';
 
 const _fixedTableColumnShapes = <String, List<Map<String, Object>>>{
   'schema_metadata': [
@@ -2831,6 +4605,12 @@ void _validateContractShape(Map<String, Object?> value) {
     if (_systemRecoveryOperationIds.contains(operationId)) {
       _validateSystemRecoveryOperationExact(operationId, operation);
     }
+    if (_widgetOperationIds.contains(operationId)) {
+      final expected = _expectedWidgetOperationShapes[operationId];
+      if (expected == null || !_deepEquals(operation, expected)) {
+        throw StateError('$operationId widget shape is not closed.');
+      }
+    }
   }
   if (value['contractVersion'] == 3 &&
       (operationIds.length != _expectedKotlinGatewayOperationIds.length ||
@@ -2844,6 +4624,11 @@ void _validateContractShape(Map<String, Object?> value) {
           databaseContractReceiverDeliveryClaimTransactionId,
           _systemRecoveryTransactionId,
           _systemGenerationTransactionId,
+          databaseContractWidgetBindingUpsertTransactionId,
+          databaseContractWidgetBindingDeleteTransactionId,
+          _widgetBindingRollbackTransactionId,
+          _widgetBindingReconcileTransactionId,
+          _widgetRefreshSnapshotTransactionId,
         }
       : {databaseContractRecordWriteTransactionId};
   if (transactions.length != expectedTransactionIds.length) {
@@ -2860,7 +4645,10 @@ void _validateContractShape(Map<String, Object?> value) {
       continue;
     }
     if (transactionId == databaseContractRecordWriteTransactionId) {
-      _validateRecordWriteTransaction(transaction);
+      _validateRecordWriteTransaction(
+        transaction,
+        contractVersion: value['contractVersion']! as int,
+      );
       continue;
     }
     if (transactionId == _systemRecoveryTransactionId) {
@@ -2869,6 +4657,19 @@ void _validateContractShape(Map<String, Object?> value) {
     }
     if (transactionId == _systemGenerationTransactionId) {
       _validateSystemGenerationTransaction(transaction);
+      continue;
+    }
+    final expectedWidgetTransaction =
+        _expectedWidgetTransactionShapes[transactionId];
+    if (expectedWidgetTransaction != null) {
+      _requireExactKeys(
+        transaction,
+        expectedWidgetTransaction.keys.toSet(),
+        transactionId,
+      );
+      if (!_deepEquals(transaction, expectedWidgetTransaction)) {
+        throw StateError('$transactionId semantics are not closed.');
+      }
       continue;
     }
     throw StateError('Unknown transaction id: $transactionId');
@@ -2892,13 +4693,19 @@ void _validateContractShape(Map<String, Object?> value) {
   }
 }
 
-void _validateRecordWriteTransaction(Map<String, Object?> transaction) {
+void _validateRecordWriteTransaction(
+  Map<String, Object?> transaction, {
+  required int contractVersion,
+}) {
+  final expected = contractVersion == 3
+      ? _expectedRecordWriteTransaction
+      : _expectedLegacyRecordWriteTransaction;
   _requireExactKeys(
     transaction,
-    _expectedRecordWriteTransaction.keys.toSet(),
+    expected.keys.toSet(),
     databaseContractRecordWriteTransactionId,
   );
-  if (!_deepEquals(transaction, _expectedRecordWriteTransaction)) {
+  if (!_deepEquals(transaction, expected)) {
     throw StateError('record_write semantics are not closed.');
   }
 }

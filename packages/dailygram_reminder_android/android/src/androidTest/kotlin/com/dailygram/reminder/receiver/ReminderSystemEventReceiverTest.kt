@@ -5,7 +5,7 @@ import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.database.sqlite.SQLiteDatabase
+import com.dailygram.reminder.storage.DailygramSqliteDatabase as SQLiteDatabase
 import android.test.InstrumentationTestCase
 import com.dailygram.reminder.storage.DatabaseContract
 import com.dailygram.reminder.storage.ReminderContractException

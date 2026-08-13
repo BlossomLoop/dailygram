@@ -78,6 +78,40 @@ object DatabaseContract {
         "read_current_habit_record",
         "read_rollover_setting",
         "read_widget_binding",
+        "read_widget_bindings",
+        "read_widget_binding_epoch",
+        "read_widget_binding_habit",
+        "upsert_widget_binding",
+        "read_widget_reconcile_binding",
+        "read_widget_reconcile_habit",
+        "reconcile_widget_binding",
+        "delete_widget_binding",
+        "read_widget_rollback_habit",
+        "rollback_delete_widget_binding",
+        "rollback_restore_widget_binding",
+        "read_widget_reminder_configs",
+        "read_widget_reminder_times",
+        "read_widget_week_records",
+        "read_widget_week_schedule_versions",
+        "read_widget_week_pauses",
+        "read_widget_refresh_bindings",
+        "read_widget_refresh_rollover_setting",
+        "read_widget_refresh_today_habits",
+        "read_widget_refresh_today_schedule_versions",
+        "read_widget_refresh_today_pauses",
+        "read_widget_refresh_today_records",
+        "read_widget_refresh_reminder_configs",
+        "read_widget_refresh_reminder_times",
+        "read_widget_refresh_week_records_batch",
+        "read_widget_refresh_week_schedule_versions_batch",
+        "read_widget_refresh_week_pauses_batch",
+        "read_widget_record_habit",
+        "read_widget_record_schedule",
+        "read_widget_record_pause",
+        "read_widget_record_current",
+        "read_widget_record_operation",
+        "read_widget_record_generation",
+        "read_widget_requested_generation",
         "read_schema_metadata",
         "register_record_operation",
         "upsert_habit_record",
@@ -131,7 +165,7 @@ object DatabaseContract {
         "assignments",
     )
     private const val AUTHORITY_SHA256 =
-        "5b50803ef31e014077a31ecf8b8eb2ed9e59defda647b19db08af2af6d73bd08"
+        "5eb758066fdb32f366069dc3a1ff06b6fa6e791838dcb850d289530518fce6f1"
     private val fixedTableShapes = mapOf(
         SCHEMA_METADATA_TABLE to listOf(
             ColumnShape("singleton_id", "INTEGER", nullable = false, primaryKeyPosition = 1),
@@ -249,6 +283,9 @@ object DatabaseContract {
                 receiverFiredOperation = operation
             }
             systemRecoveryOperationShapes[id]?.let { expected ->
+                requireContract(operation == expected)
+            }
+            widgetOperationShapes[id]?.let { expected ->
                 requireContract(operation == expected)
             }
         }
@@ -430,6 +467,11 @@ object DatabaseContract {
     )
 
     private const val RECEIVER_TRANSACTION_ID = "receiver_delivery_claim"
+    private const val WIDGET_BINDING_UPSERT_TRANSACTION_ID = "widget_binding_upsert"
+    private const val WIDGET_BINDING_DELETE_TRANSACTION_ID = "widget_binding_delete"
+    private const val WIDGET_BINDING_ROLLBACK_TRANSACTION_ID = "widget_binding_rollback"
+    private const val WIDGET_BINDING_RECONCILE_TRANSACTION_ID = "widget_binding_reconcile"
+    private const val WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID = "widget_refresh_snapshot"
     private val receiverOrderedOperationIds = listOf(
         "read_receiver_trigger_scheduled_notification",
         "read_receiver_delivery_candidates",
@@ -528,6 +570,512 @@ object DatabaseContract {
                 assignment("status", literal("fired")),
                 assignment("updated_at_utc", parameter("updated_at_utc")),
             ),
+        ),
+    )
+    private val widgetBindingColumns = listOf(
+        "platform_widget_id",
+        "kind",
+        "habit_id",
+        "size_class",
+        "updated_at_utc",
+    )
+    private val widgetRecordColumns = listOf(
+        "habit_id",
+        "business_date",
+        "value_milli",
+        "is_complete",
+    )
+    private val widgetReceiptColumns = listOf(
+        "operation_id",
+        "habit_id",
+        "business_date",
+        "operation_type",
+        "operand_milli",
+        "applied_at_utc",
+        "write_source",
+    )
+    private val widgetDuplicateReceiptColumns = listOf(
+        "operation_id",
+        "habit_id",
+        "business_date",
+        "operation_type",
+        "operand_milli",
+        "write_source",
+    )
+    private val widgetScheduleColumns = listOf(
+        "id",
+        "habit_id",
+        "kind",
+        "weekdays_mask",
+        "weekly_target_days",
+        "daily_target_value_milli",
+        "effective_from",
+        "effective_until",
+    )
+    private val widgetPauseColumns = listOf("id", "habit_id", "starts_on", "ends_on")
+    private val widgetOperationShapes = mapOf(
+        "read_widget_bindings" to operationShape(
+            id = "read_widget_bindings",
+            action = "select",
+            transaction = "none",
+            table = "widget_bindings",
+            columns = widgetBindingColumns,
+            predicates = emptyList(),
+            resultCardinality = "many",
+        ),
+        "read_widget_binding_epoch" to operationShape(
+            id = "read_widget_binding_epoch",
+            action = "select",
+            transaction = WIDGET_BINDING_UPSERT_TRANSACTION_ID,
+            table = "widget_bindings",
+            columns = listOf("platform_widget_id", "updated_at_utc"),
+            predicates = listOf(
+                predicate(
+                    "platform_widget_id",
+                    "equals",
+                    parameter("platform_widget_id"),
+                ),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "read_widget_binding_habit" to operationShape(
+            id = "read_widget_binding_habit",
+            action = "select",
+            transaction = WIDGET_BINDING_UPSERT_TRANSACTION_ID,
+            table = "habits",
+            columns = listOf("id", "status"),
+            predicates = listOf(
+                predicate("id", "equals", parameter("habit_id")),
+                predicate("status", "equals", literal("active")),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "upsert_widget_binding" to operationShape(
+            id = "upsert_widget_binding",
+            action = "upsert_single",
+            transaction = WIDGET_BINDING_UPSERT_TRANSACTION_ID,
+            table = "widget_bindings",
+            columns = widgetBindingColumns,
+            predicates = listOf(
+                predicate(
+                    "platform_widget_id",
+                    "equals",
+                    parameter("platform_widget_id"),
+                ),
+            ),
+            resultCardinality = "exactly_one",
+            updateColumns = listOf("kind", "habit_id", "size_class", "updated_at_utc"),
+        ),
+        "read_widget_reconcile_binding" to operationShape(
+            id = "read_widget_reconcile_binding",
+            action = "select",
+            transaction = WIDGET_BINDING_RECONCILE_TRANSACTION_ID,
+            table = "widget_bindings",
+            columns = widgetBindingColumns,
+            predicates = listOf(
+                predicate("platform_widget_id", "equals", parameter("platform_widget_id")),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "read_widget_reconcile_habit" to operationShape(
+            id = "read_widget_reconcile_habit",
+            action = "select",
+            transaction = WIDGET_BINDING_RECONCILE_TRANSACTION_ID,
+            table = "habits",
+            columns = listOf("id", "status"),
+            predicates = listOf(
+                predicate("id", "equals", parameter("habit_id")),
+                predicate("status", "equals", literal("active")),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "reconcile_widget_binding" to operationShape(
+            id = "reconcile_widget_binding",
+            action = "upsert_single",
+            transaction = WIDGET_BINDING_RECONCILE_TRANSACTION_ID,
+            table = "widget_bindings",
+            columns = widgetBindingColumns,
+            predicates = listOf(
+                predicate("platform_widget_id", "equals", parameter("platform_widget_id")),
+            ),
+            resultCardinality = "exactly_one",
+            updateColumns = listOf("kind", "habit_id", "size_class", "updated_at_utc"),
+        ),
+        "delete_widget_binding" to operationShape(
+            id = "delete_widget_binding",
+            action = "delete_single",
+            transaction = WIDGET_BINDING_DELETE_TRANSACTION_ID,
+            table = "widget_bindings",
+            columns = listOf("platform_widget_id", "kind", "updated_at_utc"),
+            predicates = listOf(
+                predicate(
+                    "platform_widget_id",
+                    "equals",
+                    parameter("platform_widget_id"),
+                ),
+                predicate("kind", "equals", parameter("kind")),
+                predicate(
+                    "updated_at_utc",
+                    "equals",
+                    parameter("updated_at_utc"),
+                ),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "read_widget_rollback_habit" to operationShape(
+            id = "read_widget_rollback_habit",
+            action = "select",
+            transaction = WIDGET_BINDING_ROLLBACK_TRANSACTION_ID,
+            table = "habits",
+            columns = listOf("id", "status"),
+            predicates = listOf(
+                predicate("id", "equals", parameter("habit_id")),
+                predicate("status", "equals", literal("active")),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "rollback_delete_widget_binding" to operationShape(
+            id = "rollback_delete_widget_binding",
+            action = "delete_single",
+            transaction = WIDGET_BINDING_ROLLBACK_TRANSACTION_ID,
+            table = "widget_bindings",
+            columns = listOf("platform_widget_id", "kind", "updated_at_utc"),
+            predicates = listOf(
+                predicate("platform_widget_id", "equals", parameter("platform_widget_id")),
+                predicate("kind", "equals", parameter("kind")),
+                predicate("updated_at_utc", "equals", parameter("updated_at_utc")),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "rollback_restore_widget_binding" to operationShape(
+            id = "rollback_restore_widget_binding",
+            action = "insert_single",
+            transaction = WIDGET_BINDING_ROLLBACK_TRANSACTION_ID,
+            table = "widget_bindings",
+            columns = widgetBindingColumns,
+            predicates = listOf(
+                predicate("platform_widget_id", "equals", parameter("platform_widget_id")),
+            ),
+            resultCardinality = "exactly_one",
+        ),
+        "read_widget_reminder_configs" to operationShape(
+            id = "read_widget_reminder_configs",
+            action = "select",
+            transaction = "none",
+            table = "habit_reminder_configs",
+            columns = listOf(
+                "habit_id",
+                "enabled",
+                "follow_up_count",
+                "follow_up_interval_minutes",
+            ),
+            predicates = listOf(predicate("habit_id", "in", parameter("habit_ids"))),
+            resultCardinality = "many",
+        ),
+        "read_widget_reminder_times" to operationShape(
+            id = "read_widget_reminder_times",
+            action = "select",
+            transaction = "none",
+            table = "habit_reminder_times",
+            columns = listOf("id", "habit_id", "minute_of_day"),
+            predicates = listOf(predicate("habit_id", "in", parameter("habit_ids"))),
+            resultCardinality = "many",
+        ),
+        "read_widget_week_records" to operationShape(
+            id = "read_widget_week_records",
+            action = "select",
+            transaction = "none",
+            table = "habit_records",
+            columns = widgetRecordColumns,
+            predicates = listOf(
+                predicate("habit_id", "equals", parameter("habit_id")),
+                predicate("business_date", "greater_than_or_equal", parameter("week_start")),
+                predicate("business_date", "less_than_or_equal", parameter("week_end")),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_week_schedule_versions" to operationShape(
+            id = "read_widget_week_schedule_versions",
+            action = "select",
+            transaction = "none",
+            table = "habit_schedule_versions",
+            columns = widgetScheduleColumns,
+            predicates = listOf(
+                predicate("habit_id", "equals", parameter("habit_id")),
+                predicate("effective_from", "less_than_or_equal", parameter("week_end")),
+                predicate(
+                    "effective_until",
+                    "is_null_or_greater_than",
+                    parameter("week_start"),
+                ),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_week_pauses" to operationShape(
+            id = "read_widget_week_pauses",
+            action = "select",
+            transaction = "none",
+            table = "habit_pauses",
+            columns = widgetPauseColumns,
+            predicates = listOf(
+                predicate("habit_id", "equals", parameter("habit_id")),
+                predicate("starts_on", "less_than_or_equal", parameter("week_end")),
+                predicate(
+                    "ends_on",
+                    "is_null_or_greater_than_or_equal",
+                    parameter("week_start"),
+                ),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_bindings" to operationShape(
+            id = "read_widget_refresh_bindings",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "widget_bindings",
+            columns = widgetBindingColumns,
+            predicates = emptyList(),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_rollover_setting" to operationShape(
+            id = "read_widget_refresh_rollover_setting",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "app_settings",
+            columns = listOf("key", "value_json"),
+            predicates = listOf(predicate("key", "equals", literal("rollover_minute"))),
+            resultCardinality = "exactly_one",
+        ),
+        "read_widget_refresh_today_habits" to operationShape(
+            id = "read_widget_refresh_today_habits",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "habits",
+            columns = listOf(
+                "id", "name", "record_type", "unit", "target_value_milli",
+                "widget_step_milli", "color_token", "sort_order", "status", "starts_on",
+            ),
+            predicates = listOf(
+                predicate("status", "equals", literal("active")),
+                predicate("starts_on", "less_than_or_equal", parameter("business_date")),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_today_schedule_versions" to operationShape(
+            id = "read_widget_refresh_today_schedule_versions",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "habit_schedule_versions",
+            columns = widgetScheduleColumns,
+            predicates = listOf(
+                predicate("habit_id", "in", parameter("today_habit_ids")),
+                predicate("effective_from", "less_than_or_equal", parameter("business_date")),
+                predicate(
+                    "effective_until",
+                    "is_null_or_greater_than",
+                    parameter("business_date"),
+                ),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_today_pauses" to operationShape(
+            id = "read_widget_refresh_today_pauses",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "habit_pauses",
+            columns = listOf("habit_id", "starts_on", "ends_on"),
+            predicates = listOf(
+                predicate("habit_id", "in", parameter("today_habit_ids")),
+                predicate("starts_on", "less_than_or_equal", parameter("business_date")),
+                predicate(
+                    "ends_on",
+                    "is_null_or_greater_than_or_equal",
+                    parameter("business_date"),
+                ),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_today_records" to operationShape(
+            id = "read_widget_refresh_today_records",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "habit_records",
+            columns = widgetRecordColumns,
+            predicates = listOf(
+                predicate("habit_id", "in", parameter("today_habit_ids")),
+                predicate("business_date", "equals", parameter("business_date")),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_reminder_configs" to operationShape(
+            id = "read_widget_refresh_reminder_configs",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "habit_reminder_configs",
+            columns = listOf(
+                "habit_id", "enabled", "follow_up_count", "follow_up_interval_minutes",
+            ),
+            predicates = listOf(predicate("habit_id", "in", parameter("today_habit_ids"))),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_reminder_times" to operationShape(
+            id = "read_widget_refresh_reminder_times",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "habit_reminder_times",
+            columns = listOf("id", "habit_id", "minute_of_day"),
+            predicates = listOf(predicate("habit_id", "in", parameter("today_habit_ids"))),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_week_records_batch" to operationShape(
+            id = "read_widget_refresh_week_records_batch",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "habit_records",
+            columns = widgetRecordColumns,
+            predicates = listOf(
+                predicate("habit_id", "in", parameter("single_habit_ids")),
+                predicate("business_date", "greater_than_or_equal", parameter("week_start")),
+                predicate("business_date", "less_than_or_equal", parameter("week_end")),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_week_schedule_versions_batch" to operationShape(
+            id = "read_widget_refresh_week_schedule_versions_batch",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "habit_schedule_versions",
+            columns = widgetScheduleColumns,
+            predicates = listOf(
+                predicate("habit_id", "in", parameter("single_habit_ids")),
+                predicate("effective_from", "less_than_or_equal", parameter("week_end")),
+                predicate(
+                    "effective_until",
+                    "is_null_or_greater_than",
+                    parameter("week_start"),
+                ),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_refresh_week_pauses_batch" to operationShape(
+            id = "read_widget_refresh_week_pauses_batch",
+            action = "select",
+            transaction = WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+            table = "habit_pauses",
+            columns = widgetPauseColumns,
+            predicates = listOf(
+                predicate("habit_id", "in", parameter("single_habit_ids")),
+                predicate("starts_on", "less_than_or_equal", parameter("week_end")),
+                predicate(
+                    "ends_on",
+                    "is_null_or_greater_than_or_equal",
+                    parameter("week_start"),
+                ),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_record_habit" to operationShape(
+            id = "read_widget_record_habit",
+            action = "select",
+            transaction = "record_write",
+            table = "habits",
+            columns = listOf(
+                "id",
+                "record_type",
+                "target_value_milli",
+                "widget_step_milli",
+                "status",
+                "starts_on",
+            ),
+            predicates = listOf(
+                predicate("id", "equals", parameter("habit_id")),
+                predicate("status", "equals", literal("active")),
+                predicate("starts_on", "less_than_or_equal", parameter("business_date")),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "read_widget_record_schedule" to operationShape(
+            id = "read_widget_record_schedule",
+            action = "select",
+            transaction = "record_write",
+            table = "habit_schedule_versions",
+            columns = widgetScheduleColumns,
+            predicates = listOf(
+                predicate("habit_id", "equals", parameter("habit_id")),
+                predicate(
+                    "effective_from",
+                    "less_than_or_equal",
+                    parameter("business_date"),
+                ),
+                predicate(
+                    "effective_until",
+                    "is_null_or_greater_than",
+                    parameter("business_date"),
+                ),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "read_widget_record_pause" to operationShape(
+            id = "read_widget_record_pause",
+            action = "select",
+            transaction = "record_write",
+            table = "habit_pauses",
+            columns = widgetPauseColumns,
+            predicates = listOf(
+                predicate("habit_id", "equals", parameter("habit_id")),
+                predicate("starts_on", "less_than_or_equal", parameter("business_date")),
+                predicate(
+                    "ends_on",
+                    "is_null_or_greater_than_or_equal",
+                    parameter("business_date"),
+                ),
+            ),
+            resultCardinality = "many",
+        ),
+        "read_widget_record_current" to operationShape(
+            id = "read_widget_record_current",
+            action = "select",
+            transaction = "record_write",
+            table = "habit_records",
+            columns = widgetRecordColumns,
+            predicates = listOf(
+                predicate("habit_id", "equals", parameter("habit_id")),
+                predicate("business_date", "equals", parameter("business_date")),
+            ),
+            resultCardinality = "zero_or_one",
+        ),
+        "read_widget_record_operation" to operationShape(
+            id = "read_widget_record_operation",
+            action = "select",
+            transaction = "record_write",
+            table = "habit_record_operations",
+            columns = widgetReceiptColumns,
+            predicates = listOf(
+                predicate("operation_id", "equals", parameter("operation_id")),
+            ),
+            resultCardinality = "exactly_one",
+        ),
+        "read_widget_record_generation" to operationShape(
+            id = "read_widget_record_generation",
+            action = "select",
+            transaction = "record_write",
+            table = "reminder_runtime_state",
+            columns = listOf("singleton_id", "requested_generation"),
+            predicates = listOf(
+                predicate("singleton_id", "equals", literal(1L)),
+            ),
+            resultCardinality = "exactly_one",
+        ),
+        "read_widget_requested_generation" to operationShape(
+            id = "read_widget_requested_generation",
+            action = "select",
+            transaction = "none",
+            table = "reminder_runtime_state",
+            columns = listOf("singleton_id", "requested_generation"),
+            predicates = listOf(
+                predicate("singleton_id", "equals", literal(1L)),
+            ),
+            resultCardinality = "exactly_one",
         ),
     )
     private const val SYSTEM_RECOVERY_TRANSACTION_ID =
@@ -662,6 +1210,136 @@ object DatabaseContract {
         "relation" to "exact_successor",
         "maximumValue" to MAXIMUM_GENERATION,
     )
+    private val widgetRefreshSnapshotOperationIds = listOf(
+        "read_widget_refresh_bindings",
+        "read_widget_refresh_rollover_setting",
+        "read_widget_refresh_today_habits",
+        "read_widget_refresh_today_schedule_versions",
+        "read_widget_refresh_today_pauses",
+        "read_widget_refresh_today_records",
+        "read_widget_refresh_reminder_configs",
+        "read_widget_refresh_reminder_times",
+        "read_widget_refresh_week_records_batch",
+        "read_widget_refresh_week_schedule_versions_batch",
+        "read_widget_refresh_week_pauses_batch",
+    )
+    private val widgetRefreshSnapshotSql = mapOf(
+        "read_widget_refresh_bindings" to
+            "SELECT platform_widget_id, kind, habit_id, size_class, updated_at_utc " +
+            "FROM widget_bindings",
+        "read_widget_refresh_rollover_setting" to
+            "SELECT key, value_json FROM app_settings WHERE key = 'rollover_minute'",
+        "read_widget_refresh_today_habits" to
+            "SELECT id, name, record_type, unit, target_value_milli, widget_step_milli, " +
+            "color_token, sort_order, status, starts_on FROM habits " +
+            "WHERE status = 'active' AND starts_on <= ?",
+        "read_widget_refresh_today_schedule_versions" to
+            "SELECT id, habit_id, kind, weekdays_mask, weekly_target_days, " +
+            "daily_target_value_milli, effective_from, effective_until " +
+            "FROM habit_schedule_versions WHERE habit_id IN " +
+            "(SELECT value FROM json_each(?)) AND effective_from <= ? " +
+            "AND (effective_until IS NULL OR effective_until > ?)",
+        "read_widget_refresh_today_pauses" to
+            "SELECT habit_id, starts_on, ends_on FROM habit_pauses WHERE habit_id IN " +
+            "(SELECT value FROM json_each(?)) AND starts_on <= ? " +
+            "AND (ends_on IS NULL OR ends_on >= ?)",
+        "read_widget_refresh_today_records" to
+            "SELECT habit_id, business_date, value_milli, is_complete FROM habit_records " +
+            "WHERE habit_id IN (SELECT value FROM json_each(?)) AND business_date = ?",
+        "read_widget_refresh_reminder_configs" to
+            "SELECT habit_id, enabled, follow_up_count, follow_up_interval_minutes " +
+            "FROM habit_reminder_configs WHERE habit_id IN " +
+            "(SELECT value FROM json_each(?))",
+        "read_widget_refresh_reminder_times" to
+            "SELECT id, habit_id, minute_of_day FROM habit_reminder_times " +
+            "WHERE habit_id IN (SELECT value FROM json_each(?))",
+        "read_widget_refresh_week_records_batch" to
+            "SELECT habit_id, business_date, value_milli, is_complete FROM habit_records " +
+            "WHERE habit_id IN (SELECT value FROM json_each(?)) " +
+            "AND business_date >= ? AND business_date <= ?",
+        "read_widget_refresh_week_schedule_versions_batch" to
+            "SELECT id, habit_id, kind, weekdays_mask, weekly_target_days, " +
+            "daily_target_value_milli, effective_from, effective_until " +
+            "FROM habit_schedule_versions WHERE habit_id IN " +
+            "(SELECT value FROM json_each(?)) AND effective_from <= ? " +
+            "AND (effective_until IS NULL OR effective_until > ?)",
+        "read_widget_refresh_week_pauses_batch" to
+            "SELECT id, habit_id, starts_on, ends_on FROM habit_pauses " +
+            "WHERE habit_id IN (SELECT value FROM json_each(?)) AND starts_on <= ? " +
+            "AND (ends_on IS NULL OR ends_on >= ?)",
+    )
+    private val widgetRefreshSnapshotTransactionShape = mapOf(
+        "id" to WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID,
+        "mode" to "short",
+        "atomic" to true,
+        "readOnly" to true,
+        "orderedOperationIds" to widgetRefreshSnapshotOperationIds,
+        "optionalOperationGroups" to listOf(
+            mapOf(
+                "condition" to "has_live_today_and_active_habits",
+                "whenFalse" to "skip_group",
+                "operationIds" to widgetRefreshSnapshotOperationIds.subList(3, 8),
+            ),
+            mapOf(
+                "condition" to "has_bound_live_single",
+                "whenFalse" to "skip_group",
+                "operationIds" to widgetRefreshSnapshotOperationIds.subList(8, 11),
+            ),
+        ),
+        "maximumExecutionsPerOperation" to 1L,
+        "jsonArrayParameters" to listOf(
+            widgetRefreshJsonArrayParameter("today_habit_ids"),
+            widgetRefreshJsonArrayParameter("single_habit_ids"),
+        ),
+        "sameSourceBindings" to listOf(
+            sameSourceBinding(
+                "business_date",
+                listOf(
+                    "read_widget_refresh_today_habits" to "starts_on",
+                    "read_widget_refresh_today_schedule_versions" to "effective_from",
+                    "read_widget_refresh_today_schedule_versions" to "effective_until",
+                    "read_widget_refresh_today_pauses" to "starts_on",
+                    "read_widget_refresh_today_pauses" to "ends_on",
+                    "read_widget_refresh_today_records" to "business_date",
+                ),
+            ),
+            sameSourceBinding(
+                "today_habit_ids",
+                listOf(
+                    "read_widget_refresh_today_schedule_versions" to "habit_id",
+                    "read_widget_refresh_today_pauses" to "habit_id",
+                    "read_widget_refresh_today_records" to "habit_id",
+                    "read_widget_refresh_reminder_configs" to "habit_id",
+                    "read_widget_refresh_reminder_times" to "habit_id",
+                ),
+            ),
+            sameSourceBinding(
+                "single_habit_ids",
+                listOf(
+                    "read_widget_refresh_week_records_batch" to "habit_id",
+                    "read_widget_refresh_week_schedule_versions_batch" to "habit_id",
+                    "read_widget_refresh_week_pauses_batch" to "habit_id",
+                ),
+            ),
+            sameSourceBinding(
+                "week_start",
+                listOf(
+                    "read_widget_refresh_week_records_batch" to "business_date",
+                    "read_widget_refresh_week_schedule_versions_batch" to "effective_until",
+                    "read_widget_refresh_week_pauses_batch" to "ends_on",
+                ),
+            ),
+            sameSourceBinding(
+                "week_end",
+                listOf(
+                    "read_widget_refresh_week_records_batch" to "business_date",
+                    "read_widget_refresh_week_schedule_versions_batch" to "effective_from",
+                    "read_widget_refresh_week_pauses_batch" to "starts_on",
+                ),
+            ),
+        ),
+        "exactSqlByOperationId" to widgetRefreshSnapshotSql,
+    )
     private val transactionShapes = mapOf(
         "record_write" to mapOf(
             "id" to "record_write",
@@ -669,16 +1347,188 @@ object DatabaseContract {
             "atomic" to true,
             "orderedOperationIds" to listOf(
                 "register_record_operation",
+                "read_widget_record_operation",
+                "read_widget_record_habit",
+                "read_widget_record_schedule",
+                "read_widget_record_pause",
+                "read_widget_record_current",
+                "read_widget_record_generation",
                 "upsert_habit_record",
             ),
-            "duplicateOperationBehavior" to "no_op_entire_transaction",
-            "maxAggregateRows" to 1L,
+            "duplicateOperationBehavior" to "validate_receipt_then_no_op",
+            "duplicateValidationOperationId" to "read_widget_record_operation",
+            "duplicateValidationColumns" to widgetDuplicateReceiptColumns,
+            "duplicateStopsAfterOperationId" to "read_widget_record_operation",
+            "affectedRowsByOutcome" to mapOf(
+                "applied" to mapOf(
+                    "register_record_operation" to 1L,
+                    "upsert_habit_record" to 1L,
+                    "total" to 2L,
+                ),
+                "duplicate" to mapOf(
+                    "register_record_operation" to 0L,
+                    "upsert_habit_record" to 0L,
+                    "total" to 0L,
+                ),
+            ),
+            "rollbackOnUnexpectedAffectedRows" to true,
+            "duplicateOperationAdvancesGeneration" to false,
+            "generationAdvanceAuthority" to "schema_v3_habit_records_trigger",
             "sameSourceBindings" to listOf(
                 recordWriteBinding("habit_id"),
                 recordWriteBinding("business_date"),
                 recordWriteBinding("write_source"),
             ),
         ),
+        WIDGET_BINDING_UPSERT_TRANSACTION_ID to mapOf(
+            "id" to WIDGET_BINDING_UPSERT_TRANSACTION_ID,
+            "mode" to "short",
+            "atomic" to true,
+            "orderedOperationIds" to listOf(
+                "read_widget_binding_epoch",
+                "read_widget_binding_habit",
+                "upsert_widget_binding",
+            ),
+            "expectedAffectedRowsPerWrite" to 1L,
+            "rollbackOnUnexpectedAffectedRows" to true,
+            "exactSql" to WIDGET_BINDING_UPSERT_SQL,
+            "sameSourceBindings" to listOf(
+                mapOf(
+                    "source" to mapOf(
+                        "source" to "parameter",
+                        "parameter" to "habit_id",
+                    ),
+                    "targets" to listOf(
+                        mapOf(
+                            "operationId" to "read_widget_binding_habit",
+                            "column" to "id",
+                        ),
+                        mapOf(
+                            "operationId" to "upsert_widget_binding",
+                            "column" to "habit_id",
+                        ),
+                    ),
+                ),
+                mapOf(
+                    "source" to mapOf(
+                        "source" to "parameter",
+                        "parameter" to "platform_widget_id",
+                    ),
+                    "targets" to listOf(
+                        mapOf(
+                            "operationId" to "read_widget_binding_epoch",
+                            "column" to "platform_widget_id",
+                        ),
+                        mapOf(
+                            "operationId" to "upsert_widget_binding",
+                            "column" to "platform_widget_id",
+                        ),
+                    ),
+                ),
+            ),
+        ),
+        WIDGET_BINDING_RECONCILE_TRANSACTION_ID to mapOf(
+            "id" to WIDGET_BINDING_RECONCILE_TRANSACTION_ID,
+            "mode" to "short",
+            "atomic" to true,
+            "orderedOperationIds" to listOf(
+                "read_widget_reconcile_binding",
+                "read_widget_reconcile_habit",
+                "reconcile_widget_binding",
+            ),
+            "maximumExecutionsPerOperation" to 1L,
+            "closedBranches" to listOf(
+                mapOf(
+                    "outcome" to "stale",
+                    "operationIds" to listOf("read_widget_reconcile_binding"),
+                ),
+                mapOf(
+                    "outcome" to "applied_today",
+                    "operationIds" to listOf(
+                        "read_widget_reconcile_binding",
+                        "reconcile_widget_binding",
+                    ),
+                ),
+                mapOf(
+                    "outcome" to "applied_single",
+                    "operationIds" to listOf(
+                        "read_widget_reconcile_binding",
+                        "read_widget_reconcile_habit",
+                        "reconcile_widget_binding",
+                    ),
+                ),
+            ),
+            "expectedSnapshotColumns" to widgetBindingColumns,
+            "absenceIsExpectedSnapshot" to true,
+            "affectedRowsByOutcome" to mapOf(
+                "stale" to mapOf("reconcile_widget_binding" to 0L, "total" to 0L),
+                "applied_today" to mapOf("reconcile_widget_binding" to 1L, "total" to 1L),
+                "applied_single" to mapOf("reconcile_widget_binding" to 1L, "total" to 1L),
+            ),
+            "rollbackOnUnexpectedAffectedRows" to true,
+            "exactSql" to WIDGET_BINDING_UPSERT_SQL,
+            "sameSourceBindings" to listOf(
+                sameSourceBinding(
+                    "platform_widget_id",
+                    listOf(
+                        "read_widget_reconcile_binding" to "platform_widget_id",
+                        "reconcile_widget_binding" to "platform_widget_id",
+                    ),
+                ),
+                sameSourceBinding(
+                    "habit_id",
+                    listOf(
+                        "read_widget_reconcile_habit" to "id",
+                        "reconcile_widget_binding" to "habit_id",
+                    ),
+                ),
+            ),
+        ),
+        WIDGET_BINDING_DELETE_TRANSACTION_ID to mapOf(
+            "id" to WIDGET_BINDING_DELETE_TRANSACTION_ID,
+            "mode" to "short",
+            "atomic" to true,
+            "orderedOperationIds" to listOf("delete_widget_binding"),
+            "minimumAffectedRowsPerWrite" to 0L,
+            "maximumAffectedRowsPerWrite" to 1L,
+            "rollbackOnUnexpectedAffectedRows" to true,
+        ),
+        WIDGET_BINDING_ROLLBACK_TRANSACTION_ID to mapOf(
+            "id" to WIDGET_BINDING_ROLLBACK_TRANSACTION_ID,
+            "mode" to "short",
+            "atomic" to true,
+            "orderedOperationIds" to listOf(
+                "read_widget_rollback_habit",
+                "rollback_delete_widget_binding",
+                "rollback_restore_widget_binding",
+            ),
+            "optionalOperationIds" to listOf(
+                "read_widget_rollback_habit",
+                "rollback_restore_widget_binding",
+            ),
+            "affectedRowsByOutcome" to mapOf(
+                "stale" to mapOf(
+                    "rollback_delete_widget_binding" to 0L,
+                    "rollback_restore_widget_binding" to 0L,
+                    "total" to 0L,
+                ),
+                "removed" to mapOf(
+                    "rollback_delete_widget_binding" to 1L,
+                    "rollback_restore_widget_binding" to 0L,
+                    "total" to 1L,
+                ),
+                "restored" to mapOf(
+                    "rollback_delete_widget_binding" to 1L,
+                    "rollback_restore_widget_binding" to 1L,
+                    "total" to 2L,
+                ),
+            ),
+            "rollbackOnUnexpectedAffectedRows" to true,
+            "restoreRequiresDeleteAffectedRows" to 1L,
+            "exactDeleteSql" to WIDGET_BINDING_ROLLBACK_DELETE_SQL,
+            "exactRestoreSql" to WIDGET_BINDING_ROLLBACK_RESTORE_SQL,
+        ),
+        WIDGET_REFRESH_SNAPSHOT_TRANSACTION_ID to widgetRefreshSnapshotTransactionShape,
         RECEIVER_TRANSACTION_ID to mapOf(
             "id" to RECEIVER_TRANSACTION_ID,
             "mode" to "short",
@@ -752,11 +1602,48 @@ object DatabaseContract {
         "operand" to operand,
     )
 
+    private fun operationShape(
+        id: String,
+        action: String,
+        transaction: String,
+        table: String,
+        columns: List<String>,
+        predicates: List<Map<String, Any?>>,
+        resultCardinality: String,
+        updateColumns: List<String> = emptyList(),
+    ): Map<String, Any?> = mapOf(
+        "id" to id,
+        "action" to action,
+        "transaction" to transaction,
+        "table" to table,
+        "columns" to columns,
+        "predicates" to predicates,
+        "resultCardinality" to resultCardinality,
+        "updateColumns" to updateColumns,
+    )
+
     private fun parameter(name: String): Map<String, Any?> =
         mapOf("source" to "parameter", "parameter" to name)
 
     private fun literal(value: Any?): Map<String, Any?> =
         mapOf("source" to "literal", "value" to value)
+
+    private const val WIDGET_BINDING_UPSERT_SQL =
+        "INSERT INTO widget_bindings " +
+            "(platform_widget_id, kind, habit_id, size_class, updated_at_utc) " +
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT(platform_widget_id) DO UPDATE SET " +
+            "kind = excluded.kind, habit_id = excluded.habit_id, " +
+            "size_class = excluded.size_class, updated_at_utc = CASE " +
+            "WHEN widget_bindings.updated_at_utc = 9223372036854775807 THEN NULL " +
+            "WHEN excluded.updated_at_utc <= widget_bindings.updated_at_utc " +
+            "THEN widget_bindings.updated_at_utc + 1 ELSE excluded.updated_at_utc END"
+    private const val WIDGET_BINDING_ROLLBACK_DELETE_SQL =
+        "DELETE FROM widget_bindings WHERE platform_widget_id = ? " +
+            "AND kind = ? AND updated_at_utc = ?"
+    private const val WIDGET_BINDING_ROLLBACK_RESTORE_SQL =
+        "INSERT INTO widget_bindings " +
+            "(platform_widget_id, kind, habit_id, size_class, updated_at_utc) " +
+            "VALUES (?, ?, ?, ?, ?)"
 
     private fun parameterShape(name: String, type: String): Map<String, Any?> =
         mapOf("name" to name, "type" to type, "nullable" to false)
@@ -816,13 +1703,74 @@ object DatabaseContract {
         value: Map<String, Any?>,
     ): Map<String, Any?> = mapOf("column" to column, "value" to value)
 
-    private fun recordWriteBinding(parameter: String): Map<String, Any?> = mapOf(
-        "source" to mapOf("source" to "parameter", "parameter" to parameter),
-        "targets" to listOf(
-            mapOf("operationId" to "register_record_operation", "column" to parameter),
-            mapOf("operationId" to "upsert_habit_record", "column" to parameter),
-        ),
+    private fun widgetRefreshJsonArrayParameter(parameter: String): Map<String, Any?> = mapOf(
+        "parameter" to parameter,
+        "acceptedJsonType" to "array",
+        "elementType" to "non_blank_string",
+        "minimumItems" to 1L,
+        "maximumItems" to 500L,
+        "uniqueItems" to true,
+        "rejectUnknownFields" to true,
     )
+
+    private fun sameSourceBinding(
+        parameter: String,
+        targets: List<Pair<String, String>>,
+    ): Map<String, Any?> = mapOf(
+        "source" to mapOf("source" to "parameter", "parameter" to parameter),
+        "targets" to targets.map { (operationId, column) ->
+            mapOf("operationId" to operationId, "column" to column)
+        },
+    )
+
+    private fun recordWriteBinding(parameter: String): Map<String, Any?> {
+        val targets = when (parameter) {
+            "habit_id" -> listOf(
+                mapOf("operationId" to "register_record_operation", "column" to "habit_id"),
+                mapOf("operationId" to "read_widget_record_operation", "column" to "habit_id"),
+                mapOf("operationId" to "read_widget_record_habit", "column" to "id"),
+                mapOf("operationId" to "read_widget_record_schedule", "column" to "habit_id"),
+                mapOf("operationId" to "read_widget_record_pause", "column" to "habit_id"),
+                mapOf("operationId" to "read_widget_record_current", "column" to "habit_id"),
+                mapOf("operationId" to "upsert_habit_record", "column" to "habit_id"),
+            )
+            "business_date" -> listOf(
+                mapOf(
+                    "operationId" to "register_record_operation",
+                    "column" to "business_date",
+                ),
+                mapOf(
+                    "operationId" to "read_widget_record_operation",
+                    "column" to "business_date",
+                ),
+                mapOf("operationId" to "read_widget_record_habit", "column" to "starts_on"),
+                mapOf(
+                    "operationId" to "read_widget_record_schedule",
+                    "column" to "effective_from",
+                ),
+                mapOf(
+                    "operationId" to "read_widget_record_schedule",
+                    "column" to "effective_until",
+                ),
+                mapOf("operationId" to "read_widget_record_pause", "column" to "starts_on"),
+                mapOf("operationId" to "read_widget_record_pause", "column" to "ends_on"),
+                mapOf(
+                    "operationId" to "read_widget_record_current",
+                    "column" to "business_date",
+                ),
+                mapOf("operationId" to "upsert_habit_record", "column" to "business_date"),
+            )
+            else -> listOf(
+                mapOf("operationId" to "register_record_operation", "column" to parameter),
+                mapOf("operationId" to "read_widget_record_operation", "column" to parameter),
+                mapOf("operationId" to "upsert_habit_record", "column" to parameter),
+            )
+        }
+        return mapOf(
+            "source" to mapOf("source" to "parameter", "parameter" to parameter),
+            "targets" to targets,
+        )
+    }
 }
 
 internal object StrictJson {

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dailygram_widget_configure_title">选择单习惯小组件</string>
+    <string name="dailygram_widget_configure_loading">正在读取习惯</string>
+    <string name="dailygram_widget_configure_choose">选择一个习惯</string>
+    <string name="dailygram_widget_configure_empty">没有可配置的习惯</string>
+    <string name="dailygram_widget_configure_database_missing">请先打开 DailyGram</string>
+    <string name="dailygram_widget_configure_database_busy">数据库忙，请稍后重试</string>
+    <string name="dailygram_widget_configure_saving">正在保存</string>
+    <string name="dailygram_widget_configure_stale">配置已变化，请重新选择</string>
+    <string name="dailygram_widget_configure_rollback_pending">正在恢复上次配置，请稍候</string>
+    <string name="dailygram_widget_configure_cancel">取消</string>
+    <string name="dailygram_widget_configure_save">保存</string>
+    <string name="dailygram_widget_configure_habit_description">选择习惯：%1$s</string>
+</resources>

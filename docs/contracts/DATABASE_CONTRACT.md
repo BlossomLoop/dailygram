@@ -25,6 +25,12 @@ Kotlin 只能执行 JSON `allowedOperations` 中 action、table、columns、pred
 - 按 `(habit_id, business_date)` 读取单习惯当前 record；
 - 只读取 `app_settings.key = rollover_minute`；
 - 按 `platform_widget_id` 读取对应 widget binding；
+- 读取全部 widget bindings，并分别用固定的 `widget_binding_upsert` / `widget_binding_reconcile` / `widget_binding_delete` / `widget_binding_rollback` 短事务保存、CAS 对账、删除或补偿单条 binding；reconcile 必须先按完整 binding snapshot（含 absence）比较，仅匹配时按 Today/Single 封闭分支校验 active habit 并影响 `1` 行，stale 分支不得写；upsert 必须在同一事务内先校验目标 habit 为 active，再影响 `1` 行，delete 只允许影响 `0..1` 行；
+- 按固定 habit ID 集合读取 widget projection 所需 reminder config/time；按单一 habit 与闭合 `[week_start, week_end]` 读取整周 records，并按同一周范围读取有效 schedule/pause；
+- 全局 widget 刷新只能进入 `widget_refresh_snapshot` 短只读事务，按固定顺序最多各执行一次 bindings、rollover、active habits、Today schedules/pauses/records/reminder config/times 与 Single week records/schedules/pauses 集合查询；没有 live Today 或 active habit 时跳过完整 Today 可选组，没有已绑定 live Single 时跳过完整 Single 可选组。实际进入可选组时，Today/Single 的 habit ID 都必须编码为非空、去重、纯字符串 JSON array，最多 500 项；非数组、空白、重复、额外字段或超限一律封闭失败，不得截断。超过 500 项属于确定性终止错误，不得安排 database-busy/global-refresh 重试。`business_date`、`week_start`、`week_end` 与两组 habit IDs 必须按 `sameSourceBindings` 复用于同一事务内全部 predicate，11 条 SQL 由 `exactSqlByOperationId` 冻结；
+- `record_write` 登记 receipt 后按同一 `operation_id` 回读 `habit_record_operations` 全部七个字段，用于新操作与 duplicate 的完整身份核对；
+- 新 widget record 在 UPSERT 前必须于同一 `record_write` 事务读取 runtime singleton `1` 的 generation；其类型必须为 INTEGER 且小于 Int64 上限，防止 schema trigger 的 `+1` 提升为 REAL；
+- widget record 提交后或 duplicate 重放时，使用事务外 `read_widget_requested_generation` 仅读取 runtime singleton `1` 的 `singleton_id + requested_generation`，不得复用带推进语义的系统恢复 operation；
 - 按 singleton `1` 读取 schema metadata。
 - 按固定 `scheduled` 状态与 UTC 边界读取到期或未来提醒投影；系统恢复专用读取只返回 `fire_at_utc > now_utc`，等于当前时刻的提醒不纳入 BOOT 恢复；
 - Receiver 仅在 `receiver_delivery_claim` 短事务中，按触发稳定 ID/revision 读取锚点，并按同一 `owner_type + owner_id + business_date` 读取已经到期的 `scheduled` 候选；
@@ -39,9 +45,12 @@ Kotlin 只能执行 JSON `allowedOperations` 中 action、table、columns、pred
 原生快捷动作只能执行 `record_write` 短原子事务，且顺序固定：
 
 1. 以 `operation_id` 向 `habit_record_operations` 执行 insert-if-absent；
-2. 仅当第一步成功登记新 operation ID 时，按 `(habit_id, business_date)` UPSERT 一条 `habit_records` 聚合记录。
+2. 紧接着执行 `read_widget_record_operation`，回读 `operation_id`、`habit_id`、`business_date`、`operation_type`、`operand_milli`、`applied_at_utc`、`write_source` 七列；其中 `applied_at_utc` 是首次接收后生成的非负写入元数据，回读时只做类型与非负校验，不接受外部输入；其余六列与本次 trigger 逐字段核对；
+3. 新 operation 继续依次执行 `read_widget_record_habit`、`read_widget_record_schedule`、`read_widget_record_pause`、`read_widget_record_current` 四个固定校验读取；duplicate 只有完整 receipt 身份一致时才在回读后停止；
+4. 执行 `read_widget_record_generation`，严格校验 singleton、INTEGER 类型及 generation 小于 Int64 上限；
+5. 校验全部通过后，按 `(habit_id, business_date)` UPSERT 一条 `habit_records` 聚合记录。
 
-重复 `operation_id` 使整个动作 no-op，不得再次修改聚合记录。事务最多影响一条 `habit_records`。UPSERT 插入字段必须与 JSON 中 `upsert_habit_record.columns` 完全一致；冲突更新只允许：
+重复 `operation_id` 且 receipt 任一字段不一致时必须回滚并返回契约失败；完全一致时为 no-op，不执行四个业务校验读取、不再次修改聚合记录，也不重复推进 generation。`affectedRowsByOutcome` 只描述 DML 影响行：applied 固定为 receipt `1` + record `1` = total `2`，duplicate 固定为 receipt `0` + record `0` = total `0`；SELECT 结果行不计入该总数。任何 outcome 的步骤或 total 不符都整体回滚。generation 只由 schema v3 的 `habit_records` trigger 推进，Kotlin gateway 不直接写 generation；事务提交后才允许读取最新 requested generation 并 enqueue。UPSERT 插入字段必须与 JSON 中 `upsert_habit_record.columns` 完全一致；冲突更新只允许：
 
 - `value_milli`
 - `is_complete`
@@ -52,7 +61,7 @@ Kotlin 只能执行 JSON `allowedOperations` 中 action、table、columns、pred
 
 `habit_id`、`business_date` 和 `created_at_utc` 不得在冲突更新中被覆盖。任何 UPSERT 字段、类型、主键或 schema mismatch 都必须拒绝整个事务，不得降级为部分写入。
 
-`record_write.sameSourceBindings` 是可执行契约的一部分：`habit_id`、`business_date`、`write_source` 各自只能来自一个同名 transaction parameter，并必须把同一个值同时绑定到 register 与 upsert 两步的同名列。网关不得为两步分别接收或改写这三个值。
+`record_write.sameSourceBindings` 是可执行契约的一部分：`habit_id`、`business_date`、`write_source` 各自只能来自一个同名 transaction parameter。`habit_id` 必须覆盖 receipt insert、receipt read、四个 validation reads 与 upsert；`business_date` 必须同时绑定 receipt insert/read、habit 的 `starts_on`、schedule 的 `effective_from/effective_until`、pause 的 `starts_on/ends_on`、current record 与 upsert；`write_source` 必须同时绑定 receipt insert/read 与 upsert。网关不得为任一步骤分别接收或改写这三个值。
 
 M4 原生提醒只有以下额外写能力：
 
@@ -66,6 +75,10 @@ M4 原生提醒只有以下额外写能力：
 - `system_recovery_record_and_advance` 必须先执行固定 `read_system_recovery_generation`，`system_generation_advance` 必须先执行固定 `read_system_generation`；两者都只投影 singleton `1` 的 `singleton_id + requested_generation`，并在各自事务内位于任何写操作之前。随后 `record_system_recovery_and_advance_generation` 与 `advance_system_generation` 只按同一 expected generation 执行 CAS，并把值精确写为 `expected + 1`。`Long.MAX_VALUE` 必须在任何写入前拒绝，不能依赖 SQLite 数值提升或溢出行为。
 - `package_replaced` 不属于恢复事件 allowlist，只执行 `system_generation_advance`；该事务仅推进 generation，不修改 `last_recovery_event` 或 `last_recovery_at_utc`。重复失败 identity、超过 `128` 项、CAS 冲突或 busy 都必须以封闭错误失败且不得留下部分写。
 
+M5 widget binding 使用三个短原子事务：`widget_binding_upsert` 固定按 `read_widget_binding_epoch -> read_widget_binding_habit -> upsert_widget_binding` 执行；首个读取把同一 `platform_widget_id` 的事务内现有 epoch 纳入持久 epoch 分配，第二个读取把同一个 `habit_id` 绑定到 active-habit 校验与写入，写入必须影响 `1` 行。SharedPreferences epoch 必须在写数据库前以同步 `commit()` 持久化，且新值严格大于 requested time、同 widget-kind 已持久值和事务内现有 row 值；commit 失败或任一上界为 Int64 最大值时不得写数据库。`exactSql` 继续冻结冲突更新时间戳防御：新行使用已分配 epoch，冲突行在 incoming 不大于现值时写为现值加一，现值已为 Int64 上限时利用非空约束使整个语句失败并回滚。`widget_binding_delete` 固定执行 `delete_widget_binding`，按同一份 `platform_widget_id + kind + updated_at_utc` 条件身份删除且只允许影响 `0..1` 行，避免旧清理重试删除 ID 复用后的新 binding；删除不得清理持久 epoch。
+
+配置保存后的 provider refresh 若失败，必须进入专属 `widget_binding_rollback`：可选读取原 habit 的 active 状态后，以 `platform_widget_id + kind + failed_applied_epoch` 的完整身份执行冻结的 conditional delete；delete 为 `0` 时 outcome 为 `stale` 且不得 restore，delete 为 `1` 且没有可恢复的 active 原 habit 时 outcome 为 `removed`，delete 为 `1` 且原 habit 仍 active 时才允许用冻结的 insert SQL 恢复原 habit/size，并分配严格更大的 epoch，outcome 为 `restored`。delete 与 restore 必须处于同一短事务，影响行只允许 `0/1/2` 三种冻结组合，任一步越界整体回滚；不得用先 delete 后另起 upsert 事务模拟补偿。today binding 的 `habit_id = null` 允许 upsert 校验读取返回 `0` 行；single binding 必须由实现要求恰好返回 `1` 行。所有事务都不能接受外部 SQL、列名或 predicate。
+
 这些 operation ID 由网关映射到固定 SQL；调用方不能提供目标表、列、operator、状态 literal 或 SQL 片段。所有 `update_conditional` operation 都必须声明完整的 typed `parameters` 和 `assignments`；字段缺失、参数未声明、类型不匹配、列集合不闭合或不满足 `allowedValues` 时，网关必须拒绝加载契约。影响行数不满足契约时必须拒绝展示或更新。
 
 Receiver 广播必须同时匹配固定 action、data URI、稳定 ID、revision、fire/expires UTC、payload version 和 payload JSON extras；extras 只用于触发身份交叉验证，不得替代数据库 payload 快照。重复广播、旧 revision、`cancel_pending`、缺失锚点或尚未到期均为无展示 no-op。通知权限或 app overall 关闭时只允许对触发行执行既有 `permission_blocked` suppression；固定渠道关闭时只允许写 `channel_blocked`。数据库或 payload 契约错误不得展示；通知平台调用在 fired 提交后失败时不回滚、不补发，只记录不含通知正文或习惯名称的封闭错误码。
@@ -76,9 +89,11 @@ Receiver 必须在调用 `goAsync` 前完成严格广播解析。异步处理固
 
 ## 明确禁止
 
-Kotlin 不得修改 `habits`、`habit_schedule_versions`、`habit_pauses`、`habit_reminder_configs`、`habit_reminder_times`、`notification_cancellation_debts`、`widget_bindings`、`app_settings` 或 `schema_metadata`；不得无条件写 `scheduled_notifications`、写入敏感 runtime 数据、删除 record/operation 历史、批量删除、执行迁移、修改 `PRAGMA user_version`、执行任意 SQL，或绕过 operation receipt 单独写 record。
+Kotlin 不得修改 `habits`、`habit_schedule_versions`、`habit_pauses`、`habit_reminder_configs`、`habit_reminder_times`、`notification_cancellation_debts`、`app_settings` 或 `schema_metadata`；不得绕过固定 `widget_binding_upsert` / `widget_binding_delete` / `widget_binding_rollback` 事务修改 `widget_bindings`，不得无条件写 `scheduled_notifications`、写入敏感 runtime 数据、删除 record/operation 历史、批量删除、执行迁移、修改 `PRAGMA user_version`、执行任意 SQL，或绕过 operation receipt 单独写 record。
 
 JSON 白名单是封闭集合。未知字段、重复 object key、重复表/列/operation ID 或未声明能力都视为契约损坏，测试和网关加载必须失败。
+
+`test/fixtures/widgets/widget_rules_v1.json` 是 Dart/Kotlin 共用的 M5 规则向量，只冻结 business date 与 projection 输入/期望，不实现 gateway 或 RemoteViews。fixture 覆盖换日前后、UTC、Asia/Shanghai、DST gap/overlap、四种记录类型、weekly weekdays/quota、暂停、达标、overflow、today 排序和 small/medium/large size class；Dart loader 对未知字段、duplicate key、越界 Int64 和未知 enum fail closed，Kotlin JVM 测试必须真实复制、读取并校验同一文件。
 
 ## 迁移与未来版本门禁
 

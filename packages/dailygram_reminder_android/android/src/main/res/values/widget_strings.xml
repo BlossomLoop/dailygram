@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dailygram_widget_today_title">今日习惯</string>
+    <string name="dailygram_widget_single_title">单习惯</string>
+    <string name="dailygram_widget_empty">今天没有待记录习惯</string>
+    <string name="dailygram_widget_loading">正在刷新</string>
+    <string name="dailygram_widget_error">暂时无法读取</string>
+    <string name="dailygram_widget_upgrade">打开应用完成升级</string>
+    <string name="dailygram_widget_reconfigure">请重新配置</string>
+    <string name="dailygram_widget_description">DailyGram 小组件</string>
+    <string name="dailygram_widget_status_icon">小组件状态</string>
+</resources>

@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import com.dailygram.reminder.notification.AndroidReminderCapabilitySource
 import com.dailygram.reminder.scheduler.AlarmCancelCode
@@ -18,6 +20,13 @@ import com.dailygram.reminder.scheduler.AlarmScheduleMode
 import com.dailygram.reminder.scheduler.AndroidAlarmGateway
 import com.dailygram.reminder.scheduler.DailygramAlarmScheduler
 import com.dailygram.reminder.scheduler.ReminderScheduleArguments
+import com.dailygram.reminder.widget.WidgetLaunchAsync
+import com.dailygram.reminder.widget.WidgetLaunchMainThreadNotifier
+import com.dailygram.reminder.widget.WidgetLaunchOwnershipValidator
+import com.dailygram.reminder.widget.WidgetLaunchPluginBridge
+import com.dailygram.reminder.widget.WidgetLaunchSavedState
+import com.dailygram.reminder.widget.WidgetDiagnosticsStore
+import com.dailygram.reminder.widget.WidgetRefreshCoordinator
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -35,6 +44,8 @@ class DailygramReminderPlugin :
     ActivityPluginBinding.OnSaveInstanceStateListener {
     private var applicationContext: Context? = null
     private var channel: MethodChannel? = null
+    private var widgetChannel: MethodChannel? = null
+    private var widgetLaunchBridge: WidgetLaunchPluginBridge? = null
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingInitialIntent: Intent? = null
     private val permissionRequests = ReminderPermissionRequestCoordinator()
@@ -50,12 +61,30 @@ class DailygramReminderPlugin :
         channel = MethodChannel(binding.binaryMessenger, CHANNEL_NAME).also {
             it.setMethodCallHandler(this)
         }
+        val context = binding.applicationContext
+        widgetChannel = MethodChannel(binding.binaryMessenger, WIDGET_CHANNEL_NAME).also {
+            it.setMethodCallHandler(::onWidgetMethodCall)
+        }
+        val ownershipValidator = WidgetLaunchOwnershipValidator(context)
+        val widgetNotifier = WidgetLaunchMainThreadNotifier {
+            widgetChannel?.invokeMethod(WIDGET_TARGET_AVAILABLE_METHOD, null)
+        }
+        widgetLaunchBridge = WidgetLaunchPluginBridge(
+            expectedPackageName = context.packageName,
+            neutralizeActivityIntent = ::neutralizeActivityIntent,
+            notifyTargetAvailable = widgetNotifier::notifyTargetAvailable,
+            execute = WidgetLaunchAsync.executor::execute,
+            validateOwnership = ownershipValidator::validate,
+        )
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         detachFromActivity()
         channel?.setMethodCallHandler(null)
+        widgetChannel?.setMethodCallHandler(null)
         channel = null
+        widgetChannel = null
+        widgetLaunchBridge = null
         applicationContext = null
     }
 
@@ -121,6 +150,47 @@ class DailygramReminderPlugin :
         }
     }
 
+    private fun onWidgetMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        val context = applicationContext
+        if (context == null) {
+            result.error("plugin_detached", "Widget plugin is detached.", null)
+            return
+        }
+        when (call.method) {
+            "takeWidgetLaunchTarget" -> withNoWidgetArguments(call, result) {
+                result.success(widgetLaunchBridge?.takeForDart())
+            }
+            "readWidgetDiagnostics" -> withNoWidgetArguments(call, result) {
+                result.success(WidgetDiagnosticsStore(context).read().toClosedMap())
+            }
+            "refreshWidgets" -> withNoWidgetArguments(call, result) {
+                WidgetRefreshCoordinator.request(
+                    context,
+                    complete = {
+                        Handler(Looper.getMainLooper()).post { result.success(null) }
+                    },
+                )
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun withNoWidgetArguments(
+        call: MethodCall,
+        result: MethodChannel.Result,
+        action: () -> Unit,
+    ) {
+        if (!ReminderSettingsMethodArguments.accepts(call.arguments)) {
+            result.error(
+                "invalid_widget_arguments",
+                "Widget methods accept no arguments.",
+                null,
+            )
+            return
+        }
+        action()
+    }
+
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         attachToActivity(binding)
     }
@@ -162,12 +232,16 @@ class DailygramReminderPlugin :
             bundle,
             notificationLaunchDelivery.fingerprintSnapshot(),
         )
+        widgetLaunchBridge?.let { bridge ->
+            WidgetLaunchSavedState.write(bundle, bridge.fingerprintSnapshot())
+        }
     }
 
     override fun onRestoreInstanceState(bundle: Bundle?) {
         notificationLaunchDelivery.restoreFingerprints(
             NotificationLaunchSavedState.read(bundle),
         )
+        widgetLaunchBridge?.restoreFingerprints(WidgetLaunchSavedState.read(bundle))
         pendingInitialIntent?.let(::receiveLaunchIntent)
         pendingInitialIntent = null
     }
@@ -190,14 +264,18 @@ class DailygramReminderPlugin :
         pendingInitialIntent = null
     }
 
-    private fun receiveLaunchIntent(intent: Intent): Boolean =
-        try {
-            notificationLaunchDelivery.receive(
+    private fun receiveLaunchIntent(intent: Intent): Boolean = try {
+        if (notificationLaunchDelivery.receive(
                 NotificationLaunchIntentAdapter.candidate(intent),
             )
-        } catch (_: RuntimeException) {
-            false
+        ) {
+            true
+        } else {
+            widgetLaunchBridge?.receive(intent) == true
         }
+    } catch (_: RuntimeException) {
+        false
+    }
 
     private fun neutralizeActivityIntent() {
         val activity = activityBinding?.activity ?: return
@@ -452,8 +530,10 @@ class DailygramReminderPlugin :
 
     private companion object {
         const val CHANNEL_NAME = "com.dailygram.reminder/methods"
+        const val WIDGET_CHANNEL_NAME = "com.dailygram.reminder/widgets"
         const val NOTIFICATION_TARGET_AVAILABLE_METHOD =
             "notificationLaunchTargetAvailable"
+        const val WIDGET_TARGET_AVAILABLE_METHOD = "widgetLaunchTargetAvailable"
         const val CANARY_ACTION = "com.dailygram.reminder.CANARY"
         const val CANARY_URI_SCHEME = "dailygram"
         const val CANARY_URI_AUTHORITY = "reminder-canary"

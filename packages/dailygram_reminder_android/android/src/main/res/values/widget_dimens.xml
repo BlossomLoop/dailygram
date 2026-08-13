@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="dailygram_widget_padding">14dp</dimen>
+    <dimen name="dailygram_widget_spacing">8dp</dimen>
+    <dimen name="dailygram_widget_spacing_small">4dp</dimen>
+    <dimen name="dailygram_widget_corner_radius">18dp</dimen>
+    <dimen name="dailygram_widget_action_min_size">48dp</dimen>
+    <dimen name="dailygram_widget_title_text_size">14sp</dimen>
+    <dimen name="dailygram_widget_count_text_size">24sp</dimen>
+    <dimen name="dailygram_widget_body_text_size">14sp</dimen>
+    <dimen name="dailygram_widget_caption_text_size">12sp</dimen>
+</resources>

@@ -1,5 +1,6 @@
 package com.dailygram.reminder.storage
 
+import com.dailygram.reminder.widget.WidgetDatabaseGateway
 import java.io.ByteArrayInputStream
 
 object DatabaseContractTest {
@@ -7,9 +8,524 @@ object DatabaseContractTest {
     fun main(args: Array<String>) {
         val databaseAuthority = resource("database-contract-v3.json")
         val reminderAuthority = resource("reminder_contract_v1.json")
+        val widgetRules = resource("widget_rules_v1.json")
 
-        DatabaseContract.verifyAuthority(databaseAuthority)
+        verifyWidgetRulesFixture(widgetRules)
+
         DatabaseContract.verifyStructure(databaseAuthority)
+        val widgetGateway = StrictJson.parseObject(databaseAuthority)
+            .requiredObject("kotlinGateway")
+        val widgetRefreshSnapshot = widgetGateway.requiredArray("transactions")
+            .map { it.requiredObject() }
+            .singleOrNull { it.requiredString("id") == "widget_refresh_snapshot" }
+        check(widgetRefreshSnapshot != null) {
+            "widget_refresh_snapshot transaction authority is missing."
+        }
+        check(widgetRefreshSnapshot.requiredBoolean("readOnly"))
+        check(widgetRefreshSnapshot.requiredLong("maximumExecutionsPerOperation") == 1L)
+        check(widgetRefreshSnapshot.requiredArray("orderedOperationIds").size == 11)
+        check(widgetRefreshSnapshot.requiredArray("optionalOperationGroups").size == 2)
+        check(
+            widgetRefreshSnapshot.requiredObject("exactSqlByOperationId") ==
+                WidgetDatabaseGateway.REFRESH_SNAPSHOT_SQL_BY_OPERATION_ID,
+        ) { "widget refresh snapshot SQL drifted from authority." }
+        check(
+            widgetRefreshSnapshot.requiredArray("jsonArrayParameters")
+                .map { it.requiredObject() }
+                .single { it.requiredString("parameter") == "single_habit_ids" }
+                .requiredLong("maximumItems") == 500L,
+        )
+        val widgetBindingHabit = widgetGateway.requiredArray("allowedOperations")
+            .map { it.requiredObject() }
+            .singleOrNull { it.requiredString("id") == "read_widget_binding_habit" }
+        check(
+            widgetBindingHabit == mapOf(
+                "id" to "read_widget_binding_habit",
+                "action" to "select",
+                "transaction" to "widget_binding_upsert",
+                "table" to "habits",
+                "columns" to listOf("id", "status"),
+                "predicates" to listOf(
+                    mapOf(
+                        "column" to "id",
+                        "operator" to "equals",
+                        "operand" to mapOf("source" to "parameter", "parameter" to "habit_id"),
+                    ),
+                    mapOf(
+                        "column" to "status",
+                        "operator" to "equals",
+                        "operand" to mapOf("source" to "literal", "value" to "active"),
+                    ),
+                ),
+                "resultCardinality" to "zero_or_one",
+                "updateColumns" to emptyList<String>(),
+            ),
+        ) { "read_widget_binding_habit exact shape is missing." }
+        val widgetBindingEpoch = widgetGateway.requiredArray("allowedOperations")
+            .map { it.requiredObject() }
+            .singleOrNull { it.requiredString("id") == "read_widget_binding_epoch" }
+        check(
+            widgetBindingEpoch == mapOf(
+                "id" to "read_widget_binding_epoch",
+                "action" to "select",
+                "transaction" to "widget_binding_upsert",
+                "table" to "widget_bindings",
+                "columns" to listOf("platform_widget_id", "updated_at_utc"),
+                "predicates" to listOf(
+                    mapOf(
+                        "column" to "platform_widget_id",
+                        "operator" to "equals",
+                        "operand" to mapOf(
+                            "source" to "parameter",
+                            "parameter" to "platform_widget_id",
+                        ),
+                    ),
+                ),
+                "resultCardinality" to "zero_or_one",
+                "updateColumns" to emptyList<String>(),
+            ),
+        ) { "read_widget_binding_epoch exact shape is missing." }
+        val widgetBindingDelete = widgetGateway.requiredArray("allowedOperations")
+            .map { it.requiredObject() }
+            .single { it.requiredString("id") == "delete_widget_binding" }
+        check(
+            widgetBindingDelete == mapOf(
+                "id" to "delete_widget_binding",
+                "action" to "delete_single",
+                "transaction" to "widget_binding_delete",
+                "table" to "widget_bindings",
+                "columns" to listOf("platform_widget_id", "kind", "updated_at_utc"),
+                "predicates" to listOf(
+                    mapOf(
+                        "column" to "platform_widget_id",
+                        "operator" to "equals",
+                        "operand" to mapOf(
+                            "source" to "parameter",
+                            "parameter" to "platform_widget_id",
+                        ),
+                    ),
+                    mapOf(
+                        "column" to "kind",
+                        "operator" to "equals",
+                        "operand" to mapOf("source" to "parameter", "parameter" to "kind"),
+                    ),
+                    mapOf(
+                        "column" to "updated_at_utc",
+                        "operator" to "equals",
+                        "operand" to mapOf(
+                            "source" to "parameter",
+                            "parameter" to "updated_at_utc",
+                        ),
+                    ),
+                ),
+                "resultCardinality" to "zero_or_one",
+                "updateColumns" to emptyList<String>(),
+            ),
+        ) { "delete_widget_binding must use the full binding identity." }
+        val widgetBindingUpsert = widgetGateway.requiredArray("transactions")
+            .map { it.requiredObject() }
+            .single { it.requiredString("id") == "widget_binding_upsert" }
+        check(
+            widgetBindingUpsert == mapOf(
+                "id" to "widget_binding_upsert",
+                "mode" to "short",
+                "atomic" to true,
+                "orderedOperationIds" to listOf(
+                    "read_widget_binding_epoch",
+                    "read_widget_binding_habit",
+                    "upsert_widget_binding",
+                ),
+                "expectedAffectedRowsPerWrite" to 1L,
+                "rollbackOnUnexpectedAffectedRows" to true,
+                "exactSql" to WIDGET_BINDING_UPSERT_SQL,
+                "sameSourceBindings" to listOf(
+                    mapOf(
+                        "source" to mapOf("source" to "parameter", "parameter" to "habit_id"),
+                        "targets" to listOf(
+                            mapOf("operationId" to "read_widget_binding_habit", "column" to "id"),
+                            mapOf("operationId" to "upsert_widget_binding", "column" to "habit_id"),
+                        ),
+                    ),
+                    mapOf(
+                        "source" to mapOf(
+                            "source" to "parameter",
+                            "parameter" to "platform_widget_id",
+                        ),
+                        "targets" to listOf(
+                            mapOf(
+                                "operationId" to "read_widget_binding_epoch",
+                                "column" to "platform_widget_id",
+                            ),
+                            mapOf(
+                                "operationId" to "upsert_widget_binding",
+                                "column" to "platform_widget_id",
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ) { "widget_binding_upsert read/write shape is not closed." }
+        check(
+            widgetBindingUpsert.requiredString("exactSql") ==
+                WidgetDatabaseGateway.UPSERT_BINDING_SQL,
+        ) { "widget binding authority SQL drifted from the gateway statement." }
+        val rollbackOperations = widgetGateway.requiredArray("allowedOperations")
+            .map { it.requiredObject() }
+            .filter { it.requiredString("id").startsWith("rollback_") ||
+                it.requiredString("id") == "read_widget_rollback_habit" }
+            .associateBy { it.requiredString("id") }
+        check(
+            rollbackOperations == mapOf(
+                "read_widget_rollback_habit" to widgetRollbackHabitOperation,
+                "rollback_delete_widget_binding" to widgetRollbackDeleteOperation,
+                "rollback_restore_widget_binding" to widgetRollbackRestoreOperation,
+            ),
+        ) { "widget binding rollback operations are not closed." }
+        val widgetBindingRollback = widgetGateway.requiredArray("transactions")
+            .map { it.requiredObject() }
+            .singleOrNull { it.requiredString("id") == "widget_binding_rollback" }
+        check(widgetBindingRollback == widgetRollbackTransaction) {
+            "widget binding rollback transaction is not closed."
+        }
+        check(
+            widgetBindingRollback?.requiredString("exactDeleteSql") ==
+                WidgetDatabaseGateway.ROLLBACK_BINDING_DELETE_SQL &&
+                widgetBindingRollback.requiredString("exactRestoreSql") ==
+                WidgetDatabaseGateway.ROLLBACK_BINDING_RESTORE_SQL,
+        ) { "widget binding rollback authority SQL drifted from gateway statements." }
+        val recordWriteBusinessDateTargets = StrictJson.parseObject(databaseAuthority)
+            .requiredObject("kotlinGateway")
+            .requiredArray("transactions")
+            .map { it.requiredObject() }
+            .single { it.requiredString("id") == "record_write" }
+            .requiredArray("sameSourceBindings")
+            .map { it.requiredObject() }
+            .single {
+                it.requiredObject("source").requiredString("parameter") == "business_date"
+            }
+            .requiredArray("targets")
+            .map {
+                val target = it.requiredObject()
+                listOf(
+                    target.requiredString("operationId"),
+                    target.requiredString("column"),
+                )
+            }
+        check(
+            recordWriteBusinessDateTargets == listOf(
+                listOf("register_record_operation", "business_date"),
+                listOf("read_widget_record_operation", "business_date"),
+                listOf("read_widget_record_habit", "starts_on"),
+                listOf("read_widget_record_schedule", "effective_from"),
+                listOf("read_widget_record_schedule", "effective_until"),
+                listOf("read_widget_record_pause", "starts_on"),
+                listOf("read_widget_record_pause", "ends_on"),
+                listOf("read_widget_record_current", "business_date"),
+                listOf("upsert_habit_record", "business_date"),
+            ),
+        ) { "record_write business_date validation targets are not closed." }
+        val widgetOperationsById = widgetGateway.requiredArray("allowedOperations")
+            .map { it.requiredObject() }
+            .associateBy { it.requiredString("id") }
+        check(
+            widgetOperationsById["read_widget_record_operation"] == mapOf(
+                "id" to "read_widget_record_operation",
+                "action" to "select",
+                "transaction" to "record_write",
+                "table" to "habit_record_operations",
+                "columns" to listOf(
+                    "operation_id",
+                    "habit_id",
+                    "business_date",
+                    "operation_type",
+                    "operand_milli",
+                    "applied_at_utc",
+                    "write_source",
+                ),
+                "predicates" to listOf(
+                    mapOf(
+                        "column" to "operation_id",
+                        "operator" to "equals",
+                        "operand" to mapOf(
+                            "source" to "parameter",
+                            "parameter" to "operation_id",
+                        ),
+                    ),
+                ),
+                "resultCardinality" to "exactly_one",
+                "updateColumns" to emptyList<String>(),
+            ),
+        ) { "Missing closed duplicate receipt validation operation." }
+        check(
+            widgetOperationsById["read_widget_requested_generation"] == mapOf(
+                "id" to "read_widget_requested_generation",
+                "action" to "select",
+                "transaction" to "none",
+                "table" to "reminder_runtime_state",
+                "columns" to listOf("singleton_id", "requested_generation"),
+                "predicates" to listOf(
+                    mapOf(
+                        "column" to "singleton_id",
+                        "operator" to "equals",
+                        "operand" to mapOf("source" to "literal", "value" to 1L),
+                    ),
+                ),
+                "resultCardinality" to "exactly_one",
+                "updateColumns" to emptyList<String>(),
+            ),
+        ) { "Missing post-commit widget generation read operation." }
+        check(
+            widgetOperationsById["read_widget_record_generation"] == mapOf(
+                "id" to "read_widget_record_generation",
+                "action" to "select",
+                "transaction" to "record_write",
+                "table" to "reminder_runtime_state",
+                "columns" to listOf("singleton_id", "requested_generation"),
+                "predicates" to listOf(
+                    mapOf(
+                        "column" to "singleton_id",
+                        "operator" to "equals",
+                        "operand" to mapOf("source" to "literal", "value" to 1L),
+                    ),
+                ),
+                "resultCardinality" to "exactly_one",
+                "updateColumns" to emptyList<String>(),
+            ),
+        ) { "Missing in-transaction widget generation guard read operation." }
+        val recordWrite = widgetGateway.requiredArray("transactions")
+            .map { it.requiredObject() }
+            .single { it.requiredString("id") == "record_write" }
+        check(
+            recordWrite.requiredArray("orderedOperationIds") == listOf(
+                "register_record_operation",
+                "read_widget_record_operation",
+                "read_widget_record_habit",
+                "read_widget_record_schedule",
+                "read_widget_record_pause",
+                "read_widget_record_current",
+                "read_widget_record_generation",
+                "upsert_habit_record",
+            ),
+        ) { "record_write must validate the receipt immediately after registration." }
+        check(
+            recordWrite.requiredString("duplicateValidationOperationId") ==
+                "read_widget_record_operation" &&
+                recordWrite.requiredString("duplicateStopsAfterOperationId") ==
+                "read_widget_record_operation",
+        ) { "record_write duplicate branch is not closed." }
+        check(
+            recordWrite.requiredArray("duplicateValidationColumns") == listOf(
+                "operation_id",
+                "habit_id",
+                "business_date",
+                "operation_type",
+                "operand_milli",
+                "write_source",
+            ),
+        ) { "record_write duplicate comparison columns are not closed." }
+        check(
+            recordWrite.requiredObject("affectedRowsByOutcome") == mapOf(
+                "applied" to mapOf(
+                    "register_record_operation" to 1L,
+                    "upsert_habit_record" to 1L,
+                    "total" to 2L,
+                ),
+                "duplicate" to mapOf(
+                    "register_record_operation" to 0L,
+                    "upsert_habit_record" to 0L,
+                    "total" to 0L,
+                ),
+            ),
+        ) { "record_write affected-row outcomes are not closed." }
+        check("maxAggregateRows" !in recordWrite)
+        check("expectedAffectedRowsPerRecordWrite" !in recordWrite)
+        val widgetStructureMutations = linkedMapOf(
+            "widget week record action" to
+                mutateOperation(databaseAuthority, "read_widget_week_records") {
+                    it["action"] = "arbitrary_sql"
+                },
+            "widget binding predicate parameter" to
+                mutateOperation(databaseAuthority, "upsert_widget_binding") {
+                    it.predicate("platform_widget_id")
+                        .objectValue("operand")["parameter"] = "wrong_parameter"
+                },
+            "widget binding delete cardinality" to
+                mutateOperation(databaseAuthority, "delete_widget_binding") {
+                    it["resultCardinality"] = "exactly_one"
+                },
+            "widget projection table" to
+                mutateOperation(databaseAuthority, "read_widget_reminder_configs") {
+                    it["table"] = "habit_reminder_times"
+                },
+            "widget week schedule boundary" to
+                mutateOperation(databaseAuthority, "read_widget_week_schedule_versions") {
+                    it.predicate("effective_until")["operator"] =
+                        "is_null_or_greater_than_or_equal"
+                },
+            "widget record validation transaction" to
+                mutateOperation(databaseAuthority, "read_widget_record_habit") {
+                    it["transaction"] = "none"
+                },
+            "widget receipt validation table" to
+                mutateOperation(databaseAuthority, "read_widget_record_operation") {
+                    it["table"] = "habit_records"
+                },
+            "widget requested generation transaction" to
+                mutateOperation(databaseAuthority, "read_widget_requested_generation") {
+                    it["transaction"] = "record_write"
+                },
+            "widget record generation transaction" to
+                mutateOperation(databaseAuthority, "read_widget_record_generation") {
+                    it["transaction"] = "none"
+                },
+            "widget binding upsert affected rows" to
+                mutateTransaction(databaseAuthority, "widget_binding_upsert") {
+                    it["expectedAffectedRowsPerWrite"] = 0L
+                },
+            "widget binding upsert exact SQL" to
+                mutateTransaction(databaseAuthority, "widget_binding_upsert") {
+                    it["exactSql"] = "INSERT INTO widget_bindings DEFAULT VALUES"
+                },
+            "widget binding delete rollback" to
+                mutateTransaction(databaseAuthority, "widget_binding_delete") {
+                    it["rollbackOnUnexpectedAffectedRows"] = false
+                },
+            "widget binding habit wrong predicate" to
+                mutateOperation(databaseAuthority, "read_widget_binding_habit") {
+                    it.predicate("status").objectValue("operand")["value"] = "paused"
+                },
+            "widget binding habit wrong transaction" to
+                mutateOperation(databaseAuthority, "read_widget_binding_habit") {
+                    it["transaction"] = "none"
+                },
+            "widget binding upsert operation order" to
+                mutateTransaction(databaseAuthority, "widget_binding_upsert") {
+                    it.listValue("orderedOperationIds").reverse()
+                },
+            "widget refresh snapshot operation order" to
+                mutateTransaction(databaseAuthority, "widget_refresh_snapshot") {
+                    it.listValue("orderedOperationIds").reverse()
+                },
+            "widget refresh snapshot missing optional branch" to
+                mutateTransaction(databaseAuthority, "widget_refresh_snapshot") {
+                    it.listValue("optionalOperationGroups").removeLast()
+                },
+            "widget refresh snapshot repeated operation" to
+                mutateTransaction(databaseAuthority, "widget_refresh_snapshot") {
+                    it["maximumExecutionsPerOperation"] = 2L
+                },
+            "widget refresh snapshot ids overflow" to
+                mutateTransaction(databaseAuthority, "widget_refresh_snapshot") {
+                    it.listValue("jsonArrayParameters")
+                        .map { value -> value.objectMap() }
+                        .single { value -> value["parameter"] == "single_habit_ids" }
+                        .set("maximumItems", 501L)
+                },
+            "widget refresh snapshot extra field" to
+                mutateTransaction(databaseAuthority, "widget_refresh_snapshot") {
+                    it["unexpected"] = true
+                },
+            "widget refresh snapshot batch parameter" to
+                mutateOperation(
+                    databaseAuthority,
+                    "read_widget_refresh_week_records_batch",
+                ) {
+                    it.predicate("habit_id").objectValue("operand")["parameter"] =
+                        "habit_id"
+                },
+            "widget binding upsert missing same-source binding" to
+                mutateTransaction(databaseAuthority, "widget_binding_upsert") {
+                    it.remove("sameSourceBindings")
+                },
+            "widget binding upsert wrong same-source target" to
+                mutateTransaction(databaseAuthority, "widget_binding_upsert") {
+                    val target = it.listValue("sameSourceBindings")
+                        .map { value -> value.objectMap() }
+                        .single { value ->
+                            value.objectValue("source")["parameter"] == "habit_id"
+                        }
+                        .listValue("targets")
+                        .last().objectMap()
+                    target["column"] = "platform_widget_id"
+                },
+            "record write missing business-date validation target" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    val binding = it.listValue("sameSourceBindings")
+                        .map { value -> value.objectMap() }
+                        .single { value ->
+                            value.objectValue("source")["parameter"] == "business_date"
+                        }
+                    binding.listValue("targets").removeIf { value ->
+                        val target = value.objectMap()
+                        target["operationId"] == "read_widget_record_pause" &&
+                            target["column"] == "starts_on"
+                    }
+                },
+            "record write wrong business-date validation target" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    val binding = it.listValue("sameSourceBindings")
+                        .map { value -> value.objectMap() }
+                        .single { value ->
+                            value.objectValue("source")["parameter"] == "business_date"
+                        }
+                    val target = binding.listValue("targets")
+                        .map { value -> value.objectMap() }
+                        .single { value ->
+                            value["operationId"] == "read_widget_record_schedule" &&
+                                value["column"] == "effective_until"
+                        }
+                    target["column"] = "business_date"
+                },
+            "record write duplicate validation operation" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it["duplicateValidationOperationId"] = "read_widget_record_current"
+                },
+            "record write duplicate validation columns" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it.listValue("duplicateValidationColumns").removeLast()
+                },
+            "record write duplicate stop" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it["duplicateStopsAfterOperationId"] = "register_record_operation"
+                },
+            "record write applied receipt rows" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it.objectValue("affectedRowsByOutcome")
+                        .objectValue("applied")["register_record_operation"] = 0L
+                },
+            "record write applied record rows" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it.objectValue("affectedRowsByOutcome")
+                        .objectValue("applied")["upsert_habit_record"] = 0L
+                },
+            "record write applied total rows" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it.objectValue("affectedRowsByOutcome")
+                        .objectValue("applied")["total"] = 1L
+                },
+            "record write duplicate receipt rows" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it.objectValue("affectedRowsByOutcome")
+                        .objectValue("duplicate")["register_record_operation"] = 1L
+                },
+            "record write duplicate record rows" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it.objectValue("affectedRowsByOutcome")
+                        .objectValue("duplicate")["upsert_habit_record"] = 1L
+                },
+            "record write duplicate total rows" to
+                mutateTransaction(databaseAuthority, "record_write") {
+                    it.objectValue("affectedRowsByOutcome")
+                        .objectValue("duplicate")["total"] = 1L
+                },
+        )
+        val acceptedWidgetMutations = widgetStructureMutations.filterValues { mutated ->
+            runCatching { DatabaseContract.verifyStructure(mutated) }.isSuccess
+        }.keys
+        check(acceptedWidgetMutations.isEmpty()) {
+            "Accepted widget structure mutations: $acceptedWidgetMutations"
+        }
+        DatabaseContract.verifyAuthority(databaseAuthority)
         val authorityGateway = StrictJson.parseObject(databaseAuthority)
             .requiredObject("kotlinGateway")
         val receiverSuppressionReasons = authorityGateway.requiredArray("allowedOperations")
@@ -574,6 +1090,113 @@ object DatabaseContractTest {
         }
     }
 
+    private const val WIDGET_BINDING_UPSERT_SQL =
+        "INSERT INTO widget_bindings " +
+            "(platform_widget_id, kind, habit_id, size_class, updated_at_utc) " +
+            "VALUES (?, ?, ?, ?, ?) ON CONFLICT(platform_widget_id) DO UPDATE SET " +
+            "kind = excluded.kind, habit_id = excluded.habit_id, " +
+            "size_class = excluded.size_class, updated_at_utc = CASE " +
+            "WHEN widget_bindings.updated_at_utc = 9223372036854775807 THEN NULL " +
+            "WHEN excluded.updated_at_utc <= widget_bindings.updated_at_utc " +
+            "THEN widget_bindings.updated_at_utc + 1 ELSE excluded.updated_at_utc END"
+
+    private const val WIDGET_BINDING_ROLLBACK_DELETE_SQL =
+        "DELETE FROM widget_bindings WHERE platform_widget_id = ? " +
+            "AND kind = ? AND updated_at_utc = ?"
+    private const val WIDGET_BINDING_ROLLBACK_RESTORE_SQL =
+        "INSERT INTO widget_bindings " +
+            "(platform_widget_id, kind, habit_id, size_class, updated_at_utc) " +
+            "VALUES (?, ?, ?, ?, ?)"
+
+    private val widgetRollbackHabitOperation = mapOf(
+        "id" to "read_widget_rollback_habit",
+        "action" to "select",
+        "transaction" to "widget_binding_rollback",
+        "table" to "habits",
+        "columns" to listOf("id", "status"),
+        "predicates" to listOf(
+            mapOf(
+                "column" to "id",
+                "operator" to "equals",
+                "operand" to mapOf("source" to "parameter", "parameter" to "habit_id"),
+            ),
+            mapOf(
+                "column" to "status",
+                "operator" to "equals",
+                "operand" to mapOf("source" to "literal", "value" to "active"),
+            ),
+        ),
+        "resultCardinality" to "zero_or_one",
+        "updateColumns" to emptyList<String>(),
+    )
+    private val widgetRollbackDeleteOperation = mapOf(
+        "id" to "rollback_delete_widget_binding",
+        "action" to "delete_single",
+        "transaction" to "widget_binding_rollback",
+        "table" to "widget_bindings",
+        "columns" to listOf("platform_widget_id", "kind", "updated_at_utc"),
+        "predicates" to listOf(
+            rollbackPredicate("platform_widget_id", "platform_widget_id"),
+            rollbackPredicate("kind", "kind"),
+            rollbackPredicate("updated_at_utc", "updated_at_utc"),
+        ),
+        "resultCardinality" to "zero_or_one",
+        "updateColumns" to emptyList<String>(),
+    )
+    private val widgetRollbackRestoreOperation = mapOf(
+        "id" to "rollback_restore_widget_binding",
+        "action" to "insert_single",
+        "transaction" to "widget_binding_rollback",
+        "table" to "widget_bindings",
+        "columns" to listOf(
+            "platform_widget_id", "kind", "habit_id", "size_class", "updated_at_utc",
+        ),
+        "predicates" to listOf(rollbackPredicate("platform_widget_id", "platform_widget_id")),
+        "resultCardinality" to "exactly_one",
+        "updateColumns" to emptyList<String>(),
+    )
+    private val widgetRollbackTransaction = mapOf(
+        "id" to "widget_binding_rollback",
+        "mode" to "short",
+        "atomic" to true,
+        "orderedOperationIds" to listOf(
+            "read_widget_rollback_habit",
+            "rollback_delete_widget_binding",
+            "rollback_restore_widget_binding",
+        ),
+        "optionalOperationIds" to listOf(
+            "read_widget_rollback_habit",
+            "rollback_restore_widget_binding",
+        ),
+        "affectedRowsByOutcome" to mapOf(
+            "stale" to mapOf(
+                "rollback_delete_widget_binding" to 0L,
+                "rollback_restore_widget_binding" to 0L,
+                "total" to 0L,
+            ),
+            "removed" to mapOf(
+                "rollback_delete_widget_binding" to 1L,
+                "rollback_restore_widget_binding" to 0L,
+                "total" to 1L,
+            ),
+            "restored" to mapOf(
+                "rollback_delete_widget_binding" to 1L,
+                "rollback_restore_widget_binding" to 1L,
+                "total" to 2L,
+            ),
+        ),
+        "rollbackOnUnexpectedAffectedRows" to true,
+        "restoreRequiresDeleteAffectedRows" to 1L,
+        "exactDeleteSql" to WIDGET_BINDING_ROLLBACK_DELETE_SQL,
+        "exactRestoreSql" to WIDGET_BINDING_ROLLBACK_RESTORE_SQL,
+    )
+
+    private fun rollbackPredicate(column: String, parameter: String) = mapOf(
+        "column" to column,
+        "operator" to "equals",
+        "operand" to mapOf("source" to "parameter", "parameter" to parameter),
+    )
+
     private fun projection(
         ownerType: String = "habit",
         ownerId: String = "habit-projection",
@@ -763,6 +1386,71 @@ object DatabaseContractTest {
         checkNotNull(DatabaseContractTest::class.java.classLoader?.getResource(name)) {
             "Missing generated test resource $name."
         }.readText()
+
+    private fun verifyWidgetRulesFixture(source: String) {
+        val root = StrictJson.parseObject(source)
+        root.requireExactFields(
+            setOf("schema_version", "business_date_cases", "projection_cases"),
+        )
+        check(root.requiredLong("schema_version") == 1L)
+        val businessCases = root.requiredArray("business_date_cases")
+            .map { it.requiredObject() }
+        businessCases.forEach { value ->
+            value.requireExactFields(
+                setOf(
+                    "id",
+                    "timezone_id",
+                    "now_utc_millis",
+                    "rollover_minute",
+                    "boundary",
+                    "expected_business_date",
+                ),
+            )
+            value.requiredLong("now_utc_millis")
+            check(value.requiredLong("rollover_minute") in 0L..1439L)
+        }
+        check(
+            businessCases.map { it.requiredString("timezone_id") }.toSet() ==
+                setOf("UTC", "Asia/Shanghai", "America/New_York"),
+        )
+        check(
+            businessCases.map { it.requiredString("boundary") }.toSet().containsAll(
+                setOf(
+                    "before_rollover",
+                    "at_rollover",
+                    "dst_gap_before",
+                    "dst_gap_after",
+                    "dst_overlap_first",
+                    "dst_overlap_second",
+                ),
+            ),
+        )
+
+        val projectionCases = root.requiredArray("projection_cases")
+            .map { it.requiredObject() }
+        check(
+            projectionCases.map { it.requiredString("size_class") }.toSet() ==
+                setOf("small", "medium", "large"),
+        )
+        val recordTypes = projectionCases.flatMap { projection ->
+            projection.requiredArray("habits").map { habit ->
+                habit.requiredObject().requiredString("record_type")
+            }
+        }.toSet()
+        check(recordTypes == setOf("boolean", "count", "number", "duration"))
+        val scheduleKinds = projectionCases.flatMap { projection ->
+            projection.requiredArray("schedule_versions").map { schedule ->
+                schedule.requiredObject().requiredString("kind")
+            }
+        }.toSet()
+        check(scheduleKinds == setOf("weekdays", "weekly_quota"))
+        check(projectionCases.any { it.requiredArray("pauses").isNotEmpty() })
+        check(
+            projectionCases.all { projection ->
+                projection.requiredObject("expected").requiredLong("overflow_count") == 0L
+            },
+        )
+    }
 
     private fun expectViolation(
         expected: ContractViolationCode,

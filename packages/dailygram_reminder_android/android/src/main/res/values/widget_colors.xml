@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="dailygram_widget_background">#F3F6F1</color>
+    <color name="dailygram_widget_surface">#E5ECE1</color>
+    <color name="dailygram_widget_primary">#47654D</color>
+    <color name="dailygram_widget_text">#1B1D1B</color>
+    <color name="dailygram_widget_text_secondary">#5B625C</color>
+</resources>

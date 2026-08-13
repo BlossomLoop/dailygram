@@ -5,7 +5,7 @@ import android.app.NotificationManager
 import android.Manifest
 import android.content.ContentValues
 import android.content.pm.PackageManager
-import android.database.sqlite.SQLiteDatabase
+import com.dailygram.reminder.storage.DailygramSqliteDatabase as SQLiteDatabase
 import android.test.InstrumentationTestCase
 import com.dailygram.reminder.notification.ReminderNotificationFactory
 import com.dailygram.reminder.notification.ReminderNotificationChannels
@@ -374,7 +374,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         val blocker = CountDownLatch(1)
         val workersStarted = CountDownLatch(2)
         try {
-            grantNotificationPermission()
+            assertNotificationPermissionProvisionedByRunner()
             ReminderNotificationChannels(targetContext).ensureCreated()
             insertProjection(
                 id = id,
@@ -421,7 +421,9 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
             }
             alarmGateway.cancel(identity)
             assertFalse(alarmGateway.exists(identity))
-            assertTrue(notificationManager.activeNotifications.none { it.tag == id })
+            awaitCondition("receiver cleanup left an active notification") {
+                notificationManager.activeNotifications.none { it.tag == id }
+            }
             assertNull(
                 notificationManager.getNotificationChannel(
                     ReminderNotificationChannels.CHANNEL_ID,
@@ -431,7 +433,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
     }
 
     fun test16RealAlarmManagerReachesManifestReceiverDatabaseAndActiveNotification() {
-        grantNotificationPermission()
+        assertNotificationPermissionProvisionedByRunner()
         val notificationManager = targetContext.getSystemService(NotificationManager::class.java)
         ReminderNotificationChannels(targetContext).ensureCreated()
         val nowUtc = System.currentTimeMillis()
@@ -503,7 +505,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         val notificationManager = targetContext.getSystemService(NotificationManager::class.java)
         val alarmGateway = AndroidAlarmGateway(targetContext)
         try {
-            grantNotificationPermission()
+            assertNotificationPermissionProvisionedByRunner()
             ReminderNotificationChannels(targetContext).ensureCreated()
             insertProjection(id = "setup-isolation-notification")
             ReminderNotificationFactory(targetContext).show(
@@ -608,8 +610,11 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         fail(message)
     }
 
-    private fun grantNotificationPermission() {
-        shell("pm grant ${targetContext.packageName} ${Manifest.permission.POST_NOTIFICATIONS}")
+    private fun assertNotificationPermissionProvisionedByRunner() {
+        assertTrue(
+            "notification permission tests require the emulator-only runner opt-in",
+            PermissionIsolatingInstrumentationTestRunner.permissionMutationOptedIn,
+        )
         assertTrue(notificationPermissionGranted())
     }
 

@@ -2,7 +2,7 @@ package com.dailygram.reminder.storage
 
 import android.content.ContentValues
 import android.content.Intent
-import android.database.sqlite.SQLiteDatabase
+import com.dailygram.reminder.storage.DailygramSqliteDatabase as SQLiteDatabase
 import android.test.InstrumentationTestCase
 import io.flutter.util.PathUtils
 import java.io.File
@@ -34,6 +34,43 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
             flutterDatabaseFile.canonicalPath,
             DatabaseContract.databaseFile(targetContext).canonicalPath,
         )
+    }
+
+    fun testInvalidHeaderFailsBeforeSQLiteOpenAndPreservesMainAndSidecars() {
+        databaseFile.parentFile?.mkdirs()
+        val files = listOf(
+            databaseFile to "not-a-sqlite-header".toByteArray(),
+            sidecar("-wal") to sentinelBytes("invalid-header-wal"),
+            sidecar("-shm") to sentinelBytes("invalid-header-shm"),
+            sidecar("-journal") to sentinelBytes("invalid-header-journal"),
+        )
+        files.forEach { (file, bytes) -> file.writeBytes(bytes) }
+
+        val error = runCatching {
+            ReminderDatabaseGateway(targetContext).verifyReady()
+        }.exceptionOrNull()
+
+        assertTrue(error is ReminderDatabaseException)
+        assertEquals(
+            ReminderDatabaseErrorCode.SCHEMA_CORRUPT,
+            (error as ReminderDatabaseException).code,
+        )
+        files.forEach { (file, expected) ->
+            assertTrue(file.isFile)
+            assertTrue(expected.contentEquals(file.readBytes()))
+        }
+    }
+
+    fun testCompatibleDatabaseCompletesReadOnlyPreflightBeforeOpeningReadWriteWal() {
+        installFixture("schema_v3.sqlite")
+        val beforeHash = sha256(databaseFile)
+        assertEquals("delete", journalMode())
+        assertNoSidecars()
+
+        ReminderDatabaseGateway(targetContext).readDue(0)
+
+        assertEquals("wal", journalMode())
+        assertFalse(beforeHash == sha256(databaseFile))
     }
 
     fun testRealSchemaV3EnablesRequiredConnectionSettings() {
@@ -111,6 +148,43 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
         assertEquals(beforeHash, sha256(databaseFile))
         assertEquals(beforeRow, projectionSnapshot("fixture-notification"))
         assertNoSidecars()
+    }
+
+    fun testSnapshotBeginsBeforeValidationAndConcurrentSchemaWriteFailsClosed() {
+        installFixture("schema_v3.sqlite")
+        var operationRan = false
+        val access = ValidatedDatabaseAccess(
+            targetContext,
+            snapshotTransactionObserver = { snapshotDatabase ->
+                assertTrue(snapshotDatabase.inTransaction())
+                SQLiteDatabase.openDatabase(
+                    databaseFile.path,
+                    null,
+                    SQLiteDatabase.OPEN_READWRITE,
+                ).use { writer -> writer.execSQL("PRAGMA user_version = 4") }
+            },
+        )
+
+        val error = runCatching {
+            access.readOnlySnapshot { _, _ -> operationRan = true }
+        }.exceptionOrNull()
+
+        assertTrue(error is ReminderDatabaseException)
+        assertEquals(
+            ReminderDatabaseErrorCode.DATABASE_BUSY,
+            (error as ReminderDatabaseException).code,
+        )
+        assertFalse(operationRan)
+        SQLiteDatabase.openDatabase(
+            databaseFile.path,
+            null,
+            SQLiteDatabase.OPEN_READONLY,
+        ).use { database ->
+            database.rawQuery("PRAGMA user_version", null).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals(3, cursor.getInt(0))
+            }
+        }
     }
 
     fun testCorruptDatabaseNeverDeletesOrRepairsAnyDatabaseFile() {
@@ -608,6 +682,18 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
             databaseFile.outputStream().use(input::copyTo)
         }
     }
+
+    private fun journalMode(): String =
+        SQLiteDatabase.openDatabase(
+            databaseFile.path,
+            null,
+            SQLiteDatabase.OPEN_READONLY,
+        ).use { database ->
+            database.rawQuery("PRAGMA journal_mode", null).use { cursor ->
+                check(cursor.moveToFirst())
+                cursor.getString(0).lowercase()
+            }
+        }
 
     private fun overwriteDatabaseByte(offset: Int, value: Int) {
         RandomAccessFile(databaseFile, "rw").use { file ->

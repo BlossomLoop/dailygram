@@ -2,15 +2,8 @@ package com.dailygram.reminder.storage
 
 import android.content.ContentValues
 import android.content.Context
-import android.database.Cursor
-import android.database.DatabaseErrorHandler
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteDatabaseCorruptException
-import android.database.sqlite.SQLiteDatabaseLockedException
-import android.database.sqlite.SQLiteException
-import android.util.Log
-import java.io.File
-import java.io.IOException
+import com.dailygram.reminder.storage.DailygramCursor as Cursor
+import com.dailygram.reminder.storage.DailygramSqliteDatabase as SQLiteDatabase
 
 enum class ReminderDatabaseErrorCode {
     DATABASE_MISSING,
@@ -53,11 +46,7 @@ class ReminderDatabaseGateway internal constructor(
 ) {
     constructor(context: Context) : this(context, corruptionObserver = {})
 
-    private val databasePath: File = DatabaseContract.databaseFile(context)
-    private val nonDestructiveCorruptionHandler = DatabaseErrorHandler { database ->
-        corruptionObserver()
-        Log.e(LOG_TAG, "SQLite corruption reported for ${database.path}; files preserved.")
-    }
+    private val databaseAccess = ValidatedDatabaseAccess(context, corruptionObserver)
 
     fun verifyReady(): ReminderDatabaseDiagnostics = withValidatedDatabase { database, metadata ->
         ReminderDatabaseDiagnostics(
@@ -395,105 +384,8 @@ class ReminderDatabaseGateway internal constructor(
     }
 
     private fun <T> withValidatedDatabase(
-        operation: (SQLiteDatabase, SchemaMetadata) -> T,
-    ): T {
-        if (!databasePath.isFile) {
-            throw ReminderDatabaseException(ReminderDatabaseErrorCode.DATABASE_MISSING)
-        }
-        try {
-            validateDatabaseHeader()
-            SQLiteDatabase.openDatabase(
-                databasePath.path,
-                null,
-                SQLiteDatabase.OPEN_READONLY,
-                nonDestructiveCorruptionHandler,
-            ).use { readOnly ->
-                configureConnection(readOnly)
-                validateSchema(readOnly)
-            }
-            return SQLiteDatabase.openDatabase(
-                databasePath.path,
-                null,
-                SQLiteDatabase.OPEN_READWRITE,
-                nonDestructiveCorruptionHandler,
-            ).use { writable ->
-                configureConnection(writable)
-                val metadata = validateSchema(writable)
-                if (!writable.enableWriteAheadLogging()) {
-                    throw ReminderDatabaseException(ReminderDatabaseErrorCode.DATABASE_FAILURE)
-                }
-                configureConnection(writable)
-                operation(writable, metadata)
-            }
-        } catch (error: ReminderDatabaseException) {
-            throw error
-        } catch (error: ReminderContractException) {
-            throw error
-        } catch (error: IOException) {
-            throw ReminderDatabaseException(ReminderDatabaseErrorCode.DATABASE_FAILURE, error)
-        } catch (error: SQLiteDatabaseCorruptException) {
-            throw ReminderDatabaseException(ReminderDatabaseErrorCode.SCHEMA_CORRUPT, error)
-        } catch (error: SQLiteDatabaseLockedException) {
-            throw ReminderDatabaseException(ReminderDatabaseErrorCode.DATABASE_BUSY, error)
-        } catch (error: SQLiteException) {
-            val code = if (error.isCorruptionFailure()) {
-                ReminderDatabaseErrorCode.SCHEMA_CORRUPT
-            } else {
-                ReminderDatabaseErrorCode.DATABASE_FAILURE
-            }
-            throw ReminderDatabaseException(code, error)
-        }
-    }
-
-    private fun validateDatabaseHeader() {
-        val valid = databasePath.inputStream().use(SQLiteFileHeaderValidator::isValid)
-        if (!valid) {
-            throw ReminderDatabaseException(ReminderDatabaseErrorCode.SCHEMA_CORRUPT)
-        }
-    }
-
-    private fun configureConnection(database: SQLiteDatabase) {
-        database.execSQL("PRAGMA foreign_keys = ON")
-        database.rawQuery(
-            "PRAGMA busy_timeout = ${DatabaseContract.BUSY_TIMEOUT_MILLIS}",
-            null,
-        ).use { cursor ->
-            if (!cursor.moveToFirst() || cursor.requiredInt(0) != DatabaseContract.BUSY_TIMEOUT_MILLIS) {
-                throw ReminderDatabaseException(ReminderDatabaseErrorCode.DATABASE_FAILURE)
-            }
-        }
-    }
-
-    private fun validateSchema(database: SQLiteDatabase): SchemaMetadata {
-        val userVersion = database.singleLong("PRAGMA user_version")
-        val rows = mutableListOf<RawSchemaMetadata>()
-        database.rawQuery(READ_SCHEMA_METADATA_SQL, null).use { cursor ->
-            while (cursor.moveToNext()) {
-                rows += RawSchemaMetadata(
-                    singletonId = cursor.requiredLong(0),
-                    schemaVersion = cursor.requiredLong(1),
-                    minimumReaderVersion = cursor.requiredLong(2),
-                )
-            }
-        }
-        if (rows.size != 1 ||
-            rows.single().singletonId != DatabaseContract.METADATA_SINGLETON_ID.toLong()
-        ) {
-            throw ReminderDatabaseException(ReminderDatabaseErrorCode.SCHEMA_CORRUPT)
-        }
-        val metadata = rows.single()
-        if (userVersion != DatabaseContract.SCHEMA_VERSION.toLong() ||
-            metadata.schemaVersion != DatabaseContract.SCHEMA_VERSION.toLong() ||
-            metadata.minimumReaderVersion != DatabaseContract.MINIMUM_READER_VERSION.toLong()
-        ) {
-            throw ReminderDatabaseException(ReminderDatabaseErrorCode.SCHEMA_INCOMPATIBLE)
-        }
-        return SchemaMetadata(
-            userVersion = userVersion.toInt(),
-            schemaVersion = metadata.schemaVersion.toInt(),
-            minimumReaderVersion = metadata.minimumReaderVersion.toInt(),
-        )
-    }
+        operation: (SQLiteDatabase, ValidatedSchemaMetadata) -> T,
+    ): T = databaseAccess.readWrite(operation)
 
     private fun Cursor.readProjections(): List<ReminderProjection> {
         val projections = mutableListOf<ReminderProjection>()
@@ -606,25 +498,9 @@ class ReminderDatabaseGateway internal constructor(
         }
     }
 
-    private data class SchemaMetadata(
-        val userVersion: Int,
-        val schemaVersion: Int,
-        val minimumReaderVersion: Int,
-    )
-
-    private data class RawSchemaMetadata(
-        val singletonId: Long,
-        val schemaVersion: Long,
-        val minimumReaderVersion: Long,
-    )
-
     private companion object {
-        const val LOG_TAG = "DailygramReminderDb"
         const val MAX_RECOVERY_FAILURES = 128
         const val REMINDER_RUNTIME_STATE_TABLE = "reminder_runtime_state"
-        const val READ_SCHEMA_METADATA_SQL =
-            "SELECT singleton_id, schema_version, minimum_reader_version " +
-                "FROM schema_metadata WHERE singleton_id = 1"
         const val READ_DUE_SQL =
             "SELECT id, owner_type, owner_id, source_time_id, business_date, " +
                 "fire_at_utc, expires_at_utc, kind, sequence, status, " +
@@ -666,12 +542,4 @@ class ReminderDatabaseGateway internal constructor(
             "singleton_id = 1 AND requested_generation = ? " +
                 "AND requested_generation < 9223372036854775807"
     }
-}
-
-private fun SQLiteException.isCorruptionFailure(): Boolean {
-    val detail = message.orEmpty().lowercase()
-    return "sqlite_corrupt" in detail ||
-        "sqlite_notadb" in detail ||
-        "database disk image is malformed" in detail ||
-        "file is not a database" in detail
 }

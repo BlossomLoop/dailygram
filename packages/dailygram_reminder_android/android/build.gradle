@@ -12,6 +12,13 @@ def generatedReminderContractResources = file(
 def generatedReminderDatabaseAssets = file(
     "$buildDir/generated/reminderDatabaseAndroidTestAssets",
 )
+def localProperties = new Properties()
+rootProject.file('local.properties').withInputStream { localProperties.load(it) }
+def flutterSdkPath = localProperties.getProperty('flutter.sdk')
+def flutterEngineRevision = rootProject.file(
+    "$flutterSdkPath/bin/internal/engine.version",
+).text.trim()
+def flutterEngineVersion = "1.0.0-$flutterEngineRevision"
 android {
     namespace = 'com.dailygram.reminder'
     compileSdk = 36
@@ -49,9 +56,13 @@ def androidTestFrameworkJars = providers.provider {
     ]
 }
 dependencies {
+    implementation 'androidx.sqlite:sqlite-bundled:2.7.0'
     compileOnly project(':workmanager_android')
     androidTestImplementation project(':workmanager_android')
     androidTestCompileOnly files(androidTestFrameworkJars)
+    androidTestRuntimeOnly "io.flutter:arm64_v8a_debug:$flutterEngineVersion"
+    androidTestRuntimeOnly "io.flutter:armeabi_v7a_debug:$flutterEngineVersion"
+    androidTestRuntimeOnly "io.flutter:x86_64_debug:$flutterEngineVersion"
 }
 
 tasks.matching { it.name.toLowerCase().contains('androidtest') }.configureEach {
@@ -71,6 +82,7 @@ def copyReminderContractTestResources = tasks.register(
 ) {
     from(rootProject.file('../docs/contracts/database-contract-v3.json'))
     from(rootProject.file('../test/fixtures/reminders/reminder_contract_v1.json'))
+    from(rootProject.file('../test/fixtures/widgets/widget_rules_v1.json'))
     into(generatedReminderContractResources)
 }
 
@@ -84,6 +96,7 @@ def copyReminderDatabaseAndroidTestAssets = tasks.register(
 ) {
     from(rootProject.file('../test/fixtures/database/schema_v3.sqlite'))
     from(rootProject.file('../test/fixtures/database/future_schema.sqlite'))
+    from(rootProject.file('../test/fixtures/widgets/widget_rules_v1.json'))
     into(generatedReminderDatabaseAssets)
 }
 
@@ -151,6 +164,54 @@ def reminderSettingsContractJvmTest = tasks.register(
     }
 }
 
+def widgetBusinessDateJvmTest = tasks.register(
+    'widgetBusinessDateJvmTest',
+    JavaExec,
+) {
+    dependsOn(
+        'bundleLibRuntimeToJarDebug',
+        'compileDebugUnitTestKotlin',
+        'processDebugUnitTestJavaRes',
+    )
+    mainClass = 'com.dailygram.reminder.widget.WidgetBusinessDateJvmTest'
+    doFirst {
+        classpath = tasks.named('testDebugUnitTest').get().classpath
+    }
+}
+
+def widgetActionIdentityJvmTest = tasks.register(
+    'widgetActionIdentityJvmTest',
+    JavaExec,
+) {
+    dependsOn 'bundleLibRuntimeToJarDebug', 'compileDebugUnitTestKotlin'
+    mainClass = 'com.dailygram.reminder.widget.WidgetActionIdentityJvmTest'
+    doFirst {
+        classpath = tasks.named('testDebugUnitTest').get().classpath
+    }
+}
+
+def widgetRenderingJvmTest = tasks.register(
+    'widgetRenderingJvmTest',
+    JavaExec,
+) {
+    dependsOn 'bundleLibRuntimeToJarDebug', 'compileDebugUnitTestKotlin'
+    mainClass = 'com.dailygram.reminder.widget.WidgetRenderingJvmTest'
+    doFirst {
+        classpath = tasks.named('testDebugUnitTest').get().classpath
+    }
+}
+
+def widgetLaunchIdentityJvmTest = tasks.register(
+    'widgetLaunchIdentityJvmTest',
+    JavaExec,
+) {
+    dependsOn 'bundleLibRuntimeToJarDebug', 'compileDebugUnitTestKotlin'
+    mainClass = 'com.dailygram.reminder.widget.WidgetLaunchIdentityJvmTest'
+    doFirst {
+        classpath = tasks.named('testDebugUnitTest').get().classpath
+    }
+}
+
 tasks.matching { it.name == 'testDebugUnitTest' }.configureEach {
     failOnNoDiscoveredTests = false
     finalizedBy(
@@ -159,5 +220,9 @@ tasks.matching { it.name == 'testDebugUnitTest' }.configureEach {
         alarmIdentityJvmTest,
         notificationLaunchIntentStoreJvmTest,
         reminderSettingsContractJvmTest,
+        widgetBusinessDateJvmTest,
+        widgetActionIdentityJvmTest,
+        widgetRenderingJvmTest,
+        widgetLaunchIdentityJvmTest,
     )
 }

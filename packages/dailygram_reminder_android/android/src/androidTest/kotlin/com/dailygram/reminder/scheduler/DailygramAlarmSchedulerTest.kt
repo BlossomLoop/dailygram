@@ -7,10 +7,13 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import android.test.InstrumentationTestCase
 import com.dailygram.reminder.notification.AndroidReminderCapabilitySource
 import com.dailygram.reminder.notification.ReminderNotificationChannels
+import com.dailygram.reminder.receiver.PermissionIsolatingInstrumentationTestRunner
+import java.io.FileInputStream
 
 class DailygramAlarmSchedulerTest : InstrumentationTestCase() {
     fun test01FixedChannelAndClosedManifestPermissions() {
@@ -91,7 +94,43 @@ class DailygramAlarmSchedulerTest : InstrumentationTestCase() {
         assertEquals(0, lookupFlags and PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    fun test05PendingIntentUsesExplicitStableIdentityAndCancelsIdempotently() {
+    fun test05AlarmBoundFixtureRequiresExactOptInAndEmulatorIdentity() {
+        assertFalse(
+            AlarmBoundFixtureAuthorization.isAuthorized(
+                optIn = null,
+                fingerprint = "google/sdk_gphone64_arm64/emu64a:16/test-keys",
+                hardware = "ranchu",
+                product = "sdk_gphone64_arm64",
+            ),
+        )
+        assertFalse(
+            AlarmBoundFixtureAuthorization.isAuthorized(
+                optIn = "true",
+                fingerprint = "vendor/physical/product:16/release-keys",
+                hardware = "tensor",
+                product = "komodo",
+            ),
+        )
+        assertTrue(
+            AlarmBoundFixtureAuthorization.isAuthorized(
+                optIn = "true",
+                fingerprint = "google/sdk_gphone64_arm64/emu64a:16/test-keys",
+                hardware = "ranchu",
+                product = "sdk_gphone64_arm64",
+            ),
+        )
+    }
+
+    fun test06PendingIntentUsesExplicitStableIdentityAndCancelsIdempotently() {
+        if (!AlarmBoundFixtureAuthorization.isAuthorized(
+                optIn = PermissionIsolatingInstrumentationTestRunner.arguments.getString(
+                    "dailygram_alarm_bound_1000",
+                ),
+                fingerprint = Build.FINGERPRINT,
+                hardware = Build.HARDWARE,
+                product = Build.PRODUCT,
+            )
+        ) return
         val context = instrumentation.targetContext
         val gateway = AndroidAlarmGateway(context)
         val identity = AlarmIdentity(
@@ -101,8 +140,8 @@ class DailygramAlarmSchedulerTest : InstrumentationTestCase() {
         val request = ReminderScheduleRequest(
             id = identity.stableId,
             revision = identity.revision,
-            fireAtUtcMillis = System.currentTimeMillis() + 60_000L,
-            expiresAtUtcMillis = System.currentTimeMillis() + 120_000L,
+            fireAtUtcMillis = System.currentTimeMillis() + 3_600_000L,
+            expiresAtUtcMillis = System.currentTimeMillis() + 3_660_000L,
             payloadVersion = 1,
             payloadJson = "{}",
             preferredMode = AlarmScheduleMode.ORDINARY,
@@ -116,12 +155,51 @@ class DailygramAlarmSchedulerTest : InstrumentationTestCase() {
         assertEquals(identity.stableId, intent.getStringExtra(AndroidAlarmGateway.EXTRA_ID))
         assertEquals(identity.revision, intent.getLongExtra(AndroidAlarmGateway.EXTRA_REVISION, -1L))
 
-        gateway.scheduleOrdinary(identity, request)
-        gateway.scheduleOrdinary(identity, request)
-        assertTrue(gateway.exists(identity))
-        assertNotNull(gateway.pendingIntent(identity, PendingIntent.FLAG_NO_CREATE))
-        assertTrue(gateway.cancel(identity))
+        try {
+            repeat(1_000) { gateway.scheduleOrdinary(identity, request) }
+            assertTrue(gateway.exists(identity))
+            assertNotNull(gateway.pendingIntent(identity, PendingIntent.FLAG_NO_CREATE))
+            val alarmDump = shell("dumpsys alarm")
+            val alarmTag = "tag=*walarm*:${identity.action}"
+            val matchingAlarmLines = alarmDump.lineSequence()
+                .filter { it.trim() == alarmTag }
+                .toList()
+            println(
+                "ALARM_BOUND iterations=1000 matching_lines=${matchingAlarmLines.size} " +
+                    "identity=${identity.dataUri}",
+            )
+            matchingAlarmLines.forEach { println("ALARM_BOUND_DUMPSYS $it") }
+            assertTrue(matchingAlarmLines.toString(), matchingAlarmLines.size in 1..4)
+        } finally {
+            gateway.cancel(identity)
+        }
         assertNull(gateway.pendingIntent(identity, PendingIntent.FLAG_NO_CREATE))
         assertFalse(gateway.cancel(identity))
+    }
+
+    private fun shell(command: String): String =
+        instrumentation.uiAutomation.executeShellCommand(command).use { descriptor ->
+            FileInputStream(descriptor.fileDescriptor).bufferedReader().use { it.readText() }
+        }
+}
+
+internal object AlarmBoundFixtureAuthorization {
+    fun isAuthorized(
+        optIn: String?,
+        fingerprint: String,
+        hardware: String,
+        product: String,
+    ): Boolean {
+        if (optIn != "true") return false
+        val normalizedFingerprint = fingerprint.lowercase()
+        val normalizedHardware = hardware.lowercase()
+        val normalizedProduct = product.lowercase()
+        return normalizedHardware in setOf("goldfish", "ranchu", "cuttlefish") &&
+            (normalizedProduct.startsWith("sdk_") ||
+                normalizedProduct.contains("emulator") ||
+                normalizedProduct.contains("generic")) &&
+            (normalizedFingerprint.contains("sdk_gphone") ||
+                normalizedFingerprint.contains("emulator") ||
+                normalizedFingerprint.startsWith("generic"))
     }
 }

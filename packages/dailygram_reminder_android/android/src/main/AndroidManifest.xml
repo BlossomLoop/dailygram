@@ -4,9 +4,70 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application>
+        <activity
+            android:name="com.dailygram.reminder.widget.SingleHabitWidgetConfigureActivity"
+            android:exported="true"
+            android:theme="@style/DailygramWidgetConfigureTheme">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <receiver
             android:name="com.dailygram.reminder.receiver.ReminderAlarmReceiver"
             android:exported="false" />
+        <receiver
+            android:name="com.dailygram.reminder.widget.WidgetActionReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dailygram.reminder.widget.WidgetBindingCleanupRetryReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dailygram.reminder.widget.WidgetConfigurationRollbackRetryReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dailygram.reminder.widget.WidgetRefreshRetryReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dailygram.reminder.widget.WidgetDayRolloverReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dailygram.reminder.widget.WidgetBindingReconcileRetryReceiver"
+            android:exported="false" />
+        <receiver
+            android:name="com.dailygram.reminder.widget.TodayWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dailygram_today_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.dailygram.reminder.widget.SingleHabitWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/dailygram_single_habit_widget_info" />
+        </receiver>
+        <receiver
+            android:name="com.dailygram.reminder.widget.WidgetSystemEventReceiver"
+            android:directBootAware="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name="com.dailygram.reminder.widget.TodayWidgetRemoteViewsService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
         <receiver
             android:name="com.dailygram.reminder.receiver.ReminderTestNotificationReceiver"
             android:exported="false" />

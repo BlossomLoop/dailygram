@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dailygram_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/dailygram_widget_background"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="@dimen/dailygram_widget_padding">
+
+    <TextView
+        android:id="@+id/dailygram_widget_title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/dailygram_widget_today_title"
+        android:textColor="@color/dailygram_widget_text_secondary"
+        android:textSize="@dimen/dailygram_widget_title_text_size" />
+
+    <TextView
+        android:id="@+id/dailygram_widget_count"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dailygram_widget_spacing_small"
+        android:textColor="@color/dailygram_widget_text"
+        android:textSize="@dimen/dailygram_widget_count_text_size"
+        android:textStyle="bold" />
+</LinearLayout>

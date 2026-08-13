@@ -14,6 +14,16 @@ const databaseContractRolloverSettingKey = 'rollover_minute';
 const databaseContractRecordWriteTransactionId = 'record_write';
 const databaseContractReceiverDeliveryClaimTransactionId =
     'receiver_delivery_claim';
+const databaseContractWidgetBindingUpsertTransactionId =
+    'widget_binding_upsert';
+const databaseContractWidgetBindingDeleteTransactionId =
+    'widget_binding_delete';
+const databaseContractWidgetBindingRollbackTransactionId =
+    'widget_binding_rollback';
+const databaseContractWidgetBindingReconcileTransactionId =
+    'widget_binding_reconcile';
+const databaseContractWidgetRefreshSnapshotTransactionId =
+    'widget_refresh_snapshot';
 
 /// Closed grammar used by structured Kotlin gateway predicates.
 const Set<String> kotlinGatewayAllowedPredicateOperators = {
@@ -61,8 +71,42 @@ const Set<String> kotlinGatewayAllowedOperationIds = {
   'read_current_habit_record',
   'read_rollover_setting',
   'read_widget_binding',
+  'read_widget_bindings',
+  'read_widget_binding_epoch',
+  'read_widget_binding_habit',
+  'upsert_widget_binding',
+  'read_widget_reconcile_binding',
+  'read_widget_reconcile_habit',
+  'reconcile_widget_binding',
+  'delete_widget_binding',
+  'read_widget_rollback_habit',
+  'rollback_delete_widget_binding',
+  'rollback_restore_widget_binding',
+  'read_widget_reminder_configs',
+  'read_widget_reminder_times',
+  'read_widget_week_records',
+  'read_widget_week_schedule_versions',
+  'read_widget_week_pauses',
+  'read_widget_refresh_bindings',
+  'read_widget_refresh_rollover_setting',
+  'read_widget_refresh_today_habits',
+  'read_widget_refresh_today_schedule_versions',
+  'read_widget_refresh_today_pauses',
+  'read_widget_refresh_today_records',
+  'read_widget_refresh_reminder_configs',
+  'read_widget_refresh_reminder_times',
+  'read_widget_refresh_week_records_batch',
+  'read_widget_refresh_week_schedule_versions_batch',
+  'read_widget_refresh_week_pauses_batch',
+  'read_widget_record_habit',
+  'read_widget_record_schedule',
+  'read_widget_record_pause',
+  'read_widget_record_current',
+  'read_widget_record_generation',
+  'read_widget_requested_generation',
   'read_schema_metadata',
   'register_record_operation',
+  'read_widget_record_operation',
   'upsert_habit_record',
   'read_due_scheduled_notifications',
   'read_future_scheduled_notifications',

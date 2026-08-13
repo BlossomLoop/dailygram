@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dailygram_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/dailygram_widget_background"
+    android:orientation="vertical"
+    android:padding="@dimen/dailygram_widget_padding">
+
+    <TextView
+        android:id="@+id/dailygram_widget_habit_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/dailygram_widget_text"
+        android:textSize="@dimen/dailygram_widget_title_text_size"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/dailygram_widget_value"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dailygram_widget_spacing_small"
+        android:textColor="@color/dailygram_widget_text"
+        android:textSize="@dimen/dailygram_widget_count_text_size" />
+
+    <TextView
+        android:id="@+id/dailygram_widget_week"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/dailygram_widget_spacing_small"
+        android:textColor="@color/dailygram_widget_text_secondary"
+        android:textSize="@dimen/dailygram_widget_caption_text_size" />
+
+    <FrameLayout
+        android:layout_width="1dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <Button
+        android:id="@+id/dailygram_widget_action"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/dailygram_widget_action_min_size"
+        android:minHeight="@dimen/dailygram_widget_action_min_size"
+        android:textColor="@color/dailygram_widget_primary"
+        android:textSize="@dimen/dailygram_widget_body_text_size" />
+</LinearLayout>

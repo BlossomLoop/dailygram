@@ -430,6 +430,7 @@ final anniversaryTransactionServiceProvider =
       return AnniversaryTransactionService(
         database: ref.watch(appDatabaseProvider),
         repository: ref.watch(anniversaryRepositoryProvider),
+        lunarCalendar: const LunarCalendarAdapter(),
         nowUtc: ref.watch(utcNowProvider),
         nextId: ref.watch(uuidV4Provider),
         enqueueGeneration: ref.watch(reminderSettingsEnqueueProvider),

@@ -23,6 +23,7 @@ void main() {
       final service = AnniversaryTransactionService(
         database: database,
         repository: repository,
+        lunarCalendar: const LunarCalendarAdapter(),
         nowUtc: () => DateTime.utc(2024, 2, 9, 1),
         nextId: () => 'm6-entity-${++id}',
         enqueueGeneration: (generation) async {

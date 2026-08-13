@@ -3,6 +3,7 @@ import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/features/anniversaries/application/anniversary_transaction_service.dart';
 import 'package:dailygram/features/anniversaries/data/drift_anniversary_repository.dart';
 import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary_occurrence.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -30,6 +31,7 @@ void main() {
     service = AnniversaryTransactionService(
       database: database,
       repository: repository,
+      lunarCalendar: const _LunarCalendarFake(),
       nowUtc: () => now,
       nextId: ids.next,
       enqueueGeneration: (generation) async {
@@ -119,6 +121,43 @@ void main() {
     },
   );
 
+  test('invalid one-time lunar dates are rejected before any write', () async {
+    final invalidDates = [
+      AnniversaryDateSpec.lunar(
+        year: 2021,
+        month: 4,
+        day: 1,
+        leapMonth: true,
+        recurrence: AnniversaryRecurrence.once,
+      ),
+      AnniversaryDateSpec.lunar(
+        year: 2021,
+        month: 5,
+        day: 30,
+        leapMonth: false,
+        recurrence: AnniversaryRecurrence.once,
+      ),
+    ];
+
+    for (final dateSpec in invalidDates) {
+      await expectLater(
+        service.create(
+          AnniversarySaveRequest(
+            name: 'Invalid lunar date',
+            dateSpec: dateSpec,
+            colorToken: 'rose',
+            reminders: const [],
+          ),
+        ),
+        throwsA(isA<ValidationFailure>()),
+      );
+    }
+
+    expect(await _count(database, 'anniversaries'), 0);
+    expect(await _generation(database), 0);
+    expect(enqueuedGenerations, isEmpty);
+  });
+
   test(
     'archive restore reorder and delete enforce closed state transitions',
     () async {
@@ -160,6 +199,7 @@ void main() {
     service = AnniversaryTransactionService(
       database: database,
       repository: repository,
+      lunarCalendar: const _LunarCalendarFake(),
       nowUtc: () => now,
       nextId: ids.next,
       enqueueGeneration: (_) => throw StateError('platform unavailable'),
@@ -209,4 +249,24 @@ final class _IdQueue {
   var _index = 0;
 
   String next() => _values[_index++];
+}
+
+final class _LunarCalendarFake implements LunarCalendarPort {
+  const _LunarCalendarFake();
+
+  @override
+  int monthLength(int lunarYear, int month, {required bool leapMonth}) {
+    if (lunarYear == 2021 && month == 4 && leapMonth) {
+      throw const UnsupportedLunarDateException();
+    }
+    return month == 5 ? 29 : 30;
+  }
+
+  @override
+  LocalDate resolveLunarDate({
+    required int lunarYear,
+    required int month,
+    required int day,
+    required bool leapMonth,
+  }) => LocalDate(lunarYear, month, day);
 }

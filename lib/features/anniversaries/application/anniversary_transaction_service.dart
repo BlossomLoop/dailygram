@@ -7,6 +7,7 @@ import 'package:dailygram/core/database/app_database.dart' show AppDatabase;
 import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/errors/transaction_failure.dart';
 import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary_occurrence.dart';
 import 'package:dailygram/features/anniversaries/domain/anniversary_repository.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -78,12 +79,14 @@ final class AnniversaryTransactionService
   AnniversaryTransactionService({
     required AppDatabase database,
     required AnniversaryRepository repository,
+    required LunarCalendarPort lunarCalendar,
     required DateTime Function() nowUtc,
     required String Function() nextId,
     required Future<void> Function(int generation) enqueueGeneration,
     AnniversaryFailureMapper failureMapper = mapTransactionFailure,
   }) : _database = database,
        _repository = repository,
+       _lunarCalendar = lunarCalendar,
        _nowUtc = nowUtc,
        _nextId = nextId,
        _enqueueGeneration = enqueueGeneration,
@@ -91,6 +94,7 @@ final class AnniversaryTransactionService
 
   final AppDatabase _database;
   final AnniversaryRepository _repository;
+  final LunarCalendarPort _lunarCalendar;
   final DateTime Function() _nowUtc;
   final String Function() _nextId;
   final Future<void> Function(int generation) _enqueueGeneration;
@@ -100,6 +104,7 @@ final class AnniversaryTransactionService
   Future<AnniversaryCreateResult> create(AnniversarySaveRequest request) async {
     final committed = await _runTransaction(() async {
       final now = _utcNow();
+      _validateDateSpec(request.dateSpec);
       final activeCount = (await _repository.list())
           .where((value) => value.status == AnniversaryStatus.active)
           .length;
@@ -149,6 +154,7 @@ final class AnniversaryTransactionService
     final current = await _repository.getRecord(anniversaryId);
     if (current == null) return null;
     final now = _utcNow();
+    _validateDateSpec(request.dateSpec);
     final anniversary = _validated(
       () => Anniversary(
         id: anniversaryId,
@@ -364,6 +370,25 @@ final class AnniversaryTransactionService
     try {
       return build();
     } on ArgumentError catch (error) {
+      throw TransactionFailure.validation(cause: error);
+    }
+  }
+
+  void _validateDateSpec(AnniversaryDateSpec spec) {
+    if (spec.calendarType != AnniversaryCalendarType.lunar ||
+        spec.year == null) {
+      return;
+    }
+    try {
+      final monthLength = _lunarCalendar.monthLength(
+        spec.year!,
+        spec.month,
+        leapMonth: spec.leapMonth,
+      );
+      if (spec.day > monthLength) {
+        throw TransactionFailure.validation(cause: spec);
+      }
+    } on UnsupportedLunarDateException catch (error) {
       throw TransactionFailure.validation(cause: error);
     }
   }

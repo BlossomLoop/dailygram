@@ -9,6 +9,16 @@ final class LunarCalendarAdapter implements LunarCalendarPort {
   static const int minimumYear = 1900;
   static const int maximumYear = 2100;
 
+  bool isLeapMonthAvailable(int? lunarYear, int month) {
+    if (lunarYear == null) return false;
+    try {
+      monthLength(lunarYear, month, leapMonth: true);
+      return true;
+    } on UnsupportedLunarDateException {
+      return false;
+    }
+  }
+
   @override
   int monthLength(int lunarYear, int month, {required bool leapMonth}) {
     final lunarMonth = _month(lunarYear, month, leapMonth: leapMonth);

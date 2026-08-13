@@ -30,6 +30,7 @@ void main() {
       final service = AnniversaryTransactionService(
         database: database,
         repository: repository,
+        lunarCalendar: const LunarCalendarAdapter(),
         nowUtc: () => writeAt,
         nextId: () => 'm6-reminder-${++nextId}',
         enqueueGeneration: (_) async {},

@@ -10,6 +10,7 @@ class AnniversaryDateEditor extends StatelessWidget {
     required this.month,
     required this.day,
     required this.leapMonth,
+    required this.leapMonthAvailable,
     required this.onCalendarChanged,
     required this.onRecurrenceChanged,
     required this.onYearChanged,
@@ -25,6 +26,7 @@ class AnniversaryDateEditor extends StatelessWidget {
   final int month;
   final int day;
   final bool leapMonth;
+  final bool leapMonthAvailable;
   final ValueChanged<AnniversaryCalendarType> onCalendarChanged;
   final ValueChanged<AnniversaryRecurrence> onRecurrenceChanged;
   final ValueChanged<int?> onYearChanged;
@@ -130,8 +132,8 @@ class AnniversaryDateEditor extends StatelessWidget {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.anniversaryLeapMonth),
-            value: leapMonth,
-            onChanged: onLeapMonthChanged,
+            value: leapMonthAvailable && leapMonth,
+            onChanged: leapMonthAvailable ? onLeapMonthChanged : null,
           ),
       ],
     );

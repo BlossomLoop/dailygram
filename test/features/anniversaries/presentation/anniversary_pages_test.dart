@@ -155,6 +155,46 @@ void main() {
     expect(commands.created?.reminders, isEmpty);
   });
 
+  testWidgets('lunar leap month is enabled only for an existing year-month', (
+    tester,
+  ) async {
+    await _pumpPage(
+      tester,
+      const AnniversaryFormPage(),
+      overrides: [
+        anniversaryManagementControllerProvider.overrideWith(
+          (ref) => AnniversaryManagementController(_Commands(), (_) {}),
+        ),
+      ],
+    );
+
+    await tester.tap(
+      find.byType(DropdownButtonFormField<AnniversaryCalendarType>),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('农历').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      isNull,
+    );
+
+    final yearField = find.byType(TextFormField).first;
+    await tester.enterText(yearField, '2020');
+    await tester.pumpAndSettle();
+    final monthField = find.byType(DropdownButtonFormField<int>).first;
+    await tester.tap(monthField);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('4').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+      isNotNull,
+    );
+  });
+
   testWidgets('pages remain readable at 2x text, narrow width and dark theme', (
     tester,
   ) async {

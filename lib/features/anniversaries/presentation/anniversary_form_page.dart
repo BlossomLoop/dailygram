@@ -1,6 +1,7 @@
 import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/features/anniversaries/application/anniversary_management_controller.dart';
 import 'package:dailygram/features/anniversaries/application/anniversary_transaction_service.dart';
+import 'package:dailygram/features/anniversaries/data/lunar_calendar_adapter.dart';
 import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
 import 'package:dailygram/features/anniversaries/presentation/widgets/anniversary_date_editor.dart';
 import 'package:dailygram/features/anniversaries/presentation/widgets/anniversary_reminder_editor.dart';
@@ -99,6 +100,7 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
               month: _month,
               day: _day,
               leapMonth: _leapMonth,
+              leapMonthAvailable: _isLeapMonthAvailable(_year, _month),
               onCalendarChanged: (value) => setState(() {
                 _calendarType = value;
                 if (value == AnniversaryCalendarType.gregorian) {
@@ -111,8 +113,18 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
                   _year = DateTime.now().year;
                 }
               }),
-              onYearChanged: (value) => setState(() => _year = value),
-              onMonthChanged: (value) => setState(() => _month = value),
+              onYearChanged: (value) => setState(() {
+                _year = value;
+                if (!_isLeapMonthAvailable(_year, _month)) {
+                  _leapMonth = false;
+                }
+              }),
+              onMonthChanged: (value) => setState(() {
+                _month = value;
+                if (!_isLeapMonthAvailable(_year, _month)) {
+                  _leapMonth = false;
+                }
+              }),
               onDayChanged: (value) => setState(() => _day = value),
               onLeapMonthChanged: (value) => setState(() => _leapMonth = value),
             ),
@@ -164,11 +176,16 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
     _year = value.dateSpec.year;
     _month = value.dateSpec.month;
     _day = value.dateSpec.day;
-    _leapMonth = value.dateSpec.leapMonth;
+    _leapMonth =
+        value.dateSpec.leapMonth && _isLeapMonthAvailable(_year, _month);
     _colorToken = value.colorToken;
     _reminders = value.reminders;
     _status = value.status;
   }
+
+  bool _isLeapMonthAvailable(int? year, int month) =>
+      _calendarType == AnniversaryCalendarType.lunar &&
+      const LunarCalendarAdapter().isLeapMonthAvailable(year, month);
 
   Future<void> _archive() async {
     setState(() => _submitting = true);

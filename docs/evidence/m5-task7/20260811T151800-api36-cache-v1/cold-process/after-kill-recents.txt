@@ -1,0 +1,92 @@
+ACTIVITY MANAGER RECENT TASKS (dumpsys activity recents)
+mRecentsUid=10185
+mRecentsComponent=ComponentInfo{com.google.android.apps.nexuslauncher/com.android.quickstep.RecentsActivity}
+mFreezeTaskListReordering=false
+mFreezeTaskListReorderingPendingTimeout=false
+mHiddenTasks=[Task{2a0e40e #105 type=standard A=10501:com.dailygram.app.test}, Task{1f37dac #101 type=standard A=10491:com.dailygram.reminder.test}, Task{70c6f90 #100 type=standard A=10491:com.dailygram.reminder.test}, Task{b4d6f9c #99 type=standard A=10491:com.dailygram.reminder.test}, Task{ff7cf4f #98 type=standard A=10491:com.dailygram.reminder.test}, Task{c4faaee #97 type=standard A=10491:com.dailygram.reminder.test}, Task{ba70706 #96 type=standard A=10491:com.dailygram.reminder.test}, Task{8a1ffee #95 type=standard A=10491:com.dailygram.reminder.test}, Task{ed3805d #93 type=standard A=10488:com.dailygram.reminder.test}, Task{1a8a81 #92 type=standard A=10488:com.dailygram.reminder.test}]
+  Recent tasks:
+  * Recent #0: Task{550142b #2 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity}
+    userId=0 effectiveUid=u0a185 mCallingUid=0 mUserSetupComplete=true mCallingPackage=null mCallingFeatureId=null
+    intent={act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity}
+    mActivityComponent=com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+    autoRemoveRecents=false isPersistable=true activityType=2
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[TaskFragment{a26289e mode=multi-window}, ActivityRecord{30284997 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t2}]
+    mRootProcess=ProcessRecord{7102b28 1089:com.google.android.apps.nexuslauncher/u0a185}
+    taskId=2 rootTaskId=1
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_RESIZEABLE mSupportsPictureInPicture=false isResizeable=true
+    isPerceptible=false
+    lastActiveTime=5020065 (inactive for 2s)
+    isTrimmable=true isForceHidden=false isForceExcludedFromRecents=false
+  * Recent #1: Task{c2b13d3 #123 type=standard A=1000:com.android.settings.root}
+    userId=0 effectiveUid=1000 mCallingUid=2000 mUserSetupComplete=true mCallingPackage=com.android.shell mCallingFeatureId=null
+    affinity=1000:com.android.settings.root
+    intent={act=android.settings.SETTINGS flg=0x10000000 xflg=0x4 cmp=com.android.settings/.homepage.SettingsHomepageActivity}
+    mActivityComponent=com.android.settings/.homepage.SettingsHomepageActivity
+    autoRemoveRecents=false isPersistable=true activityType=1
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[ActivityRecord{35924418 u0 com.android.settings/.homepage.SettingsHomepageActivity t123}]
+    mRootProcess=ProcessRecord{bd7d67 1150:com.android.settings/1000}
+    taskId=123 rootTaskId=123
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION mSupportsPictureInPicture=false isResizeable=true
+    isPerceptible=false
+    lastActiveTime=5020059 (inactive for 2s)
+    isTrimmable=true isForceHidden=false isForceExcludedFromRecents=false
+  * Recent #2: Task{4dc7ff8 #125 type=standard I=com.dailygram.app/.MainActivity}
+    userId=0 effectiveUid=u0a519 mCallingUid=2000 mUserSetupComplete=true mCallingPackage=com.android.shell mCallingFeatureId=null
+    intent={act=com.dailygram.widget.OPEN_HABIT dat=dailygram://widget-open/com.dailygram.reminder.widget.SingleHabitWidgetProvider/107/habit/fixture-habit flg=0x10000000 xflg=0x5 pkg=com.dailygram.app cmp=com.dailygram.app/.MainActivity}
+    mActivityComponent=com.dailygram.app/.MainActivity
+    autoRemoveRecents=false isPersistable=true activityType=1
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[ActivityRecord{187091803 u0 com.dailygram.app/.MainActivity t125}]
+    taskId=125 rootTaskId=125
+    hasChildPipActivity=false
+    mHasBeenVisible=true
+    mResizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION mSupportsPictureInPicture=false isResizeable=true
+    isPerceptible=false
+    lastActiveTime=5018451 (inactive for 3s)
+    isTrimmable=true isForceHidden=false isForceExcludedFromRecents=false
+  * Recent #3: Task{8a1ac44 #78 type=undefined A=1000:com.android.settings}
+    userId=0 effectiveUid=1000 mCallingUid=2000 mUserSetupComplete=true mCallingPackage=com.android.shell mCallingFeatureId=
+    affinity=1000:com.android.settings
+    intent={act=android.settings.REQUEST_SCHEDULE_EXACT_ALARM dat=package:com.dailygram.app flg=0x10000000 cmp=com.android.settings/.Settings$AlarmsAndRemindersAppActivity}
+    mActivityComponent=com.android.settings/.Settings$AlarmsAndRemindersAppActivity
+    autoRemoveRecents=false isPersistable=true activityType=0
+    rootWasReset=false mNeverRelinquishIdentity=true mReuseTask=false mLockTaskAuth=LOCK_TASK_AUTH_PINNABLE
+    Activities=[]
+    taskId=78 rootTaskId=78
+    hasChildPipActivity=false
+    mHasBeenVisible=false
+    mResizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION mSupportsPictureInPicture=false isResizeable=true
+    isPerceptible=false
+    lastActiveTime=13179 (inactive for 5009s)
+    isTrimmable=true isForceHidden=false isForceExcludedFromRecents=false
+
+  Visible recent tasks (most recent first):
+  * RecentTaskInfo #0: 
+    id=123 userId=0 hasTask=true lastActiveTime=5020059
+    baseIntent=Intent { act=android.settings.SETTINGS flg=0x10000000 cmp=com.android.settings/.homepage.SettingsHomepageActivity }
+    baseActivity={com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}
+    topActivity={com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}
+    realActivity={com.android.settings/com.android.settings.homepage.SettingsHomepageActivity}
+    isExcluded=false activityType=standard windowingMode=fullscreen supportsMultiWindow=true
+    taskDescription { colorBackground=#fff4f3fa colorPrimary=#fff1f0f7 iconRes=/0 iconBitmap=false resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION minWidth=-1 minHeight=-1 colorBackgroundFloating=#fff1f0f7 }
+     * RecentTaskInfo #1: 
+    id=125 userId=0 hasTask=true lastActiveTime=5018451
+    baseIntent=Intent { act=com.dailygram.widget.OPEN_HABIT dat=dailygram://widget-open/... flg=0x10000000 pkg=com.dailygram.app cmp=com.dailygram.app/.MainActivity }
+    baseActivity={com.dailygram.app/com.dailygram.app.MainActivity}
+    topActivity={com.dailygram.app/com.dailygram.app.MainActivity}
+    realActivity={com.dailygram.app/com.dailygram.app.MainActivity}
+    isExcluded=false activityType=standard windowingMode=fullscreen supportsMultiWindow=true
+    taskDescription { colorBackground=#ffffffff colorPrimary=#ff2e6a44 iconRes=com.dailygram.app/0 iconBitmap=false resizeMode=RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION minWidth=-1 minHeight=-1 colorBackgroundFloating=#ffffffff }
+     * RecentTaskInfo #2: 
+    id=78 userId=0 hasTask=false lastActiveTime=13179
+    baseIntent=Intent { act=android.settings.REQUEST_SCHEDULE_EXACT_ALARM dat=package: flg=0x10000000 cmp=com.android.settings/.Settings$AlarmsAndRemindersAppActivity }
+    realActivity={com.android.settings/com.android.settings.Settings$AlarmsAndRemindersAppActivity}
+    isExcluded=false activityType=undefined windowingMode=undefined supportsMultiWindow=true
+    taskDescription { colorBackground=#ffeeedf4 colorPrimary=#fff1f0f7 iconRes=/0 iconBitmap=false resizeMode=RESIZE_MODE_RESIZEABLE minWidth=-1 minHeight=-1 colorBackgroundFloating=#fff1f0f7 }
+   

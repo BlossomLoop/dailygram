@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "baseline_id": "api36-dailygram-api-36-m5-cache-v1-20260811",
+  "api": 36,
+  "avd": "DailyGram_API_36",
+  "recorded_at": "2026-08-11T15:13:34+08:00",
+  "warmup_rounds": 2,
+  "sample_rounds": 5,
+  "verification_runs": 3,
+  "regression_quorum": 2,
+  "cells": {
+    "0x1": {"snapshot_p95_ns": 11863000, "render_p95_ns": 22041000},
+    "0x10": {"snapshot_p95_ns": 15905000, "render_p95_ns": 60202000},
+    "0x50": {"snapshot_p95_ns": 24902000, "render_p95_ns": 86403000},
+    "1x1": {"snapshot_p95_ns": 5664000, "render_p95_ns": 4199000},
+    "1x10": {"snapshot_p95_ns": 16119000, "render_p95_ns": 22154000},
+    "1x50": {"snapshot_p95_ns": 14447000, "render_p95_ns": 107868000},
+    "50x1": {"snapshot_p95_ns": 12595000, "render_p95_ns": 15254000},
+    "50x10": {"snapshot_p95_ns": 17551000, "render_p95_ns": 88520000},
+    "50x50": {"snapshot_p95_ns": 17264000, "render_p95_ns": 373095000},
+    "51x1": {"snapshot_p95_ns": 16715000, "render_p95_ns": 8754000},
+    "51x10": {"snapshot_p95_ns": 118904000, "render_p95_ns": 103594000},
+    "51x50": {"snapshot_p95_ns": 20379000, "render_p95_ns": 336057000},
+    "500x1": {"snapshot_p95_ns": 37353000, "render_p95_ns": 8611000},
+    "500x10": {"snapshot_p95_ns": 50407000, "render_p95_ns": 95857000},
+    "500x50": {"snapshot_p95_ns": 44047000, "render_p95_ns": 307298000}
+  }
+}

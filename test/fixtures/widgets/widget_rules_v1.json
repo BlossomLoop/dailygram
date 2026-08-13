@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "business_date_cases": [
+    {
+      "id": "utc_before_rollover",
+      "timezone_id": "UTC",
+      "now_utc_millis": 1786420799000,
+      "rollover_minute": 240,
+      "boundary": "before_rollover",
+      "expected_business_date": "2026-08-10"
+    },
+    {
+      "id": "utc_at_rollover",
+      "timezone_id": "UTC",
+      "now_utc_millis": 1786420800000,
+      "rollover_minute": 240,
+      "boundary": "at_rollover",
+      "expected_business_date": "2026-08-11"
+    },
+    {
+      "id": "shanghai_before_rollover",
+      "timezone_id": "Asia/Shanghai",
+      "now_utc_millis": 1786391999000,
+      "rollover_minute": 240,
+      "boundary": "before_rollover",
+      "expected_business_date": "2026-08-10"
+    },
+    {
+      "id": "shanghai_at_rollover",
+      "timezone_id": "Asia/Shanghai",
+      "now_utc_millis": 1786392000000,
+      "rollover_minute": 240,
+      "boundary": "at_rollover",
+      "expected_business_date": "2026-08-11"
+    },
+    {
+      "id": "new_york_dst_gap_before",
+      "timezone_id": "America/New_York",
+      "now_utc_millis": 1772953199000,
+      "rollover_minute": 150,
+      "boundary": "dst_gap_before",
+      "expected_business_date": "2026-03-07"
+    },
+    {
+      "id": "new_york_dst_gap_after",
+      "timezone_id": "America/New_York",
+      "now_utc_millis": 1772953200000,
+      "rollover_minute": 150,
+      "boundary": "dst_gap_after",
+      "expected_business_date": "2026-03-08"
+    },
+    {
+      "id": "new_york_dst_overlap_first",
+      "timezone_id": "America/New_York",
+      "now_utc_millis": 1793511000000,
+      "rollover_minute": 120,
+      "boundary": "dst_overlap_first",
+      "expected_business_date": "2026-10-31"
+    },
+    {
+      "id": "new_york_dst_overlap_second",
+      "timezone_id": "America/New_York",
+      "now_utc_millis": 1793514600000,
+      "rollover_minute": 120,
+      "boundary": "dst_overlap_second",
+      "expected_business_date": "2026-10-31"
+    }
+  ],
+  "projection_cases": [
+    {
+      "id": "small_today_completed",
+      "size_class": "small",
+      "kind": "today",
+      "business_date": "2026-08-11",
+      "week_start": "2026-08-10",
+      "week_end": "2026-08-16",
+      "capacity": 0,
+      "habits": [
+        {
+          "id": "boolean-1",
+          "name": "Drink water",
+          "record_type": "boolean",
+          "target_value_milli": 1000,
+          "widget_step_milli": 1000,
+          "sort_order": 0
+        }
+      ],
+      "schedule_versions": [
+        {
+          "id": "schedule-boolean",
+          "habit_id": "boolean-1",
+          "kind": "weekdays",
+          "weekdays_mask": 31,
+          "weekly_target_days": 5,
+          "daily_target_value_milli": 1000,
+          "effective_from": "2026-08-01",
+          "effective_until": null
+        }
+      ],
+      "pauses": [],
+      "records": [
+        {
+          "habit_id": "boolean-1",
+          "business_date": "2026-08-11",
+          "value_milli": 1000,
+          "is_complete": 1
+        }
+      ],
+      "expected": {
+        "visible_habit_ids": [],
+        "overflow_count": 0,
+        "completed_habit_ids": ["boolean-1"],
+        "paused_habit_ids": [],
+        "today_order": [],
+        "weekly_completed_days": 1
+      }
+    },
+    {
+      "id": "medium_today_overflow_and_pause",
+      "size_class": "medium",
+      "kind": "today",
+      "business_date": "2026-08-11",
+      "week_start": "2026-08-10",
+      "week_end": "2026-08-16",
+      "capacity": 3,
+      "habits": [
+        {
+          "id": "count-1",
+          "name": "Push ups",
+          "record_type": "count",
+          "target_value_milli": 10000,
+          "widget_step_milli": 1000,
+          "sort_order": 2
+        },
+        {
+          "id": "duration-1",
+          "name": "Read",
+          "record_type": "duration",
+          "target_value_milli": 1800000,
+          "widget_step_milli": 300000,
+          "sort_order": 1
+        },
+        {
+          "id": "number-1",
+          "name": "Water",
+          "record_type": "number",
+          "target_value_milli": 2000,
+          "widget_step_milli": 250,
+          "sort_order": 0
+        }
+      ],
+      "schedule_versions": [
+        {
+          "id": "schedule-count",
+          "habit_id": "count-1",
+          "kind": "weekly_quota",
+          "weekdays_mask": 0,
+          "weekly_target_days": 3,
+          "daily_target_value_milli": 10000,
+          "effective_from": "2026-08-03",
+          "effective_until": null
+        },
+        {
+          "id": "schedule-duration",
+          "habit_id": "duration-1",
+          "kind": "weekdays",
+          "weekdays_mask": 31,
+          "weekly_target_days": 5,
+          "daily_target_value_milli": 1800000,
+          "effective_from": "2026-08-01",
+          "effective_until": null
+        },
+        {
+          "id": "schedule-number",
+          "habit_id": "number-1",
+          "kind": "weekdays",
+          "weekdays_mask": 31,
+          "weekly_target_days": 5,
+          "daily_target_value_milli": 2000,
+          "effective_from": "2026-08-01",
+          "effective_until": null
+        }
+      ],
+      "pauses": [
+        {
+          "id": "pause-duration",
+          "habit_id": "duration-1",
+          "starts_on": "2026-08-11",
+          "ends_on": "2026-08-11"
+        }
+      ],
+      "records": [
+        {
+          "habit_id": "count-1",
+          "business_date": "2026-08-10",
+          "value_milli": 10000,
+          "is_complete": 1
+        },
+        {
+          "habit_id": "number-1",
+          "business_date": "2026-08-11",
+          "value_milli": 2250,
+          "is_complete": 1
+        }
+      ],
+      "expected": {
+        "visible_habit_ids": ["count-1", "number-1"],
+        "overflow_count": 0,
+        "completed_habit_ids": ["number-1"],
+        "paused_habit_ids": ["duration-1"],
+        "today_order": ["count-1", "number-1"],
+        "weekly_completed_days": 1
+      }
+    },
+    {
+      "id": "large_habit_week_progress",
+      "size_class": "large",
+      "kind": "habit",
+      "business_date": "2026-08-12",
+      "week_start": "2026-08-10",
+      "week_end": "2026-08-16",
+      "capacity": 50,
+      "habits": [
+        {
+          "id": "quota-1",
+          "name": "Practice",
+          "record_type": "count",
+          "target_value_milli": 5000,
+          "widget_step_milli": 1000,
+          "sort_order": 0
+        }
+      ],
+      "schedule_versions": [
+        {
+          "id": "schedule-quota",
+          "habit_id": "quota-1",
+          "kind": "weekly_quota",
+          "weekdays_mask": 0,
+          "weekly_target_days": 3,
+          "daily_target_value_milli": 5000,
+          "effective_from": "2026-08-03",
+          "effective_until": null
+        }
+      ],
+      "pauses": [],
+      "records": [
+        {
+          "habit_id": "quota-1",
+          "business_date": "2026-08-10",
+          "value_milli": 5000,
+          "is_complete": 1
+        },
+        {
+          "habit_id": "quota-1",
+          "business_date": "2026-08-11",
+          "value_milli": 6000,
+          "is_complete": 1
+        }
+      ],
+      "expected": {
+        "visible_habit_ids": ["quota-1"],
+        "overflow_count": 0,
+        "completed_habit_ids": [],
+        "paused_habit_ids": [],
+        "today_order": ["quota-1"],
+        "weekly_completed_days": 2
+      }
+    }
+  ]
+}

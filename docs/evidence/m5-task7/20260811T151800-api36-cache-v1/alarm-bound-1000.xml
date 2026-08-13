@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.dailygram.reminder.scheduler.DailygramAlarmSchedulerTest" tests="1" failures="0" errors="0" skipped="0" time="2.006" timestamp="2026-08-11T08:06:44" hostname="localhost">
+  <properties>
+    <property name="device" value="DailyGram_API_36(AVD) - 16" />
+    <property name="flavor" value="" />
+    <property name="project" value=":dailygram_reminder_android" />
+  </properties>
+  <testcase name="test05PendingIntentUsesExplicitStableIdentityAndCancelsIdempotently" classname="com.dailygram.reminder.scheduler.DailygramAlarmSchedulerTest" time="1.313" />
+</testsuite>

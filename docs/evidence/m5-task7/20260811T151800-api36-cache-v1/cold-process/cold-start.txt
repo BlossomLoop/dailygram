@@ -1,0 +1,7 @@
+Starting: Intent { act=com.dailygram.widget.OPEN_HABIT dat=dailygram://widget-open/... pkg=com.dailygram.app cmp=com.dailygram.app/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.dailygram.app/.MainActivity
+TotalTime: 5680
+WaitTime: 5683
+Complete

@@ -1,0 +1,11 @@
+
+com.dailygram.app.WidgetAppChainTest:INSTRUMENTATION_STATUS: dailygram_today_widget_id=108
+INSTRUMENTATION_STATUS: dailygram_widget_id=107
+INSTRUMENTATION_STATUS_CODE: 0
+.
+Test results for DailyGramHostTestRunner=.
+Time: 0.39
+
+OK (1 test)
+
+

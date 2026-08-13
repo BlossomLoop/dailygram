@@ -1,0 +1,46 @@
+{
+  "schema_version": "m5-task7-evidence-v1",
+  "build_id": "20260811T151800-api36-cache-v1",
+  "captured_at": "2026-08-11T17:35:00+08:00",
+  "device": {
+    "serial": "emulator-5554",
+    "model": "sdk_gphone64_arm64",
+    "api": 36
+  },
+  "api36_status": "GREEN",
+  "api28_status": "BLOCKED",
+  "test_counts": {
+    "app": 10,
+    "plugin": 176,
+    "performance_focused": 2,
+    "alarm_focused": 1,
+    "visual_fixture": 1
+  },
+  "artifacts": {
+    "app_debug": {
+      "path": "build/app/outputs/flutter-apk/app-debug.apk",
+      "size": 205424266,
+      "sha256": "244add5044a98f21d19227924a1d8fb32d14acdbf1941806d52175253bef00a4"
+    },
+    "app_release": {
+      "path": "build/app/outputs/flutter-apk/app-release.apk",
+      "size": 69211774,
+      "sha256": "2870134cc6204e302466148f626632b3a6545555c77ded1d4ac3aed748924750"
+    },
+    "plugin_debug": {
+      "path": "build/dailygram_reminder_android/outputs/aar/dailygram_reminder_android-debug.aar",
+      "size": 741577,
+      "sha256": "8d4de949048e89b71451d87db8cad1c36a41c122b7aedc3db189d35b05565de0"
+    },
+    "plugin_release": {
+      "path": "build/dailygram_reminder_android/outputs/aar/dailygram_reminder_android-release.aar",
+      "size": 706197,
+      "sha256": "b853446a5c80d9c60edc18547f96d86b288e07a80b88cd24f88012600ba852a1"
+    }
+  },
+  "boundaries": [
+    "API 36 emulator only",
+    "API 28 was not installed or created",
+    "No physical device was used"
+  ]
+}

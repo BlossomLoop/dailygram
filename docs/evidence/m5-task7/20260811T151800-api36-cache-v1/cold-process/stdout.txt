@@ -1,0 +1,46 @@
+Failure [DELETE_FAILED_INTERNAL_ERROR]
+Success
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+
+com.dailygram.app.WidgetAppChainTest:INSTRUMENTATION_STATUS: dailygram_today_widget_id=108
+INSTRUMENTATION_STATUS: dailygram_widget_id=107
+INSTRUMENTATION_STATUS_CODE: 0
+.
+Test results for DailyGramHostTestRunner=.
+Time: 0.39
+
+OK (1 test)
+
+
+Starting: Intent { act=com.dailygram.widget.OPEN_HABIT dat=dailygram://widget-open/... pkg=com.dailygram.app cmp=com.dailygram.app/.MainActivity (has extras) }
+Status: ok
+LaunchState: COLD
+Activity: com.dailygram.app/.MainActivity
+TotalTime: 5680
+WaitTime: 5683
+Complete
+/sdcard/Download/dailygram-cold-restored.xml: 1 file pulled, 0 skipped. 5.9 MB/s (12191 bytes in 0.002s)
+Starting: Intent { act=com.dailygram.widget.OPEN_HABIT dat=dailygram://widget-open/... pkg=com.dailygram.app cmp=com.dailygram.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.dailygram.app/.MainActivity
+TotalTime: 0
+WaitTime: 9
+Complete
+/sdcard/Download/dailygram-cold-restored.xml: 1 file pulled, 0 skipped. 3.2 MB/s (12191 bytes in 0.004s)
+Starting: Intent { act=com.dailygram.widget.OPEN_TODAY dat=dailygram://widget-open/... pkg=com.dailygram.app cmp=com.dailygram.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.dailygram.app/.MainActivity
+TotalTime: 0
+WaitTime: 10
+Complete
+/sdcard/Download/dailygram-cold-restored.xml: 1 file pulled, 0 skipped. 2.2 MB/s (9459 bytes in 0.004s)
+/sdcard/Download/dailygram-cold-recents.xml: 1 file pulled, 0 skipped. 2.0 MB/s (7199 bytes in 0.003s)
+/sdcard/Download/dailygram-cold-recents.xml: 1 file pulled, 0 skipped. 3.8 MB/s (7199 bytes in 0.002s)
+/sdcard/Download/dailygram-cold-restored.xml: 1 file pulled, 0 skipped. 2.2 MB/s (9459 bytes in 0.004s)

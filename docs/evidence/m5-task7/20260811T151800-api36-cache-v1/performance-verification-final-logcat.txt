@@ -1,0 +1,238 @@
+08-11 16:01:59.208  7853  7868 I TestRunner: started: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 16:01:59.269  7853  7870 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+08-11 16:01:59.346  7853  7868 I m.reminder.test: Using smaps_rollup for pss collection
+08-11 16:01:59.477  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=0 widgets=1 queries=3 snapshot_median_ms=8.787 snapshot_p95_ms=10.641 render_median_ms=3.770 render_p95_ms=5.146 pss_median_kb=39724 pss_p95_kb=39954
+08-11 16:01:59.831  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=0 widgets=10 queries=3 snapshot_median_ms=7.812 snapshot_p95_ms=11.180 render_median_ms=22.037 render_p95_ms=27.175 pss_median_kb=41275 pss_p95_kb=41853
+08-11 16:02:00.072   674   769 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:00.072   674   769 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:00.072   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:00.121  1077  1077 D CarrierSvcBindHelper: onPackageModified: com.dailygram.reminder.test
+08-11 16:02:00.123  1077  1288 I SatelliteAppTracker: onPackageModified : com.dailygram.reminder.test
+08-11 16:02:00.124  1077  1077 D CarrierSvcBindHelper: No carrier app for: 0
+08-11 16:02:00.127   674   725 I system_server: AssetManager2(0xb40000773ab7c858) locale list changing from [] to [en-US]
+08-11 16:02:00.132  1356  1365 I PermissionControllerServiceImpl: Updating user sensitive for uid 10496
+08-11 16:02:00.140   674   795 I RoleService: Granting default roles...
+08-11 16:02:00.145   674  1918 I system_server: AssetManager2(0xb40000773ab76138) locale list changing from [] to [en-US]
+08-11 16:02:00.151   940   940 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+08-11 16:02:00.166   674  1918 W ParceledListSlice: Element #26 is 20784 bytes.
+08-11 16:02:00.166   674  1918 W ParceledListSlice: Element #27 is 20820 bytes.
+08-11 16:02:00.167   674  1291 W ParceledListSlice: Element #28 is 20960 bytes.
+08-11 16:02:00.167   674  1291 W ParceledListSlice: Element #29 is 21048 bytes.
+08-11 16:02:00.167   674  1291 W ParceledListSlice: Element #30 is 20684 bytes.
+08-11 16:02:00.172   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+08-11 16:02:00.172   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+08-11 16:02:00.175   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+08-11 16:02:00.179  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 16:02:00.185  1089  1146 I s.nexuslauncher: AssetManager2(0xb40000773ab44778) locale list changing from [] to [en-US]
+08-11 16:02:00.202   674   816 I system_server: AssetManager2(0xb40000773ab77718) locale list changing from [] to [en-US]
+08-11 16:02:00.204  1077  1281 D ImsResolver: maybeAddedImsService, packageName: com.dailygram.reminder.test
+08-11 16:02:00.204  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 16:02:00.204  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 16:02:00.206  1077  1077 D SatelliteController: packageStateChanged: package:com.dailygram.reminder.test DefaultSmsPackageName:com.google.android.apps.messaging
+08-11 16:02:00.206  1077  1077 V SatelliteController: Neither SMS or SatelliteGateway package
+08-11 16:02:00.207  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 16:02:00.216   674   730 I system_server: AssetManager2(0xb40000773ab6d7b8) locale list changing from [] to [en-US]
+08-11 16:02:00.217  1077  1077 D SatelliteAccessController: Current default SMS app:ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.receiver.SmsDeliverReceiver}
+08-11 16:02:00.218  1077  1077 D SatelliteController: getSelectedSatelliteSubId: subId=-1
+08-11 16:02:00.219  1077  1077 D SatelliteAccessController: supportedMsgApps:com.google.android.apps.messaging
+08-11 16:02:00.226   674   730 I system_server: AssetManager2(0xb40000773ab70378) locale list changing from [] to [en-US]
+08-11 16:02:00.229   674   816 I system_server: AssetManager2(0xb40000773ab86ad8) locale list changing from [] to [en-US]
+08-11 16:02:00.231   674   816 I system_server: AssetManager2(0xb40000773aac0d38) locale list changing from [] to [en-US]
+08-11 16:02:00.233   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+08-11 16:02:00.234   674   816 I system_server: AssetManager2(0xb40000773ab66738) locale list changing from [] to [en-US]
+08-11 16:02:00.236   674  1014 I system_server: AssetManager2(0xb40000773ab628b8) locale list changing from [] to [en-US]
+08-11 16:02:00.238   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:02:00.238   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:02:00.238   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:02:00.238   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:02:00.238   674  1014 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+08-11 16:02:00.239   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:02:00.240   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:02:00.242   674   730 I system_server: AssetManager2(0xb40000773ab6ea78) locale list changing from [] to [en-US]
+08-11 16:02:00.243   674   730 I system_server: AssetManager2(0xb40000773ab6c1d8) locale list changing from [] to [en-US]
+08-11 16:02:00.249  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
+08-11 16:02:00.251  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
+08-11 16:02:00.251  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
+08-11 16:02:00.252  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
+08-11 16:02:00.254  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
+08-11 16:02:00.254  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
+08-11 16:02:00.255  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
+08-11 16:02:00.255  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
+08-11 16:02:00.255  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
+08-11 16:02:00.256  1681  7777 I AiAiEcho: AppIndexer Package:[com.dailygram.reminder.test] UserProfile:[0] Enabled:[true].
+08-11 16:02:00.256  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
+08-11 16:02:00.256  1681  7777 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.dailygram.reminder.test], userId:[0], reason:[package is updated.].
+08-11 16:02:00.256  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
+08-11 16:02:00.257  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
+08-11 16:02:00.257  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: com.dailygram.reminder.test sectionName: C
+08-11 16:02:00.257  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
+08-11 16:02:00.258  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
+08-11 16:02:00.259  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
+08-11 16:02:00.260  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
+08-11 16:02:00.260  1089  1146 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.dailygram.reminder.test], user=UserHandle{0}
+08-11 16:02:00.270  1089  1146 W AllAppsList: updatePackage: no Activities matched updated package, removing any AppInfo with package=com.dailygram.reminder.test, user=UserHandle{0}
+08-11 16:02:00.539  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=0 widgets=50 queries=3 snapshot_median_ms=6.374 snapshot_p95_ms=10.226 render_median_ms=78.842 render_p95_ms=144.802 pss_median_kb=40134 pss_p95_kb=40478
+08-11 16:02:00.661  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=1 widgets=1 queries=8 snapshot_median_ms=4.111 snapshot_p95_ms=6.884 render_median_ms=2.563 render_p95_ms=3.165 pss_median_kb=40422 pss_p95_kb=40518
+08-11 16:02:00.875  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=1 widgets=10 queries=8 snapshot_median_ms=3.781 snapshot_p95_ms=5.592 render_median_ms=15.828 render_p95_ms=15.962 pss_median_kb=40262 pss_p95_kb=40502
+08-11 16:02:01.075   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:01.075   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:01.076   674  1124 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:01.380   674   696 I system_server: Background concurrent mark compact GC freed 8876KB AllocSpace bytes, 25(660KB) LOS objects, 43% free, 31MB/55MB, paused 1.360ms,2.194ms total 197.289ms
+08-11 16:02:01.528  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=1 widgets=50 queries=8 snapshot_median_ms=5.858 snapshot_p95_ms=15.855 render_median_ms=76.740 render_p95_ms=130.893 pss_median_kb=40702 pss_p95_kb=40741
+08-11 16:02:01.758  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=50 widgets=1 queries=8 snapshot_median_ms=12.054 snapshot_p95_ms=14.645 render_median_ms=7.840 render_p95_ms=10.407 pss_median_kb=40796 pss_p95_kb=40804
+08-11 16:02:01.915  1698  2155 I bdee    : (REDACTED) getHotwordActive::active query: %s, watch: %s, devices connected: %s
+08-11 16:02:02.081   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:02.081   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:02.082   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:02.473  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=50 widgets=10 queries=8 snapshot_median_ms=13.922 snapshot_p95_ms=15.425 render_median_ms=63.183 render_p95_ms=120.699 pss_median_kb=40424 pss_p95_kb=40680
+08-11 16:02:03.085   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:03.085   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:03.086   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:03.404  1077  1288 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+08-11 16:02:04.088   674   769 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:04.089   674   769 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:04.090   674   770 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:04.418   454   524 I netd    : tetherGetStats() -> {[]} <3.36ms>
+08-11 16:02:04.814  7853  7874 D ProfileInstaller: Installing profile for com.dailygram.reminder.test
+08-11 16:02:04.860   674   696 I system_server: Background concurrent mark compact GC freed 2120KB AllocSpace bytes, 0(0B) LOS objects, 43% free, 31MB/55MB, paused 1.877ms,2.279ms total 185.201ms
+08-11 16:02:04.956  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=50 widgets=50 queries=8 snapshot_median_ms=10.105 snapshot_p95_ms=12.038 render_median_ms=312.308 render_p95_ms=344.847 pss_median_kb=41446 pss_p95_kb=41500
+08-11 16:02:05.093   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:05.094   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:05.095   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:05.151  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=51 widgets=1 queries=8 snapshot_median_ms=11.054 snapshot_p95_ms=16.499 render_median_ms=5.741 render_p95_ms=7.989 pss_median_kb=41138 pss_p95_kb=41146
+08-11 16:02:05.742  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=51 widgets=10 queries=8 snapshot_median_ms=9.187 snapshot_p95_ms=13.240 render_median_ms=63.851 render_p95_ms=66.494 pss_median_kb=41262 pss_p95_kb=41434
+08-11 16:02:06.099   674   711 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:06.099   674   711 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:06.099   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:07.102   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:07.102   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:07.103   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:07.935  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=51 widgets=50 queries=8 snapshot_median_ms=10.182 snapshot_p95_ms=17.125 render_median_ms=272.930 render_p95_ms=286.691 pss_median_kb=41446 pss_p95_kb=41630
+08-11 16:02:08.105   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:08.105   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:08.106   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:08.387  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=500 widgets=1 queries=8 snapshot_median_ms=42.999 snapshot_p95_ms=48.742 render_median_ms=9.417 render_p95_ms=10.712 pss_median_kb=41558 pss_p95_kb=41562
+08-11 16:02:09.110   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:09.110   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:09.111   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:09.259  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=500 widgets=10 queries=8 snapshot_median_ms=39.635 snapshot_p95_ms=50.401 render_median_ms=62.256 render_p95_ms=69.289 pss_median_kb=41394 pss_p95_kb=41630
+08-11 16:02:09.354   674   696 I system_server: Background concurrent mark compact GC freed 1884KB AllocSpace bytes, 0(0B) LOS objects, 43% free, 30MB/54MB, paused 914us,1.967ms total 142.560ms
+08-11 16:02:10.116   674  2671 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:10.116   674  2671 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:10.116   674  2144 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:10.207   454   524 I netd    : tetherGetStats() -> {[]} <1.00ms>
+08-11 16:02:11.118   674  1124 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:11.118   674  1124 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:11.118   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:11.556  7853  7868 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=500 widgets=50 queries=8 snapshot_median_ms=34.364 snapshot_p95_ms=51.648 render_median_ms=259.088 render_p95_ms=276.524 pss_median_kb=41138 pss_p95_kb=42014
+08-11 16:02:11.632  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=0 widgets=1 queries=3 snapshot_median_ms=2.838 snapshot_p95_ms=3.099 render_median_ms=1.420 render_p95_ms=1.718 pss_median_kb=40786 pss_p95_kb=40842
+08-11 16:02:11.788  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=0 widgets=10 queries=3 snapshot_median_ms=3.103 snapshot_p95_ms=11.325 render_median_ms=6.168 render_p95_ms=21.393 pss_median_kb=41034 pss_p95_kb=41294
+08-11 16:02:12.120   674  2144 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:12.120   674  2144 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:12.121   674  2144 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:12.182   674   696 I system_server: Background concurrent mark compact GC freed 2340KB AllocSpace bytes, 0(0B) LOS objects, 43% free, 31MB/55MB, paused 947us,2.434ms total 175.213ms
+08-11 16:02:12.263  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=0 widgets=50 queries=3 snapshot_median_ms=6.012 snapshot_p95_ms=10.088 render_median_ms=54.151 render_p95_ms=72.300 pss_median_kb=40958 pss_p95_kb=41378
+08-11 16:02:12.359  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=1 widgets=1 queries=8 snapshot_median_ms=3.741 snapshot_p95_ms=4.776 render_median_ms=2.040 render_p95_ms=2.798 pss_median_kb=40922 pss_p95_kb=41018
+08-11 16:02:12.543  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=1 widgets=10 queries=8 snapshot_median_ms=4.348 snapshot_p95_ms=4.737 render_median_ms=10.818 render_p95_ms=19.410 pss_median_kb=41126 pss_p95_kb=41366
+08-11 16:02:13.071  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=1 widgets=50 queries=8 snapshot_median_ms=7.853 snapshot_p95_ms=11.433 render_median_ms=55.162 render_p95_ms=77.735 pss_median_kb=41390 pss_p95_kb=41430
+08-11 16:02:13.122   674  2671 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:13.123   674  2671 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:13.123   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:13.222  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=50 widgets=1 queries=8 snapshot_median_ms=5.778 snapshot_p95_ms=9.032 render_median_ms=4.690 render_p95_ms=5.866 pss_median_kb=41458 pss_p95_kb=41478
+08-11 16:02:13.294  1574  1574 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+08-11 16:02:13.403  1077  1288 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+08-11 16:02:13.793  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=50 widgets=10 queries=8 snapshot_median_ms=7.975 snapshot_p95_ms=10.841 render_median_ms=50.615 render_p95_ms=64.937 pss_median_kb=41270 pss_p95_kb=41782
+08-11 16:02:14.013   674   696 I system_server: Background concurrent mark compact GC freed 1936KB AllocSpace bytes, 0(0B) LOS objects, 43% free, 31MB/55MB, paused 642us,1.097ms total 139.898ms
+08-11 16:02:14.013   674   697 I BpBinder: onLastStrongRef automatically unlinking death recipients:
+08-11 16:02:14.124   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:14.124   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:14.125   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:15.127   674   913 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:15.128   674   913 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:15.128   674   770 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:15.778  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=50 widgets=50 queries=8 snapshot_median_ms=8.037 snapshot_p95_ms=11.674 render_median_ms=260.666 render_p95_ms=286.309 pss_median_kb=42133 pss_p95_kb=43225
+08-11 16:02:15.872  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=51 widgets=1 queries=8 snapshot_median_ms=5.141 snapshot_p95_ms=7.070 render_median_ms=2.918 render_p95_ms=3.166 pss_median_kb=41469 pss_p95_kb=41477
+08-11 16:02:16.130   674   913 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:16.131   674   913 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:16.132   674  1924 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:16.439  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=51 widgets=10 queries=8 snapshot_median_ms=11.400 snapshot_p95_ms=14.220 render_median_ms=59.048 render_p95_ms=65.644 pss_median_kb=41445 pss_p95_kb=41613
+08-11 16:02:17.134   674   711 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:17.134   674   711 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:17.135   674   711 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:17.240   674   696 I system_server: Background concurrent mark compact GC freed 1672KB AllocSpace bytes, 0(0B) LOS objects, 43% free, 30MB/54MB, paused 1.293ms,2.020ms total 160.489ms
+08-11 16:02:17.872  6924  6926 I AidlLazyServiceRegistrar: Process has 0 (of 1 available) client(s) in use after notification artd has clients: 0
+08-11 16:02:17.872  6924  6926 I AidlLazyServiceRegistrar: Trying to shut down the service. No clients in use for any service in process.
+08-11 16:02:17.874  6924  6926 I AidlLazyServiceRegistrar: Unregistered all clients and exiting
+08-11 16:02:18.139   674  1845 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:18.139   674  1845 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:18.140   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:18.568  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=51 widgets=50 queries=8 snapshot_median_ms=10.792 snapshot_p95_ms=12.277 render_median_ms=279.951 render_p95_ms=301.156 pss_median_kb=41465 pss_p95_kb=41668
+08-11 16:02:18.977  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=500 widgets=1 queries=8 snapshot_median_ms=29.690 snapshot_p95_ms=39.051 render_median_ms=8.692 render_p95_ms=10.213 pss_median_kb=41396 pss_p95_kb=42260
+08-11 16:02:19.143   674  1923 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:19.143   674  1923 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:19.143   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:19.757  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=500 widgets=10 queries=8 snapshot_median_ms=34.153 snapshot_p95_ms=35.196 render_median_ms=55.558 render_p95_ms=60.244 pss_median_kb=41564 pss_p95_kb=41692
+08-11 16:02:20.147   674  1923 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:20.147   674  1923 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:20.147   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:21.150   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:21.150   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:21.152   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:21.398   674   696 I system_server: Background concurrent mark compact GC freed 1728KB AllocSpace bytes, 0(0B) LOS objects, 43% free, 30MB/54MB, paused 1.094ms,1.971ms total 155.882ms
+08-11 16:02:22.154   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:22.155   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:22.155   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:22.157  7853  7868 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=500 widgets=50 queries=8 snapshot_median_ms=35.451 snapshot_p95_ms=50.561 render_median_ms=277.583 render_p95_ms=283.187 pss_median_kb=42256 pss_p95_kb=43476
+08-11 16:02:22.252  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=0 widgets=1 queries=3 snapshot_median_ms=3.080 snapshot_p95_ms=3.210 render_median_ms=1.559 render_p95_ms=2.568 pss_median_kb=41044 pss_p95_kb=41100
+08-11 16:02:22.410  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=0 widgets=10 queries=3 snapshot_median_ms=3.356 snapshot_p95_ms=4.539 render_median_ms=11.106 render_p95_ms=19.862 pss_median_kb=41300 pss_p95_kb=41560
+08-11 16:02:22.864  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=0 widgets=50 queries=3 snapshot_median_ms=3.783 snapshot_p95_ms=8.099 render_median_ms=51.766 render_p95_ms=67.293 pss_median_kb=41216 pss_p95_kb=41628
+08-11 16:02:22.973  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=1 widgets=1 queries=8 snapshot_median_ms=4.272 snapshot_p95_ms=5.383 render_median_ms=1.876 render_p95_ms=3.567 pss_median_kb=41132 pss_p95_kb=41228
+08-11 16:02:23.131  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=1 widgets=10 queries=8 snapshot_median_ms=3.868 snapshot_p95_ms=4.931 render_median_ms=9.042 render_p95_ms=15.482 pss_median_kb=41328 pss_p95_kb=41572
+08-11 16:02:23.158   674  1924 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:23.158   674  1924 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:23.158   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:23.405  1077  1288 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+08-11 16:02:23.464   674   696 I system_server: Background concurrent mark compact GC freed 1828KB AllocSpace bytes, 0(0B) LOS objects, 43% free, 31MB/55MB, paused 1.415ms,2.602ms total 188.101ms
+08-11 16:02:23.745  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=1 widgets=50 queries=8 snapshot_median_ms=10.696 snapshot_p95_ms=11.942 render_median_ms=75.969 render_p95_ms=91.409 pss_median_kb=41316 pss_p95_kb=41656
+08-11 16:02:23.928  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=50 widgets=1 queries=8 snapshot_median_ms=9.021 snapshot_p95_ms=10.439 render_median_ms=6.198 render_p95_ms=9.188 pss_median_kb=41632 pss_p95_kb=41636
+08-11 16:02:24.161   674  1919 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:24.164   674  1919 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:24.169   674  1919 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:24.504  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=50 widgets=10 queries=8 snapshot_median_ms=6.527 snapshot_p95_ms=11.337 render_median_ms=62.295 render_p95_ms=90.868 pss_median_kb=41804 pss_p95_kb=42232
+08-11 16:02:25.173   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:25.173   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:25.175   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:26.178   674  2143 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:26.178   674  2143 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:26.180   674  2143 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:26.248   674   696 I system_server: Background concurrent mark compact GC freed 1744KB AllocSpace bytes, 0(0B) LOS objects, 43% free, 30MB/54MB, paused 1.427ms,1.990ms total 155.437ms
+08-11 16:02:26.677  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=50 widgets=50 queries=8 snapshot_median_ms=6.852 snapshot_p95_ms=10.065 render_median_ms=284.652 render_p95_ms=316.290 pss_median_kb=41700 pss_p95_kb=41904
+08-11 16:02:26.871  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=51 widgets=1 queries=8 snapshot_median_ms=11.927 snapshot_p95_ms=13.757 render_median_ms=5.530 render_p95_ms=9.258 pss_median_kb=41640 pss_p95_kb=41656
+08-11 16:02:27.182   674  1537 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:27.182   674  1537 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:27.183   674  1537 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:27.428  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=51 widgets=10 queries=8 snapshot_median_ms=7.930 snapshot_p95_ms=10.020 render_median_ms=60.643 render_p95_ms=65.683 pss_median_kb=41708 pss_p95_kb=42000
+08-11 16:02:28.186   674  1919 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:28.187   674  1919 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:28.188   674  1919 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:29.190   674  1856 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:29.190   674  1856 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:29.191   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:29.569  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=51 widgets=50 queries=8 snapshot_median_ms=7.089 snapshot_p95_ms=11.624 render_median_ms=259.823 render_p95_ms=281.437 pss_median_kb=41488 pss_p95_kb=42112
+08-11 16:02:29.944  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=500 widgets=1 queries=8 snapshot_median_ms=28.247 snapshot_p95_ms=30.023 render_median_ms=9.287 render_p95_ms=12.431 pss_median_kb=41508 pss_p95_kb=42436
+08-11 16:02:30.193   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:30.193   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:30.195   674  1856 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:30.323   674   696 I system_server: Background concurrent mark compact GC freed 1496KB AllocSpace bytes, 0(0B) LOS objects, 43% free, 31MB/55MB, paused 1.080ms,1.697ms total 155.342ms
+08-11 16:02:30.715  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=500 widgets=10 queries=8 snapshot_median_ms=34.316 snapshot_p95_ms=36.577 render_median_ms=60.100 render_p95_ms=67.757 pss_median_kb=41704 pss_p95_kb=41732
+08-11 16:02:31.199   674  1196 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:31.199   674  1196 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:31.201   674  1919 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:32.203   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:32.203   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:32.203   674   770 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:02:33.084  7853  7868 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=500 widgets=50 queries=8 snapshot_median_ms=28.156 snapshot_p95_ms=30.438 render_median_ms=274.438 render_p95_ms=287.158 pss_median_kb=41612 pss_p95_kb=41988
+08-11 16:02:33.088  7853  7868 I m.reminder.test: Waiting for a blocking GC Explicit
+08-11 16:02:33.101  7853  7868 I m.reminder.test: Explicit concurrent mark compact GC freed 168KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2372KB/3163KB, paused 46us,1.938ms total 12.402ms
+08-11 16:02:33.116  7853  7868 I m.reminder.test: Explicit concurrent mark compact GC freed 96KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2372KB/3163KB, paused 83us,1.513ms total 12.833ms
+08-11 16:02:33.116  7853  7868 I TestRunner: finished: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)

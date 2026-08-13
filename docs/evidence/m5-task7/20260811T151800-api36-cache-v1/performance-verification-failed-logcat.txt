@@ -1,0 +1,99 @@
+08-11 15:58:48.090  7358  7373 I TestRunner: started: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 15:58:48.102   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:58:48.102   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:58:48.103   674  1125 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:58:48.127  7358  7375 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+08-11 15:58:48.224  7358  7373 I m.reminder.test: Using smaps_rollup for pss collection
+08-11 15:58:48.358  7358  7373 I System.out: WIDGET_PERF mode=verify api=36 habits=0 widgets=1 queries=3 snapshot_median_ms=9.963 snapshot_p95_ms=13.422 render_median_ms=4.772 render_p95_ms=5.684 pss_median_kb=39813 pss_p95_kb=40059
+08-11 15:58:48.672  7358  7373 I System.out: WIDGET_PERF mode=verify api=36 habits=0 widgets=10 queries=3 snapshot_median_ms=7.133 snapshot_p95_ms=8.443 render_median_ms=21.983 render_p95_ms=37.905 pss_median_kb=41376 pss_p95_kb=41954
+08-11 15:58:48.980  1681  7033 I AiAiEcho: AppIndexer Package:[com.dailygram.reminder.test] UserProfile:[0] Enabled:[true].
+08-11 15:58:48.980  1681  7033 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.dailygram.reminder.test], userId:[0], reason:[package is updated.].
+08-11 15:58:48.984  1077  1077 D CarrierSvcBindHelper: onPackageModified: com.dailygram.reminder.test
+08-11 15:58:48.987   674   816 I system_server: AssetManager2(0xb40000773aad5b98) locale list changing from [] to [en-US]
+08-11 15:58:48.987   674   795 I RoleService: Granting default roles...
+08-11 15:58:48.988  1077  1077 D CarrierSvcBindHelper: No carrier app for: 0
+08-11 15:58:48.988   940   940 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+08-11 15:58:48.989   674  1196 I system_server: AssetManager2(0xb40000773ab3fc78) locale list changing from [] to [en-US]
+08-11 15:58:48.989   674   725 I system_server: AssetManager2(0xb40000773ab4a538) locale list changing from [] to [en-US]
+08-11 15:58:48.990  1077  1288 I SatelliteAppTracker: onPackageModified : com.dailygram.reminder.test
+08-11 15:58:48.992  1356  4031 I PermissionControllerServiceImpl: Updating user sensitive for uid 10494
+08-11 15:58:48.993   674   913 W ParceledListSlice: Element #26 is 20784 bytes.
+08-11 15:58:48.993   674   913 W ParceledListSlice: Element #27 is 20820 bytes.
+08-11 15:58:48.993  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 15:58:48.995   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+08-11 15:58:48.995   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+08-11 15:58:49.000   674  1923 W ParceledListSlice: Element #28 is 20960 bytes.
+08-11 15:58:49.002   674  1923 W ParceledListSlice: Element #29 is 21048 bytes.
+08-11 15:58:49.003  1077  1281 D ImsResolver: maybeAddedImsService, packageName: com.dailygram.reminder.test
+08-11 15:58:49.003  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 15:58:49.003   674  1923 W ParceledListSlice: Element #30 is 20684 bytes.
+08-11 15:58:49.004  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 15:58:49.004   674   730 I system_server: AssetManager2(0xb40000773ab4f358) locale list changing from [] to [en-US]
+08-11 15:58:49.006   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+08-11 15:58:49.010   674   816 I system_server: AssetManager2(0xb40000773ab4e3b8) locale list changing from [] to [en-US]
+08-11 15:58:49.013   674   730 I system_server: AssetManager2(0xb40000773ab53b38) locale list changing from [] to [en-US]
+08-11 15:58:49.015  1077  1077 D SatelliteController: packageStateChanged: package:com.dailygram.reminder.test DefaultSmsPackageName:com.google.android.apps.messaging
+08-11 15:58:49.015  1077  1077 V SatelliteController: Neither SMS or SatelliteGateway package
+08-11 15:58:49.018   674   816 I system_server: AssetManager2(0xb40000773ab4fcb8) locale list changing from [] to [en-US]
+08-11 15:58:49.020   674   816 I system_server: AssetManager2(0xb40000773ab55438) locale list changing from [] to [en-US]
+08-11 15:58:49.023  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 15:58:49.025  1077  1077 D SatelliteAccessController: Current default SMS app:ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.receiver.SmsDeliverReceiver}
+08-11 15:58:49.026  1077  1077 D SatelliteController: getSelectedSatelliteSubId: subId=-1
+08-11 15:58:49.026  1077  1077 D SatelliteAccessController: supportedMsgApps:com.google.android.apps.messaging
+08-11 15:58:49.027   674   730 I system_server: AssetManager2(0xb40000773ab5abb8) locale list changing from [] to [en-US]
+08-11 15:58:49.028   674   730 I system_server: AssetManager2(0xb40000773ab5a258) locale list changing from [] to [en-US]
+08-11 15:58:49.040   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:58:49.040   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:58:49.040   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:58:49.044   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:58:49.045   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:58:49.045   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:58:49.045   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+08-11 15:58:49.048   674  1014 I system_server: AssetManager2(0xb40000773ab58958) locale list changing from [] to [en-US]
+08-11 15:58:49.051   674  1014 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+08-11 15:58:49.063  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
+08-11 15:58:49.064  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
+08-11 15:58:49.064  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
+08-11 15:58:49.065  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
+08-11 15:58:49.065  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
+08-11 15:58:49.066  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
+08-11 15:58:49.066  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
+08-11 15:58:49.066  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
+08-11 15:58:49.067  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
+08-11 15:58:49.067  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
+08-11 15:58:49.068  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
+08-11 15:58:49.068  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
+08-11 15:58:49.071  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: com.dailygram.reminder.test sectionName: C
+08-11 15:58:49.071  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
+08-11 15:58:49.072  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
+08-11 15:58:49.074  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
+08-11 15:58:49.075  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
+08-11 15:58:49.076  1089  1146 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.dailygram.reminder.test], user=UserHandle{0}
+08-11 15:58:49.085  1089  1146 W AllAppsList: updatePackage: no Activities matched updated package, removing any AppInfo with package=com.dailygram.reminder.test, user=UserHandle{0}
+08-11 15:58:49.104   674  1919 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:58:49.105   674  1919 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:58:49.105   674  2677 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:58:49.239  7358  7373 I System.out: WIDGET_PERF mode=verify api=36 habits=0 widgets=50 queries=3 snapshot_median_ms=5.696 snapshot_p95_ms=9.076 render_median_ms=62.109 render_p95_ms=89.720 pss_median_kb=40217 pss_p95_kb=40622
+08-11 15:58:49.381  7358  7373 I m.reminder.test: Explicit concurrent mark compact GC freed 232KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2356KB/3142KB, paused 262us,1.006ms total 13.901ms
+08-11 15:58:49.390  7358  7373 I m.reminder.test: Explicit concurrent mark compact GC freed 104KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2348KB/3131KB, paused 35us,750us total 7.665ms
+08-11 15:58:49.390  7358  7373 I TestRunner: failed: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 15:58:49.390  7358  7373 I TestRunner: ----- begin exception -----
+08-11 15:58:49.392  7358  7373 I TestRunner: junit.framework.AssertionFailedError: snapshot p95 regressed by more than 2x for MatrixKey(habits=1, widgets=1) baseline=5664000 actual=13104208
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at junit.framework.Assert.fail(Assert.java:50)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at junit.framework.Assert.assertTrue(Assert.java:20)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest.testWidgetPerformanceMatrix(WidgetPerformanceAcceptanceTest.kt:73)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at java.lang.reflect.Method.invoke(Native Method)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at android.test.InstrumentationTestCase.runMethod(InstrumentationTestCase.java:220)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at android.test.InstrumentationTestCase.runTest(InstrumentationTestCase.java:205)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at junit.framework.TestCase.runBare(TestCase.java:134)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at junit.framework.TestResult$1.protect(TestResult.java:115)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at junit.framework.TestResult.runProtected(TestResult.java:133)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at junit.framework.TestResult.run(TestResult.java:118)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at junit.framework.TestCase.run(TestCase.java:124)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at android.test.AndroidTestRunner.runTest(AndroidTestRunner.java:195)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at android.test.AndroidTestRunner.runTest(AndroidTestRunner.java:181)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at android.test.InstrumentationTestRunner.onStart(InstrumentationTestRunner.java:563)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at com.dailygram.reminder.receiver.PermissionIsolatingInstrumentationTestRunner.onStart(PermissionIsolatingInstrumentationTestRunner.kt:35)
+08-11 15:58:49.392  7358  7373 I TestRunner: 	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2597)
+08-11 15:58:49.392  7358  7373 I TestRunner: ----- end exception -----
+08-11 15:58:49.393  7358  7373 I TestRunner: finished: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)

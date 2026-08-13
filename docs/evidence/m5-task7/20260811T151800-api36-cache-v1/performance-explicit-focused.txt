@@ -1,0 +1,8 @@
+
+com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest:..
+Test results for PermissionIsolatingInstrumentationTestRunner=..
+Time: 34.805
+
+OK (2 tests)
+
+

@@ -1,0 +1,131 @@
+08-11 15:17:59.337  7480  7495 I TestRunner: started: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 15:17:59.370  7480  7494 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+08-11 15:17:59.431  7480  7495 I m.reminder.test: Using smaps_rollup for pss collection
+08-11 15:17:59.521  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=0 widgets=1 queries=3 snapshot_median_ms=6.184 snapshot_p95_ms=8.226 render_median_ms=2.523 render_p95_ms=3.710 pss_median_kb=42628 pss_p95_kb=42863
+08-11 15:17:59.778  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=0 widgets=10 queries=3 snapshot_median_ms=6.841 snapshot_p95_ms=11.681 render_median_ms=19.374 render_p95_ms=26.115 pss_median_kb=44071 pss_p95_kb=44373
+08-11 15:18:00.007   672  2011 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:00.008   672  2011 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:00.010   672  1612 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:00.242   672   786 I system_server: AssetManager2(0xb400007408f9e378) locale list changing from [] to [en-US]
+08-11 15:18:00.243   672   786 I system_server: AssetManager2(0xb400007409024c98) locale list changing from [] to [en-US]
+08-11 15:18:00.244  1032  1203 I SatelliteAppTracker: onPackageModified : com.dailygram.reminder.test
+08-11 15:18:00.249  1032  1032 D CarrierSvcBindHelper: onPackageModified: com.dailygram.reminder.test
+08-11 15:18:00.249   672   696 I system_server: AssetManager2(0xb400007408fd6458) locale list changing from [] to [en-US]
+08-11 15:18:00.250  1569  7209 I AiAiEcho: AppIndexer Package:[com.dailygram.reminder.test] UserProfile:[0] Enabled:[true].
+08-11 15:18:00.251   672   786 I system_server: AssetManager2(0xb4000074090559d8) locale list changing from [] to [en-US]
+08-11 15:18:00.253  1569  7209 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.dailygram.reminder.test], userId:[0], reason:[package is updated.].
+08-11 15:18:00.254   672   786 I system_server: AssetManager2(0xb40000740903a778) locale list changing from [] to [en-US]
+08-11 15:18:00.255  1044  1084 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.dailygram.reminder.test], user=UserHandle{0}
+08-11 15:18:00.260   672   766 I RoleService: Granting default roles...
+08-11 15:18:00.260  1286  8520 I PermissionControllerServiceImpl: Updating user sensitive for uid 10472
+08-11 15:18:00.262  1032  1032 D CarrierSvcBindHelper: No carrier app for: 0
+08-11 15:18:00.267   923   923 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+08-11 15:18:00.269   672   672 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:18:00.269   672   672 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:18:00.270   672   672 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:18:00.270   672   672 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:18:00.273   672   672 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:18:00.273   672   672 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:18:00.273   672   672 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:18:00.274   672   701 I system_server: AssetManager2(0xb400007408fd9c98) locale list changing from [] to [en-US]
+08-11 15:18:00.276  1044  1084 W AllAppsList: updatePackage: no Activities matched updated package, removing any AppInfo with package=com.dailygram.reminder.test, user=UserHandle{0}
+08-11 15:18:00.278   672   701 I system_server: AssetManager2(0xb400007409008778) locale list changing from [] to [en-US]
+08-11 15:18:00.280   672  3424 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+08-11 15:18:00.280   672  3424 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+08-11 15:18:00.281  1032  1032 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 15:18:00.282   672  1746 I system_server: AssetManager2(0xb400007408f859b8) locale list changing from [] to [en-US]
+08-11 15:18:00.284   672  3424 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+08-11 15:18:00.288   672  1746 W ParceledListSlice: Element #26 is 20784 bytes.
+08-11 15:18:00.288   672  1746 W ParceledListSlice: Element #27 is 20820 bytes.
+08-11 15:18:00.289   672  2006 W ParceledListSlice: Element #28 is 20960 bytes.
+08-11 15:18:00.289   672  2006 W ParceledListSlice: Element #29 is 21048 bytes.
+08-11 15:18:00.289   672  2006 W ParceledListSlice: Element #30 is 20684 bytes.
+08-11 15:18:00.292   672   701 I system_server: AssetManager2(0xb400007408fad738) locale list changing from [] to [en-US]
+08-11 15:18:00.302  1032  1199 D ImsResolver: maybeAddedImsService, packageName: com.dailygram.reminder.test
+08-11 15:18:00.305  1032  1199 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 15:18:00.305  1044  1084 W HWUI    : Image decoding logging dropped!
+08-11 15:18:00.305  1032  1199 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 15:18:00.309  1032  1032 D SatelliteController: packageStateChanged: package:com.dailygram.reminder.test DefaultSmsPackageName:com.google.android.apps.messaging
+08-11 15:18:00.309  1032  1032 V SatelliteController: Neither SMS or SatelliteGateway package
+08-11 15:18:00.313  1044  1084 W HWUI    : Image decoding logging dropped!
+08-11 15:18:00.318  1032  1032 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 15:18:00.328  1032  1032 D SatelliteAccessController: Current default SMS app:ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.receiver.SmsDeliverReceiver}
+08-11 15:18:00.328  1032  1032 D SatelliteController: getSelectedSatelliteSubId: subId=-1
+08-11 15:18:00.336  1032  1032 D SatelliteAccessController: supportedMsgApps:com.google.android.apps.messaging
+08-11 15:18:00.353  1044  1084 I s.nexuslauncher: AssetManager2(0xb40000740902bd18) locale list changing from [] to [en-US]
+08-11 15:18:00.374   672  3424 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+08-11 15:18:00.384   672   701 I system_server: AssetManager2(0xb40000740905ae38) locale list changing from [] to [en-US]
+08-11 15:18:00.384   672  3424 I system_server: AssetManager2(0xb400007408fce118) locale list changing from [] to [en-US]
+08-11 15:18:00.387   672  3424 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+08-11 15:18:00.396  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
+08-11 15:18:00.397  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
+08-11 15:18:00.402  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
+08-11 15:18:00.402  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
+08-11 15:18:00.402  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
+08-11 15:18:00.403  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
+08-11 15:18:00.404  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
+08-11 15:18:00.405  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
+08-11 15:18:00.405  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
+08-11 15:18:00.406  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
+08-11 15:18:00.406  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
+08-11 15:18:00.407  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
+08-11 15:18:00.407  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: com.dailygram.reminder.test sectionName: C
+08-11 15:18:00.408  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
+08-11 15:18:00.408  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
+08-11 15:18:00.408  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
+08-11 15:18:00.408  1044  1084 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
+08-11 15:18:00.460  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=0 widgets=50 queries=3 snapshot_median_ms=6.144 snapshot_p95_ms=8.850 render_median_ms=72.543 render_p95_ms=139.535 pss_median_kb=42833 pss_p95_kb=43250
+08-11 15:18:00.558  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=1 widgets=1 queries=8 snapshot_median_ms=3.635 snapshot_p95_ms=5.187 render_median_ms=1.300 render_p95_ms=3.970 pss_median_kb=43125 pss_p95_kb=43281
+08-11 15:18:00.750  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=1 widgets=10 queries=8 snapshot_median_ms=3.775 snapshot_p95_ms=6.765 render_median_ms=14.941 render_p95_ms=25.281 pss_median_kb=42997 pss_p95_kb=43245
+08-11 15:18:01.011   672  1415 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:01.011   672  1415 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:01.012   672  1415 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:01.196   672   682 I system_server: Background concurrent mark compact GC freed 10MB AllocSpace bytes, 24(612KB) LOS objects, 40% free, 34MB/58MB, paused 835us,1.831ms total 147.304ms
+08-11 15:18:01.418  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=1 widgets=50 queries=8 snapshot_median_ms=6.281 snapshot_p95_ms=13.743 render_median_ms=66.886 render_p95_ms=141.045 pss_median_kb=43267 pss_p95_kb=43463
+08-11 15:18:01.596  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=50 widgets=1 queries=8 snapshot_median_ms=9.016 snapshot_p95_ms=9.853 render_median_ms=5.591 render_p95_ms=6.988 pss_median_kb=43431 pss_p95_kb=43447
+08-11 15:18:02.016   672  2011 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:02.017   672  2011 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:02.017   672  2011 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:02.162  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=50 widgets=10 queries=8 snapshot_median_ms=9.229 snapshot_p95_ms=9.371 render_median_ms=56.103 render_p95_ms=69.078 pss_median_kb=43507 pss_p95_kb=46079
+08-11 15:18:02.278   979  7352 D NetworkMonitor/100: PROBE_FALLBACK http://www.google.com/gen_204 Probe failed with exception java.net.ConnectException: Failed to connect to www.google.com/[2001:4860:4826:7700::]:80
+08-11 15:18:02.279   979  7352 D NetworkMonitor/100: isCaptivePortal: isSuccessful()=false isPortal()=false RedirectUrl=null isPartialConnectivity()=true Time=13021ms
+08-11 15:18:02.281   672   817 D ConnectivityService: [100 CELLULAR] validation failed
+08-11 15:18:03.018   672  2003 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:03.019   672  2003 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:03.019   672  1896 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:04.027   672  2003 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:04.031   672  2003 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:04.031   672  2003 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:04.167   672   682 I system_server: Background concurrent mark compact GC freed 2008KB AllocSpace bytes, 2(72KB) LOS objects, 40% free, 34MB/58MB, paused 1.911ms,3.582ms total 247.197ms
+08-11 15:18:04.245  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=50 widgets=50 queries=8 snapshot_median_ms=7.850 snapshot_p95_ms=9.343 render_median_ms=252.823 render_p95_ms=346.157 pss_median_kb=43719 pss_p95_kb=44299
+08-11 15:18:04.382  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=51 widgets=1 queries=8 snapshot_median_ms=7.588 snapshot_p95_ms=9.421 render_median_ms=3.666 render_p95_ms=5.274 pss_median_kb=43755 pss_p95_kb=43759
+08-11 15:18:04.478   458   527 I netd    : tetherGetStats() -> {[]} <1.03ms>
+08-11 15:18:04.843  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=51 widgets=10 queries=8 snapshot_median_ms=7.114 snapshot_p95_ms=8.612 render_median_ms=49.318 render_p95_ms=53.826 pss_median_kb=44071 pss_p95_kb=44207
+08-11 15:18:05.035   672   896 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:05.035   672   896 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:05.036   672   896 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:05.147  7480  7499 D ProfileInstaller: Installing profile for com.dailygram.reminder.test
+08-11 15:18:06.041   672   736 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:06.041   672   736 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:06.042   672   736 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:06.873  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=51 widgets=50 queries=8 snapshot_median_ms=7.862 snapshot_p95_ms=9.294 render_median_ms=249.682 render_p95_ms=358.389 pss_median_kb=43862 pss_p95_kb=44622
+08-11 15:18:07.043   672  2010 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:07.043   672  2010 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:07.044   672  1684 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:07.229  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=500 widgets=1 queries=8 snapshot_median_ms=27.242 snapshot_p95_ms=33.884 render_median_ms=4.592 render_p95_ms=7.528 pss_median_kb=44194 pss_p95_kb=44206
+08-11 15:18:07.357  1032  1203 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+08-11 15:18:07.910   672   817 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+08-11 15:18:07.911   672   817 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+08-11 15:18:07.911   672   817 D InetDiagMessage: Destroyed live tcp sockets for uids={10106} in 2ms
+08-11 15:18:07.979  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=500 widgets=10 queries=8 snapshot_median_ms=26.153 snapshot_p95_ms=33.651 render_median_ms=60.666 render_p95_ms=100.755 pss_median_kb=44098 pss_p95_kb=44190
+08-11 15:18:08.045   672  1684 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:08.045   672  1684 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:08.046   672  2003 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:08.119   672   682 I system_server: Background concurrent mark compact GC freed 2204KB AllocSpace bytes, 0(0B) LOS objects, 40% free, 34MB/58MB, paused 1.008ms,2.382ms total 218.729ms
+08-11 15:18:09.051   672  2005 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:09.052   672  2005 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:09.052   672  1747 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:18:09.900  7480  7495 I System.out: WIDGET_PERF mode=verify api=36 habits=500 widgets=50 queries=8 snapshot_median_ms=23.667 snapshot_p95_ms=27.067 render_median_ms=204.375 render_p95_ms=233.460 pss_median_kb=44617 pss_p95_kb=45369
+08-11 15:18:09.911  7480  7495 I m.reminder.test: Explicit concurrent mark compact GC freed 172KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2368KB/3158KB, paused 26us,2.829ms total 10.039ms
+08-11 15:18:09.919  7480  7495 I m.reminder.test: Explicit concurrent mark compact GC freed 96KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2368KB/3158KB, paused 31us,611us total 7.065ms
+08-11 15:18:09.920  7480  7495 I TestRunner: finished: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)

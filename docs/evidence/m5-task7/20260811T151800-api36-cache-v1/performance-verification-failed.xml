@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest" tests="2" failures="1" errors="0" skipped="0" time="1.834" timestamp="2026-08-11T07:58:50" hostname="localhost">
+  <properties>
+    <property name="device" value="DailyGram_API_36(AVD) - 16" />
+    <property name="flavor" value="" />
+    <property name="project" value=":dailygram_reminder_android" />
+  </properties>
+  <testcase name="testPerformanceFixtureRequiresExactOptInAndEmulatorIdentity" classname="com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest" time="0.053" />
+  <testcase name="testWidgetPerformanceMatrix" classname="com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest" time="1.301">
+    <failure>junit.framework.AssertionFailedError: snapshot p95 regressed by more than 2x for MatrixKey(habits=1, widgets=1) baseline=5664000 actual=13104208
+at com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest.testWidgetPerformanceMatrix(WidgetPerformanceAcceptanceTest.kt:73)
+at android.test.InstrumentationTestCase.runMethod(InstrumentationTestCase.java:220)
+at android.test.InstrumentationTestCase.runTest(InstrumentationTestCase.java:205)
+at android.test.AndroidTestRunner.runTest(AndroidTestRunner.java:195)
+at android.test.AndroidTestRunner.runTest(AndroidTestRunner.java:181)
+at android.test.InstrumentationTestRunner.onStart(InstrumentationTestRunner.java:563)
+at com.dailygram.reminder.receiver.PermissionIsolatingInstrumentationTestRunner.onStart(PermissionIsolatingInstrumentationTestRunner.kt:35)
+at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2597)
+</failure>
+  </testcase>
+</testsuite>

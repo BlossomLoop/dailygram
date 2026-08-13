@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.dailygram.app.NotificationLaunchHostFixtureTest" tests="10" failures="0" errors="0" skipped="0" time="0.428" timestamp="2026-08-13T04:00:39" hostname="localhost">
+  <properties>
+    <property name="device" value="DailyGram_API_28(AVD) - 9" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="testDefaultRunDoesNotInvokeHostFixtureSetup" classname="com.dailygram.app.NotificationLaunchHostFixtureTest" time="0.004" />
+  <testcase name="testInstallCompletedOnboardingWithOneActiveHabit" classname="com.dailygram.app.NotificationLaunchHostFixtureTest" time="0.001" />
+  <testcase name="testAssertAlarmRevivedADeadProcessAndCompletedGeneration" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.0" />
+  <testcase name="testDefaultRunDoesNotInvokeWorkChainFixtureSetup" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.0" />
+  <testcase name="testPrepareDelayedSystemRetryForHostProcessDeath" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.0" />
+  <testcase name="testTwoNativeGenerationsConvergeThroughRealHeadlessBackgroundWorkerAndDartDispatcher" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.001" />
+  <testcase name="testTwoNativeGenerationsConvergeWhileMainActivityIsActive" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.0" />
+  <testcase name="testDefaultRunDoesNotInvokeWidgetHostFixtureSetup" classname="com.dailygram.app.WidgetAppChainTest" time="0.032" />
+  <testcase name="testHostFixtureAuthorizationRequiresExactPhaseAndEmulatorIdentity" classname="com.dailygram.app.WidgetAppChainTest" time="0.0" />
+  <testcase name="testInstallCompletedOnboardingAndBoundSingleWidget" classname="com.dailygram.app.WidgetAppChainTest" time="0.0" />
+</testsuite>

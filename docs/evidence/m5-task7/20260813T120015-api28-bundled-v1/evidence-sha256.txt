@@ -1,0 +1,4 @@
+3b2e1072143cab98f2621ef2f9bf15b7ee37762aa6647fbf5e28f1ad25d5c48d  evidence-metadata.json
+e503fb649a9c2b79b82dcf60d67f259f052087bfe4d98c301f1b6fd899fdaf7b  plugin-full-result.xml
+ac94cbb8c78292aeb9dfb3ce0ee4eba5386a3ebc31c08690956794856583094a  app-default-result.xml
+2e731c05b9a3257881a8bfa805e2bbfbb5fc5498238511eebc098ea1d1f1f9fe  app-widget-fixture-result.xml

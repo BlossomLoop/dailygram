@@ -1,0 +1,277 @@
+08-11 15:59:53.533  7543  7558 I TestRunner: started: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 15:59:53.592  7543  7557 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+08-11 15:59:53.638  7543  7558 I m.reminder.test: Using smaps_rollup for pss collection
+08-11 15:59:53.779  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=0 widgets=1 queries=3 snapshot_median_ms=9.272 snapshot_p95_ms=11.256 render_median_ms=4.090 render_p95_ms=4.528 pss_median_kb=39947 pss_p95_kb=40166
+08-11 15:59:54.116  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=0 widgets=10 queries=3 snapshot_median_ms=7.789 snapshot_p95_ms=14.577 render_median_ms=23.843 render_p95_ms=30.065 pss_median_kb=41444 pss_p95_kb=41966
+08-11 15:59:54.374  1089  1146 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.dailygram.reminder.test], user=UserHandle{0}
+08-11 15:59:54.377  1089  1146 W AllAppsList: updatePackage: no Activities matched updated package, removing any AppInfo with package=com.dailygram.reminder.test, user=UserHandle{0}
+08-11 15:59:54.379  1077  1288 I SatelliteAppTracker: onPackageModified : com.dailygram.reminder.test
+08-11 15:59:54.380  1681  7512 I AiAiEcho: AppIndexer Package:[com.dailygram.reminder.test] UserProfile:[0] Enabled:[true].
+08-11 15:59:54.383  1681  7512 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.dailygram.reminder.test], userId:[0], reason:[package is updated.].
+08-11 15:59:54.386   940   940 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+08-11 15:59:54.386  1077  1077 D CarrierSvcBindHelper: onPackageModified: com.dailygram.reminder.test
+08-11 15:59:54.386   674   816 I system_server: AssetManager2(0xb40000773aaedf18) locale list changing from [] to [en-US]
+08-11 15:59:54.388  1077  1077 D CarrierSvcBindHelper: No carrier app for: 0
+08-11 15:59:54.389   674   816 I system_server: AssetManager2(0xb40000773aaf71f8) locale list changing from [] to [en-US]
+08-11 15:59:54.390  1356  4031 I PermissionControllerServiceImpl: Updating user sensitive for uid 10495
+08-11 15:59:54.390   674   725 I system_server: AssetManager2(0xb40000773aaf8af8) locale list changing from [] to [en-US]
+08-11 15:59:54.390   674   795 I RoleService: Granting default roles...
+08-11 15:59:54.391   674  1538 I system_server: AssetManager2(0xb40000773aaf6ed8) locale list changing from [] to [en-US]
+08-11 15:59:54.397   674   993 W ParceledListSlice: Element #26 is 20784 bytes.
+08-11 15:59:54.397   674   993 W ParceledListSlice: Element #27 is 20820 bytes.
+08-11 15:59:54.398   674  1125 W ParceledListSlice: Element #28 is 20960 bytes.
+08-11 15:59:54.398   674  1125 W ParceledListSlice: Element #29 is 21048 bytes.
+08-11 15:59:54.398   674  1125 W ParceledListSlice: Element #30 is 20684 bytes.
+08-11 15:59:54.399   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+08-11 15:59:54.399   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+08-11 15:59:54.400  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 15:59:54.400   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+08-11 15:59:54.411  1077  1077 D SatelliteController: packageStateChanged: package:com.dailygram.reminder.test DefaultSmsPackageName:com.google.android.apps.messaging
+08-11 15:59:54.411  1077  1077 V SatelliteController: Neither SMS or SatelliteGateway package
+08-11 15:59:54.411  1077  1281 D ImsResolver: maybeAddedImsService, packageName: com.dailygram.reminder.test
+08-11 15:59:54.411  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 15:59:54.412  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 15:59:54.414  1077  1077 D SatelliteAccessController: Current default SMS app:ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.receiver.SmsDeliverReceiver}
+08-11 15:59:54.414  1077  1077 D SatelliteController: getSelectedSatelliteSubId: subId=-1
+08-11 15:59:54.415  1077  1077 D SatelliteAccessController: supportedMsgApps:com.google.android.apps.messaging
+08-11 15:59:54.415  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 15:59:54.429   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+08-11 15:59:54.438   674   816 I system_server: AssetManager2(0xb40000773ab04cb8) locale list changing from [] to [en-US]
+08-11 15:59:54.439   674  1014 I system_server: AssetManager2(0xb40000773ab05c58) locale list changing from [] to [en-US]
+08-11 15:59:54.441   674   816 I system_server: AssetManager2(0xb40000773ab05938) locale list changing from [] to [en-US]
+08-11 15:59:54.444   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:59:54.444   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:59:54.444   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:59:54.445   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:59:54.445   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:59:54.446   674  1014 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+08-11 15:59:54.446   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 15:59:54.452  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
+08-11 15:59:54.452  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
+08-11 15:59:54.454  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
+08-11 15:59:54.454  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
+08-11 15:59:54.455  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
+08-11 15:59:54.455  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
+08-11 15:59:54.458   674   770 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:54.458   674   770 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:54.458  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
+08-11 15:59:54.458   674  2677 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:54.458  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
+08-11 15:59:54.460  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
+08-11 15:59:54.461  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
+08-11 15:59:54.462  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
+08-11 15:59:54.462  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
+08-11 15:59:54.462  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: com.dailygram.reminder.test sectionName: C
+08-11 15:59:54.463  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
+08-11 15:59:54.463  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
+08-11 15:59:54.464  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
+08-11 15:59:54.464  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
+08-11 15:59:54.640  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=0 widgets=50 queries=3 snapshot_median_ms=5.855 snapshot_p95_ms=9.708 render_median_ms=55.529 render_p95_ms=65.544 pss_median_kb=40195 pss_p95_kb=40559
+08-11 15:59:54.765  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=1 widgets=1 queries=8 snapshot_median_ms=4.843 snapshot_p95_ms=9.930 render_median_ms=3.123 render_p95_ms=4.625 pss_median_kb=40463 pss_p95_kb=40615
+08-11 15:59:54.984  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=1 widgets=10 queries=8 snapshot_median_ms=5.136 snapshot_p95_ms=8.483 render_median_ms=18.139 render_p95_ms=24.803 pss_median_kb=40330 pss_p95_kb=40583
+08-11 15:59:55.462   674  2677 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:55.463   674  2677 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:55.464   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:55.481   674   696 I system_server: Background concurrent mark compact GC freed 11MB AllocSpace bytes, 26(644KB) LOS objects, 43% free, 31MB/55MB, paused 1.079ms,1.895ms total 160.459ms
+08-11 15:59:55.635  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=1 widgets=50 queries=8 snapshot_median_ms=6.345 snapshot_p95_ms=12.003 render_median_ms=74.487 render_p95_ms=89.280 pss_median_kb=40806 pss_p95_kb=40853
+08-11 15:59:55.841  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=50 widgets=1 queries=8 snapshot_median_ms=11.213 snapshot_p95_ms=15.491 render_median_ms=7.355 render_p95_ms=9.019 pss_median_kb=40889 pss_p95_kb=40897
+08-11 15:59:56.466   674   769 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:56.466   674   769 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:56.468   674   769 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:56.495  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=50 widgets=10 queries=8 snapshot_median_ms=8.281 snapshot_p95_ms=13.195 render_median_ms=67.346 render_p95_ms=73.007 pss_median_kb=40861 pss_p95_kb=41469
+08-11 15:59:57.470   674  1924 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:57.470   674  1924 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:57.471   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:58.467   454   524 I netd    : tetherGetStats() -> {[]} <1.01ms>
+08-11 15:59:58.473   674   913 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:58.473   674   913 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:58.475   674   913 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:58.683   674   696 I system_server: Background concurrent mark compact GC freed 2492KB AllocSpace bytes, 19(412KB) LOS objects, 43% free, 31MB/55MB, paused 1.072ms,1.854ms total 146.210ms
+08-11 15:59:58.776  7543  7563 D ProfileInstaller: Installing profile for com.dailygram.reminder.test
+08-11 15:59:58.788  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=50 widgets=50 queries=8 snapshot_median_ms=11.929 snapshot_p95_ms=14.517 render_median_ms=289.678 render_p95_ms=316.226 pss_median_kb=41558 pss_p95_kb=42024
+08-11 15:59:59.010   674   741 I WifiService: isFeatureSupported uid=1000 returns [WIFI_FEATURE_INFRA, WIFI_FEATURE_P2P, WIFI_FEATURE_MOBILE_HOTSPOT, WIFI_FEATURE_WPA3_SAE, WIFI_FEATURE_WPA3_SUITE_B, WIFI_FEATURE_OWE, WIFI_FEATURE_DPP, WIFI_FEATURE_AP_RAND_MAC, WIFI_FEATURE_MBO, WIFI_FEATURE_FILS_SHA256, WIFI_FEATURE_FILS_SHA384, WIFI_FEATURE_SAE_PK, WIFI_FEATURE_DPP_ENROLLEE_RESPONDER, WIFI_FEATURE_PASSPOINT_TERMS_AND_CONDITIONS, WIFI_FEATURE_WFD_R2, WIFI_FEATURE_DECORATED_IDENTITY, WIFI_FEATURE_TRUST_ON_FIRST_USE, WIFI_FEATURE_SET_TLS_MINIMUM_VERSION, WIFI_FEATURE_TLS_V1_3, WIFI_FEATURE_WEP, WIFI_FEATURE_WPA_PERSONAL]
+08-11 15:59:59.075  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=51 widgets=1 queries=8 snapshot_median_ms=9.449 snapshot_p95_ms=15.758 render_median_ms=7.090 render_p95_ms=42.835 pss_median_kb=41236 pss_p95_kb=41248
+08-11 15:59:59.478   674  2143 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:59.479   674  2143 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:59.479   674   993 W BestClock: java.time.DateTimeException: No network time available
+08-11 15:59:59.616  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=51 widgets=10 queries=8 snapshot_median_ms=9.558 snapshot_p95_ms=14.241 render_median_ms=58.626 render_p95_ms=65.809 pss_median_kb=41392 pss_p95_kb=41444
+08-11 16:00:00.023  1150  1150 D PeriodicJobReceiver: refresh periodic job from action=com.android.settings.battery.action.PERIODIC_JOB_UPDATE
+08-11 16:00:00.024  1150  7568 D BatteryUsageDataLoader: loadUsageDataSafely() in the AsyncTask
+08-11 16:00:00.033  1150  1150 D PeriodicJobManager: schedule next alarm job at Aug 11, 2026, 17:00:00
+08-11 16:00:00.052  1150  1177 I ndroid.settings: Waiting for a blocking GC ProfileSaver
+08-11 16:00:00.079   454   524 I netd    : tetherGetStats() -> {[]} <0.73ms>
+08-11 16:00:00.115   674  2143 D TelephonyManager: requestModemActivityInfo: Sending result to app: ModemActivityInfo{ mTimestamp=1272665 mSleepTimeMs=336 mIdleTimeMs=112 mActivityStatsTechSpecificInfo=[{mRat=UNKNOWN,mFrequencyRange=UNKNOWN,mTxTimeMs[]=[8, 24, 48, 64, 72],mRxTimeMs=72}]}
+08-11 16:00:00.146  1150  1155 W ndroid.settings: Reducing the number of considered missed Gc histogram windows from 125 to 100
+08-11 16:00:00.146  1150  1177 I ndroid.settings: WaitForGcToComplete blocked ProfileSaver on Background for 93.885ms
+08-11 16:00:00.147   454   524 I netd    : tetherGetStats() -> {[]} <0.28ms>
+08-11 16:00:00.149   674   741 I WifiService: isFeatureSupported uid=1000 returns [WIFI_FEATURE_INFRA, WIFI_FEATURE_P2P, WIFI_FEATURE_MOBILE_HOTSPOT, WIFI_FEATURE_WPA3_SAE, WIFI_FEATURE_WPA3_SUITE_B, WIFI_FEATURE_OWE, WIFI_FEATURE_DPP, WIFI_FEATURE_AP_RAND_MAC, WIFI_FEATURE_MBO, WIFI_FEATURE_FILS_SHA256, WIFI_FEATURE_FILS_SHA384, WIFI_FEATURE_SAE_PK, WIFI_FEATURE_DPP_ENROLLEE_RESPONDER, WIFI_FEATURE_PASSPOINT_TERMS_AND_CONDITIONS, WIFI_FEATURE_WFD_R2, WIFI_FEATURE_DECORATED_IDENTITY, WIFI_FEATURE_TRUST_ON_FIRST_USE, WIFI_FEATURE_SET_TLS_MINIMUM_VERSION, WIFI_FEATURE_TLS_V1_3, WIFI_FEATURE_WEP, WIFI_FEATURE_WPA_PERSONAL]
+08-11 16:00:00.187   454   524 I netd    : tetherGetStats() -> {[]} <0.55ms>
+08-11 16:00:00.191   674   913 D TelephonyManager: requestModemActivityInfo: Sending result to app: ModemActivityInfo{ mTimestamp=1272741 mSleepTimeMs=378 mIdleTimeMs=126 mActivityStatsTechSpecificInfo=[{mRat=UNKNOWN,mFrequencyRange=UNKNOWN,mTxTimeMs[]=[9, 27, 54, 72, 81],mRxTimeMs=81}]}
+08-11 16:00:00.207   454   524 I netd    : tetherGetStats() -> {[]} <0.31ms>
+08-11 16:00:00.260  1150  7568 D DataProcessor: getBatteryUsageStats() from BatteryStatsManager in 225/ms
+08-11 16:00:00.263  1150  7568 W DataProcessor: shouldShowBatteryAttributionList(): 0.1
+08-11 16:00:00.263  1150  7568 W BatteryUsageDataLoader: getBatteryEntryList() returns null or empty content
+08-11 16:00:00.263  1150  7568 D BatteryUsageDataLoader: getBatteryUsageStats() in 235/ms
+08-11 16:00:00.291  1150  7568 D DatabaseUtils: insert() data into database with isFullChargeStart:false
+08-11 16:00:00.296  1150  7568 D DatabaseUtils: sendBatteryEntryData() size=1 in 33/ms
+08-11 16:00:00.332  1150  7568 D PowerUsageFeatureProviderGoogleImpl: mBatteryUsageReattributeEnabled: false
+08-11 16:00:00.332  1150  7568 D PowerUsageFeatureProviderGoogleImpl: mForceHideBatteryReattributeItem: true
+08-11 16:00:00.337  1150  7568 D BatteryUsageContentProvider: getQueryUserId from uri: content://com.android.settings.battery.usage.provider/appUsageLatestTimestamp?userid=0
+08-11 16:00:00.338  1150  7568 D BatteryUsageContentProvider: getAppUsageLatestTimestamp() for user 0 in 1/ms
+08-11 16:00:00.343   454   524 I netd    : tetherGetStats() -> {[]} <0.59ms>
+08-11 16:00:00.343  1150  7568 D DatabaseUtils: getAppUsageStartTimestampOfUser() userId=0 latestTimestamp=Aug 11, 2026, 14:56:35 in 6/ms
+08-11 16:00:00.344  1150  7568 D DataProcessor: getAppUsageEventsForUser(): 0 from 1786431395581 to 1786435200337 in 1/ms
+08-11 16:00:00.344  1150  7568 D DataProcessor: getAppUsageEvents() for all unlocked users in 7/ms
+08-11 16:00:00.364  1150  7568 W DataProcessor: Read 66 relevant events (169 total) from UsageStatsManager
+08-11 16:00:00.364  1150  7568 D BatteryUsageDataLoader: loadAppUsageData() size=66 in 27/ms
+08-11 16:00:00.398  1150  7568 D DatabaseUtils: insert() app usage events data into database
+08-11 16:00:00.398  1150  7568 D DatabaseUtils: sendAppUsageEventData() size=66 in 34/ms
+08-11 16:00:00.399  1150  7568 D BatteryUsageContentProvider: getLastFullChargeTimestamp() in 1/ms
+08-11 16:00:00.400  1150  7568 D DatabaseUtils: getLastFullChargeTime() lastFullChargeTime=Aug 10, 2026, 10:22:35 in 2/ms
+08-11 16:00:00.401  1150  7568 D DatabaseUtils: getBatteryEvents for timestamp: 1786328555785
+08-11 16:00:00.401  1150  7568 D BatteryUsageContentProvider: getQueryBatteryEventTypes from uri: content://com.android.settings.battery.usage.provider/BatteryEvent?timestamp=1786328555785&batteryEventType=3%2C4
+08-11 16:00:00.401  1150  7568 D BatteryUsageContentProvider: getQueryTimestamp from uri: content://com.android.settings.battery.usage.provider/BatteryEvent?timestamp=1786328555785&batteryEventType=3%2C4
+08-11 16:00:00.401  1150  7568 W BatteryUsageContentProvider: getBatteryEvents() in 0/ms
+08-11 16:00:00.402  1150  7568 D DatabaseUtils: getBatteryEvents size=29 in 1/ms
+08-11 16:00:00.402  1150  7568 D DataProcessManager: getPeriodBatteryLevelData() startTimestamp=Aug 11, 2026, 14:00:00
+08-11 16:00:00.402  1150  7568 D DatabaseUtils: sixDaysAgoTimestamp: Aug 05, 2026, 00:00:00
+08-11 16:00:00.402  1150  7568 D BatteryUsageContentProvider: getQueryTimestamp from uri: content://com.android.settings.battery.usage.provider/batteryStateLatestTimestamp?timestamp=1786428000000
+08-11 16:00:00.402  1150  7568 D BatteryUsageContentProvider: getBatteryStateLatestTimestamp() no later than 1786428000000 in 0/ms
+08-11 16:00:00.403   674   843 E WifiScoringParams: Invalid frequency(-1), using 5G as default rssi array
+08-11 16:00:00.404  1150  7568 D DatabaseUtils: getBatteryStateLatestTimestamp() batteryStateLatestTimestamp=Aug 11, 2026, 13:00:00 in 2/ms
+08-11 16:00:00.404  1150  7568 D BatteryUsageContentProvider: getQueryTimestamp from uri: content://com.android.settings.battery.usage.provider/BatteryState?timestamp=1786424400022
+08-11 16:00:00.404  1150  7568 D BatteryUsageContentProvider: getBatteryStates() after 1786424400022 in 0/ms
+08-11 16:00:00.404  1150  7568 D DatabaseUtils: getBatteryHistoryMap() size=4 in 0/ms
+08-11 16:00:00.405   674   843 V WifiConnectivityManager: schedulePeriodicScanTimer intervalMs 160000
+08-11 16:00:00.405  1150  7568 D DataProcessor: getHistoryMapWithExpectedTimestamps() size=5 in 1/ms
+08-11 16:00:00.405  1150  7568 D DataProcessManager: execute getBatteryLevelData in 7/ms, batteryLevelRecordEvents.size=29
+08-11 16:00:00.405   674   847 I WifiScanningService: Registering listener= com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@f7a3a8a uid=1000 packageName=null workSource=WorkSource{1000}
+08-11 16:00:00.405   674   847 I WifiScanningService: start scan: ClientInfo[uid=1000, package=null, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@f7a3a8a] package null AttributionTag null
+08-11 16:00:00.406   674   847 I WifiScanningService: addSingleScanRequest: ClientInfo[uid=1000, package=null, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@f7a3a8a],WorkSource{1010}, ScanSettings {  type:HIGH ACCURACY band:24Ghz & 5Ghz (DFS incl) & 6Ghz ignoreLocationSettings:false period:0 reportEvents:3 numBssidsPerScan:0 maxScansToCache:0 rnrSetting:1 6GhzPscOnlyEnabled:true channels:[  ]  }
+08-11 16:00:00.406   674   847 D WifiScanningService: replySucceeded onSuccess
+08-11 16:00:00.407  1150  7568 D DatabaseUtils: insert() battery event data into database
+08-11 16:00:00.407  1150  7568 D DatabaseUtils: sendBatteryEventData() size=2 in 2/ms
+08-11 16:00:00.407  1150  7568 D BatteryUsageDataLoader: preprocessBatteryUsageSlots() batteryLevelData=dailyBatteryLevels: timestamps: [1786428000000, 1786435200000]; levels: [100, 100]; hourlyBatteryLevelsPerDay: [timestamps: [1786428000000, 1786435200000]; levels: [100, 100]] in 9/ms
+08-11 16:00:00.407  1150  7568 D BatteryUsageDataLoader: loadUsageDataSafely() in 383/ms
+08-11 16:00:00.412  1150  7568 D DatabaseUtils: sixDaysAgoTimestamp: Aug 05, 2026, 00:00:00
+08-11 16:00:00.412  1150  7568 D BatteryUsageContentProvider: getQueryUserIds from uri: content://com.android.settings.battery.usage.provider/AppUsageEvent?timestamp=1786417200000&userid=0
+08-11 16:00:00.413  1150  7568 D BatteryUsageContentProvider: getQueryTimestamp from uri: content://com.android.settings.battery.usage.provider/AppUsageEvent?timestamp=1786417200000&userid=0
+08-11 16:00:00.413  1150  7568 W BatteryUsageContentProvider: getAppUsageEvents() in 0/ms
+08-11 16:00:00.414   926   926 D wpa_supplicant: nl80211: Drv Event 33 (NL80211_CMD_TRIGGER_SCAN) received for wlan0
+08-11 16:00:00.414   926   926 D wpa_supplicant: wlan0: nl80211: Scan trigger
+08-11 16:00:00.414   926   926 D wpa_supplicant: wlan0: Event SCAN_STARTED (47) received
+08-11 16:00:00.414   926   926 D wpa_supplicant: wlan0: External program started a scan
+08-11 16:00:00.418  1150  7568 D DatabaseUtils: getAppUsageEventForUser userId=0 size=258 in 6/ms
+08-11 16:00:00.419  1150  7568 D DataProcessManager: execute loadDatabaseAppUsageList size=258 in 7/ms
+08-11 16:00:00.419  1150  7576 D DatabaseUtils: getBatteryEvents for timestamp: 1786428000000
+08-11 16:00:00.419  1150  7576 D BatteryUsageContentProvider: getQueryBatteryEventTypes from uri: content://com.android.settings.battery.usage.provider/BatteryEvent?timestamp=1786428000000&batteryEventType=1%2C2
+08-11 16:00:00.420  1150  7576 D BatteryUsageContentProvider: getQueryTimestamp from uri: content://com.android.settings.battery.usage.provider/BatteryEvent?timestamp=1786428000000&batteryEventType=1%2C2
+08-11 16:00:00.420  1150  7576 W BatteryUsageContentProvider: getBatteryEvents() in 0/ms
+08-11 16:00:00.420  1150  7576 D DatabaseUtils: getBatteryEvents size=0 in 1/ms
+08-11 16:00:00.420  1150  7576 D DataProcessManager: execute loadPowerConnectionBatteryEventList size=0 in 1/ms
+08-11 16:00:00.420  1150  1150 D DataProcessManager: batteryEventList is null or empty
+08-11 16:00:00.446  1150  7576 W PowerUsageFeatureProviderGoogleImpl: processBatteryReattributeData: disabled
+08-11 16:00:00.446  1150  7576 D DataProcessManager: execute generateFinalDataAndApplyCallback size=1 in 23/ms
+08-11 16:00:00.455  1150  1150 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 16:00:00.468  1150  1150 D DatabaseUtils: insert() battery usage slots data into database
+08-11 16:00:00.468  1150  1150 D DatabaseUtils: sendBatteryUsageSlotData() size=1 in 2/ms
+08-11 16:00:00.483   674  1537 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:00.483   674  1537 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:00.485   674  1537 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:01.489   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:01.489   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:01.491   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:01.913  1698  1983 I bdee    : (REDACTED) getHotwordActive::active query: %s, watch: %s, devices connected: %s
+08-11 16:00:01.933  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=51 widgets=50 queries=8 snapshot_median_ms=8.685 snapshot_p95_ms=10.842 render_median_ms=310.555 render_p95_ms=350.381 pss_median_kb=42022 pss_p95_kb=42178
+08-11 16:00:02.393  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=500 widgets=1 queries=8 snapshot_median_ms=32.520 snapshot_p95_ms=44.917 render_median_ms=7.240 render_p95_ms=42.879 pss_median_kb=41502 pss_p95_kb=41726
+08-11 16:00:02.494   674   770 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:02.494   674   770 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:02.494   674  2143 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:03.211  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=500 widgets=10 queries=8 snapshot_median_ms=33.697 snapshot_p95_ms=38.712 render_median_ms=59.640 render_p95_ms=80.505 pss_median_kb=41858 pss_p95_kb=43874
+08-11 16:00:03.318   674   696 I system_server: Background concurrent mark compact GC freed 5964KB AllocSpace bytes, 14(924KB) LOS objects, 43% free, 31MB/55MB, paused 1.403ms,3.152ms total 186.817ms
+08-11 16:00:03.400  1077  1288 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+08-11 16:00:03.496   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:03.497   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:03.506   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:04.210   926   926 D wpa_supplicant: nl80211: Drv Event 34 (NL80211_CMD_NEW_SCAN_RESULTS) received for wlan0
+08-11 16:00:04.211   926   926 D wpa_supplicant: wlan0: nl80211: New scan results available
+08-11 16:00:04.211   926   926 D wpa_supplicant: nl80211: Scan probed for SSID ''
+08-11 16:00:04.211   926   926 D wpa_supplicant: nl80211: Scan included frequencies: 2412 2417 2422 2427 2432 2437 2442 2447 2452 2457 2462 2467 2472 2484 5180 5200 5220 5240 5260 5280 5300 5320 5500 5520 5540 5560 5580 5600 5620 5640 5660 5680 5700 5745 5765 5785 5805 5825
+08-11 16:00:04.211   926   926 D wpa_supplicant: wlan0: Event SCAN_RESULTS (3) received
+08-11 16:00:04.214   674  2671 D WifiNl80211Manager: Scan result ready event
+08-11 16:00:04.214   926   926 D wpa_supplicant: nl80211: Received scan results (1 BSSes)
+08-11 16:00:04.214   674  2671 D WifiNative: Scan result ready event
+08-11 16:00:04.214   926   926 D wpa_supplicant: wlan0: BSS: Start scan result update 12
+08-11 16:00:04.214   926   926 D wpa_supplicant: BSS: last_scan_res_used=1/32
+08-11 16:00:04.214   926   926 D wpa_supplicant: wlan0: New scan results available (own=0 ext=1)
+08-11 16:00:04.214   926   926 D wpa_supplicant: wlan0: Do not use results from externally requested scan operation for network selection
+08-11 16:00:04.214   926   926 D wpa_supplicant: p2p-dev-wlan0: Updating scan results from sibling
+08-11 16:00:04.214   926   926 D wpa_supplicant: nl80211: Received scan results (1 BSSes)
+08-11 16:00:04.214   926   926 D wpa_supplicant: p2p-dev-wlan0: BSS: Start scan result update 12
+08-11 16:00:04.214   926   926 D wpa_supplicant: BSS: last_scan_res_used=1/32
+08-11 16:00:04.214   926   926 D wpa_supplicant: p2p-dev-wlan0: New scan results available (own=0 ext=1)
+08-11 16:00:04.214   926   926 D wpa_supplicant: p2p-dev-wlan0: Do not use results from externally requested scan operation for network selection
+08-11 16:00:04.215   674   847 D WifiNl80211Manager: get 1 scan results from wificond
+08-11 16:00:04.215   674   847 D WifiNative: get 1 scan results from wificond
+08-11 16:00:04.216  1258  1743 I WifiScanner: onFullResults
+08-11 16:00:04.216  1258  2271 I WifiScanner: onFullResults
+08-11 16:00:04.217   674   847 I WifiScanningService: singleScanResults: ClientInfo[uid=1000, package=null, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@f7a3a8a],results=1
+08-11 16:00:04.217   674   847 I WifiScanningService: singleScanResults listener: ClientInfo[uid=1000, package=android, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@97d36f7],results=1
+08-11 16:00:04.218   674   847 I WifiScanningService: singleScanResults listener: ClientInfo[uid=1000, package=android, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@3670f73],results=1
+08-11 16:00:04.218   674   847 I WifiScanningService: singleScanResults listener: ClientInfo[uid=1000, package=android, attributionTag=null, com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@d2bf210],results=1
+08-11 16:00:04.218   674   847 I WifiScanningService: singleScanResults listener: ClientInfo[uid=10144, package=com.google.android.gms, attributionTag=network_location_provider, android.net.wifi.IWifiScannerListener$Stub$Proxy@c5d728],results=1
+08-11 16:00:04.218   674   843 D WifiScanRequestProxy: Scan results received
+08-11 16:00:04.218   674   843 D WifiScanRequestProxy: Received 1 scan results
+08-11 16:00:04.219   674   843 D WifiHealthMonitor:  2G scanResult count: 1, Above2g scanResult count: 0
+08-11 16:00:04.219   674   843 V WifiConfigManager: getSavedNetworkFromScanResult Found "AndroidWifi"NONE for AndroidWifi[[ESS]]
+08-11 16:00:04.220   674   847 I WifiScanningService: singleScanResults listener: ClientInfo[uid=10144, package=com.google.android.gms, attributionTag=fused_location_provider, android.net.wifi.IWifiScannerListener$Stub$Proxy@73e2e08],results=1
+08-11 16:00:04.220   674   847 I WifiScanningService: Unregistering listener= com.android.server.wifi.scanner.WifiScannerInternal$ScanListener@f7a3a8a uid=1000 packageName=null workSource=WorkSource{1000}
+08-11 16:00:04.221   674  2671 I WifiService: getScanResults uid=10186
+08-11 16:00:04.221   674  1174 I WifiService: getScanResults uid=10186
+08-11 16:00:04.224   674   843 I HalDevMgr: bestIfaceCreationProposal is null, requestIface=STA, existingIface=[name=wlan0 type=STA]
+08-11 16:00:04.224   674   843 V WifiConnectivityManager: Clearing blocklist for REASON_FRAMEWORK_DISCONNECT_FAST_RECONNECT
+08-11 16:00:04.226   674   843 V WifiConnectivityManager: AllSingleScanListener onResults: start network selection
+08-11 16:00:04.226   674   843 V WifiConfigManager: getSavedNetworkFromScanResult Found "AndroidWifi"NONE for AndroidWifi[[ESS]]
+08-11 16:00:04.227   674   843 V WifiConfigManager: Clear network candidate scan result for 0
+08-11 16:00:04.227   674   843 D WifiNetworkSelector: Disabled configured networks:
+08-11 16:00:04.227   674   843 D WifiNetworkSelector:   "AndroidWifi":0 reason=NETWORK_SELECTION_DISABLED_NO_INTERNET_PERMANENT, count=1;
+08-11 16:00:04.227   674   843 D WifiNetworkSelector:
+08-11 16:00:04.227   674   843 D WifiNetworkSelector: About to run SavedNetworkNominator :
+08-11 16:00:04.227   674   843 V WifiConfigManager: getSavedNetworkFromScanResult Found "AndroidWifi"NONE for AndroidWifi[[ESS]]
+08-11 16:00:04.227   674   843 D WifiNetworkSelector: About to run NetworkSuggestionNominator :
+08-11 16:00:04.230   674   843 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+08-11 16:00:04.230   674   843 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+08-11 16:00:04.230   674   843 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+08-11 16:00:04.230   674   843 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+08-11 16:00:04.230   674   843 V WifiLastResortWatchdog: mSsidFailureCount:
+08-11 16:00:04.230   674   843 V WifiConnectivityManager: AllSingleScanListener:  No candidates
+08-11 16:00:04.230   674   843 V WifiConfigManager: getSavedNetworkFromScanResult Found "AndroidWifi"NONE for AndroidWifi[[ESS]]
+08-11 16:00:04.427   454   524 I netd    : tetherGetStats() -> {[]} <1.46ms>
+08-11 16:00:04.508   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:04.508   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:04.508   674  1196 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:00:05.427  7543  7558 I System.out: WIDGET_PERF mode=verify api=36 habits=500 widgets=50 queries=8 snapshot_median_ms=25.667 snapshot_p95_ms=37.693 render_median_ms=246.796 render_p95_ms=274.102 pss_median_kb=42050 pss_p95_kb=42366
+08-11 16:00:05.443  7543  7558 I m.reminder.test: Explicit concurrent mark compact GC freed 172KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2368KB/3158KB, paused 73us,1.125ms total 13.855ms
+08-11 16:00:05.452  7543  7558 I m.reminder.test: Explicit concurrent mark compact GC freed 96KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2368KB/3158KB, paused 45us,911us total 8.352ms
+08-11 16:00:05.452  7543  7558 I TestRunner: failed: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 16:00:05.452  7543  7558 I TestRunner: ----- begin exception -----
+08-11 16:00:05.453  7543  7558 I TestRunner: junit.framework.AssertionFailedError: render p95 regressed by more than 2x for MatrixKey(habits=51, widgets=1) baseline=8754000 actual=42834750
+08-11 16:00:05.453  7543  7558 I TestRunner: render p95 regressed by more than 2x for MatrixKey(habits=500, widgets=1) baseline=8611000 actual=42879250
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at junit.framework.Assert.fail(Assert.java:50)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at junit.framework.Assert.assertTrue(Assert.java:20)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest.testWidgetPerformanceMatrix(WidgetPerformanceAcceptanceTest.kt:98)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at java.lang.reflect.Method.invoke(Native Method)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at android.test.InstrumentationTestCase.runMethod(InstrumentationTestCase.java:220)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at android.test.InstrumentationTestCase.runTest(InstrumentationTestCase.java:205)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at junit.framework.TestCase.runBare(TestCase.java:134)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at junit.framework.TestResult$1.protect(TestResult.java:115)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at junit.framework.TestResult.runProtected(TestResult.java:133)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at junit.framework.TestResult.run(TestResult.java:118)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at junit.framework.TestCase.run(TestCase.java:124)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at android.test.AndroidTestRunner.runTest(AndroidTestRunner.java:195)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at android.test.AndroidTestRunner.runTest(AndroidTestRunner.java:181)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at android.test.InstrumentationTestRunner.onStart(InstrumentationTestRunner.java:563)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at com.dailygram.reminder.receiver.PermissionIsolatingInstrumentationTestRunner.onStart(PermissionIsolatingInstrumentationTestRunner.kt:35)
+08-11 16:00:05.453  7543  7558 I TestRunner: 	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2597)
+08-11 16:00:05.453  7543  7558 I TestRunner: ----- end exception -----
+08-11 16:00:05.456  7543  7558 I TestRunner: finished: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)

@@ -1,0 +1,423 @@
+--------- beginning of main
+08-11 17:23:20.390 15731 15731 W libprocessgroup: A JoinCgroup action in the SystemMemoryProcess profile is used for controller memory in the cgroup v2 hierarchy and will be ignored
+08-11 17:23:20.390 15731 15731 W libprocessgroup: SetCgroup::ExecuteForTask: failed to open /dev/cpuctl/top-app/tasks: Permission denied
+08-11 17:23:20.391 15731 15731 W libprocessgroup: SetCgroup::ExecuteForTask: failed to open /dev/blkio/tasks: Permission denied
+08-11 17:23:20.391 15731 15731 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+08-11 17:23:20.510 15730 15730 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+08-11 17:23:20.518 15730 15730 I AndroidRuntime: Using default boot image
+08-11 17:23:20.518 15730 15730 I AndroidRuntime: Leaving lock profiling enabled
+08-11 17:23:20.522 15730 15730 I app_process: Core platform API reporting enabled, enforcing=false
+08-11 17:23:20.522 15730 15730 I app_process: Using CollectorTypeCMC GC.
+08-11 17:23:20.613 15730 15730 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+08-11 17:23:20.629 15730 15730 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+08-11 17:23:20.629 15730 15730 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/9/icu") succeeded. 
+08-11 17:23:20.629 15730 15730 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt76l.dat
+08-11 17:23:20.630 15730 15730 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+08-11 17:23:20.631 15730 15730 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+08-11 17:23:20.663 15730 15730 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+08-11 17:23:20.664 15730 15730 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+08-11 17:23:20.666 15730 15730 I AconfigPackage: android.media.swcodec.flags is mapped to com.android.media.swcodec
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.google.android.settings.simplemode.flags is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.google.android.systemui is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.google.android.apps.nexuslauncher is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.android.settings.accessibility is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.android.settings.flags is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.google.android.apps.miphone.aiai.matchmaker.overview.ui is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.google.android.settings.flags is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.android.launcher3 is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.android.wallpaper is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.android.settings.media_drm is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.android.systemui.accessibility.accessibilitymenu is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.android.settings.keyboard is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.android.server.policy.feature.flags is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.android.settings.factory_reset is mapped to system_ext
+08-11 17:23:20.666 15730 15730 I AconfigPackage: com.google.android.haptics.flags is mapped to system_ext
+08-11 17:23:20.667 15730 15730 I AconfigPackage: com.android.permission.flags is mapped to com.android.permission
+08-11 17:23:20.667 15730 15730 I AconfigPackage: com.android.icu is mapped to com.android.i18n
+08-11 17:23:20.667 15730 15730 I AconfigPackage: com.android.appsearch.flags is mapped to com.android.appsearch
+08-11 17:23:20.668 15730 15730 I AconfigPackage: android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+08-11 17:23:20.668 15730 15730 I AconfigPackage: android.provider.flags is mapped to com.android.configinfrastructure
+08-11 17:23:20.668 15730 15730 I AconfigPackage: com.android.server.deviceconfig is mapped to com.android.configinfrastructure
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.nfc.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.admin.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.database.sqlite is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.providers.calendar is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.power.feature.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.media.performance.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.contextualsearch.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.ondeviceintelligence.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.media.projection.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.companion is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.service.controls.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.text.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.providers.contactkeys.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.intentresolver is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.companion.virtualdevice.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.uprobestats.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.net.thread.platform.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.view.contentprotection.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.dreams is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.graphics.surfaceflinger.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.hardware.input is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.sdk is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.input.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.tracing is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.biometrics is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.view.contentcapture.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.job is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.content.res is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.net.platform.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.aconfig.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.graphics.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.server.app is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.speech.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.stats is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.hardware.biometrics is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.car.feature is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.adpf is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.location.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.settingslib.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.managedprovisioning.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.assist.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.net is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.settingslib.widget.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.internal.camera.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.hardware.libsensor.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.internal.jank is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.providers.settings is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.multiuser is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.power.optimization is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.calllogbackup is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.media.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.graphics.libvulkan.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.appfunctions.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.smartspace.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.providers.contacts.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.shell.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.media.aaudio is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.hardware.radio is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.google.wear.services.infra.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: suspend_service.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.media.midi is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.libcore.readonly is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.settingslib.widget.selectorwithwidgetpreference.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.service.notification is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.systemui.shared is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.jank is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.wearable is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.media.audio is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.service.chooser is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.compat is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.alarm is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.apex.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.service.quickaccesswallet is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.usage is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.accessibility is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app.supervision.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.utils is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.chre.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.content.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.media.codec is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.internal.os is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.nfc.nci.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.app is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.security.keystore2 is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.crashrecovery.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.tradeinmode.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.hardware.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.telecom.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.settingslib.media.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.policy is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.media.audiopolicy is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.egg.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.internal.compat.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.security is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.service.autofill is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.example.android.aconfig.demo.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.view.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.companion.virtual.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.aconfig_new_storage is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.feature.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.systemui is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.power.batterysaver is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.widget.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.media.editing.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.media.codec.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.powerstats is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.graphics.egl.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.media.audioserver is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.deviceidle is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.nfc is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.permission.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.service.voice.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.content.pm is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.power.hint is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.os is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.service.dreams is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.graphics.libgui.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.hardware.usb.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.provider is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.job is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.internal.foldables.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.internal.telephony.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.webkit is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.credentials.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.display.feature.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.notification is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.appwidget.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.frameworks.sensorservice.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.printspooler.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.window.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.adaptiveauth is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.net.wifi.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.media.tv.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.usb.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.os.vibrator is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.hardware.devicestate.feature.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.usage is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.server is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.wm.shell is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.view.inputmethod is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.graphics.hwui.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.backup is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.internal.pm.pkg.component.flags is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.view.accessibility is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.google.wear.sdk is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: android.media.audio is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.server.am is mapped to system
+08-11 17:23:20.669 15730 15730 I AconfigPackage: com.android.media.playback.flags is mapped to system
+08-11 17:23:20.670 15730 15730 I AconfigPackage: com.android.art.flags is mapped to com.android.art
+08-11 17:23:20.670 15730 15730 I AconfigPackage: com.android.libcore is mapped to com.android.art
+08-11 17:23:20.670 15730 15730 I AconfigPackage: com.android.media.extractor.flags is mapped to com.android.media
+08-11 17:23:20.670 15730 15730 I AconfigPackage: com.android.media.mainline.flags is mapped to com.android.media
+08-11 17:23:20.670 15730 15730 I AconfigPackage: com.android.wifi.flags is mapped to com.android.wifi
+08-11 17:23:20.670 15730 15730 I AconfigPackage: com.android.org.conscrypt.flags is mapped to com.android.conscrypt
+08-11 17:23:20.670 15730 15730 I AconfigPackage: com.android.healthfitness.flags is mapped to com.android.healthfitness
+08-11 17:23:20.671 15730 15730 I AconfigPackage: com.google.android.input.twoshay.flags is mapped to vendor
+08-11 17:23:20.671 15730 15730 I AconfigPackage: libgooglecamerahal.flags is mapped to vendor
+08-11 17:23:20.671 15730 15730 I AconfigPackage: com.android.ipsec.flags is mapped to com.android.ipsec
+08-11 17:23:20.671 15730 15730 I AconfigPackage: com.android.nfc.module.flags is mapped to com.android.nfcservices
+08-11 17:23:20.671 15730 15730 I AconfigPackage: com.android.adservices.ondevicepersonalization.flags is mapped to com.android.ondevicepersonalization
+08-11 17:23:20.672 15730 15730 I AconfigPackage: com.android.bluetooth.flags is mapped to com.android.bt
+08-11 17:23:20.672 15730 15730 I AconfigPackage: com.android.devicelock.flags is mapped to com.android.devicelock
+08-11 17:23:20.672 15730 15730 I AconfigPackage: android.os.profiling is mapped to com.android.profiling
+08-11 17:23:20.672 15730 15730 I AconfigPackage: com.android.os.statsd.flags is mapped to com.android.os.statsd
+08-11 17:23:20.672 15730 15730 I AconfigPackage: com.android.cellbroadcastreceiver.flags is mapped to com.android.cellbroadcast
+08-11 17:23:20.672 15730 15730 I AconfigPackage: com.android.adservices.flags is mapped to com.android.adservices
+08-11 17:23:20.672 15730 15730 I AconfigPackage: com.android.sdksandbox.flags is mapped to com.android.adservices
+08-11 17:23:20.672 15730 15730 I AconfigPackage: com.android.uwb.flags is mapped to com.android.uwb
+08-11 17:23:20.673 15730 15730 I AconfigPackage: com.android.ranging.flags is mapped to com.android.uwb
+08-11 17:23:20.673 15730 15730 I AconfigPackage: android.graphics.pdf.flags is mapped to com.android.mediaprovider
+08-11 17:23:20.673 15730 15730 I AconfigPackage: com.android.providers.media.flags is mapped to com.android.mediaprovider
+08-11 17:23:20.673 15730 15730 I AconfigPackage: android.graphics.pdf.flags.readonly is mapped to com.android.mediaprovider
+08-11 17:23:20.673 15730 15730 I AconfigPackage: com.android.net.ct.flags is mapped to com.android.tethering
+08-11 17:23:20.673 15730 15730 I AconfigPackage: com.android.net.flags is mapped to com.android.tethering
+08-11 17:23:20.673 15730 15730 I AconfigPackage: android.net.vcn is mapped to com.android.tethering
+08-11 17:23:20.673 15730 15730 I AconfigPackage: com.android.nearby.flags is mapped to com.android.tethering
+08-11 17:23:20.673 15730 15730 I AconfigPackage: android.net.http is mapped to com.android.tethering
+08-11 17:23:20.673 15730 15730 I AconfigPackage: com.android.net.thread.flags is mapped to com.android.tethering
+08-11 17:23:20.673 15730 15730 I AconfigPackage: com.android.system.virtualmachine.flags is mapped to com.android.virt
+08-11 17:23:20.673 15730 15730 E FeatureFlagsImplExport: android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+08-11 17:23:20.678 15730 15730 D UiAutomationConnection: Created on user UserHandle{0}
+--------- beginning of system
+08-11 17:23:20.680   674  1922 I ActivityManager: Force stopping com.dailygram.reminder.test appid=10529 user=0: start instr
+08-11 17:23:20.682   674   895 D BackgroundInstallControlService: Package event received: 0
+08-11 17:23:20.682   674  1922 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10529, packageName = null, attributionTag = null, token = android.os.Binder@dd01639, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+08-11 17:23:20.685   674   895 D BackgroundInstallControlService: Package event received: 0
+08-11 17:23:20.699   457   457 D Zygote  : Forked child process 15741
+08-11 17:23:20.700   674   732 I ActivityManager: Start proc 15741:com.dailygram.reminder.test/u0a529 for added application com.dailygram.reminder.test
+08-11 17:23:20.700   674   732 I ActivityManager: ProcessObserver broadcast disabled
+08-11 17:23:20.702   454   525 I netd    : tetherGetStats() -> {[]} <1.54ms>
+08-11 17:23:20.745 15741 15741 I m.reminder.test: Late-enabling -Xcheck:jni
+08-11 17:23:20.784 15741 15741 I m.reminder.test: Using CollectorTypeCMC GC.
+08-11 17:23:20.790   517   551 I adbd    : jdwp connection from 15741
+08-11 17:23:20.797 15741 15741 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+08-11 17:23:20.835   454 15753 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 10144 0}
+08-11 17:23:20.837   454 15754 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+08-11 17:23:20.837   454 15755 I resolv  : res_nmkquery: (QUERY, IN, A)
+08-11 17:23:20.843 15741 15741 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+08-11 17:23:20.845   454 15754 I resolv  : res_nsend: used send_dg 91 terrno: 0
+08-11 17:23:20.846   454 15754 I resolv  : doQuery: rcode=0, ancount=2, return value=91
+08-11 17:23:20.847 15741 15741 D nativeloader: Configuring clns-9 for other apk /system/framework/android.test.mock.jar. target_sdk_version=36, uses_libraries=ALL, library_path=/data/app/~~po5WaOMIHjmMGaLKJRLgmQ==/com.dailygram.reminder.test-SRuWEeqwouaUlm_LYxGicw==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.dailygram.reminder.test
+08-11 17:23:20.848   454 15755 I resolv  : res_nsend: used send_dg 79 terrno: 0
+08-11 17:23:20.848   454 15755 I resolv  : doQuery: rcode=0, ancount=2, return value=79
+08-11 17:23:20.849 15741 15741 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+08-11 17:23:20.850  1258  2318 I TrafficStats: tagSocketFd(-1, 1031, -1) failed with errno-9
+08-11 17:23:20.852 15741 15741 D nativeloader: Configuring clns-10 for other apk /system/framework/android.test.runner.jar. target_sdk_version=36, uses_libraries=ALL, library_path=/data/app/~~po5WaOMIHjmMGaLKJRLgmQ==/com.dailygram.reminder.test-SRuWEeqwouaUlm_LYxGicw==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.dailygram.reminder.test
+08-11 17:23:20.855 15741 15741 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+08-11 17:23:20.855 15741 15741 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+08-11 17:23:20.973 15741 15741 D nativeloader: Configuring clns-11 for other apk /data/app/~~po5WaOMIHjmMGaLKJRLgmQ==/com.dailygram.reminder.test-SRuWEeqwouaUlm_LYxGicw==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~po5WaOMIHjmMGaLKJRLgmQ==/com.dailygram.reminder.test-SRuWEeqwouaUlm_LYxGicw==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.dailygram.reminder.test
+08-11 17:23:20.984 15741 15741 I m.reminder.test: AssetManager2(0xb40000773aa8da78) locale list changing from [] to [en-US]
+08-11 17:23:20.994 15741 15741 V GraphicsEnvironment: Currently set values for:
+08-11 17:23:20.994 15741 15741 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+08-11 17:23:20.994 15741 15741 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+08-11 17:23:20.994 15741 15741 V GraphicsEnvironment: com.dailygram.reminder.test is not listed in per-application setting
+08-11 17:23:20.995 15741 15741 V GraphicsEnvironment: ANGLE allowlist from config: com.dreamgames.royalmatch com.dts.freefiremax com.dxx.firenow com.gramgames.mergedragons com.ludo.king com.mojang.minecraftpe com.my.defense com.nintendo.zaka com.os.airforce com.playrix.fishdomdd.gplay io.teslatech.callbreak jp.konami.prospia net.peakgames.toonblast
+08-11 17:23:20.996 15741 15741 V GraphicsEnvironment: com.dailygram.reminder.test is not listed in ANGLE allowlist or settings, returning default
+08-11 17:23:20.996 15741 15741 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+08-11 17:23:21.016 15741 15741 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+08-11 17:23:21.078   674  1280 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:23:21.079   674  1280 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:23:21.081   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:23:21.100 15741 15741 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+08-11 17:23:21.100 15741 15741 D WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService
+08-11 17:23:21.109  1258 15618 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 7419061]
+08-11 17:23:21.112 15741 15757 D WM-ForceStopRunnable: The default process name was not specified.
+08-11 17:23:21.116 15741 15757 D WM-ForceStopRunnable: Performing cleanup operations.
+08-11 17:23:21.134 15741 15757 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+08-11 17:23:21.136 15741 15759 I TestRunner: started: test06PendingIntentUsesExplicitStableIdentityAndCancelsIdempotently(com.dailygram.reminder.scheduler.DailygramAlarmSchedulerTest)
+08-11 17:23:21.172 15741 15757 D WM-ForceStopRunnable: Application was force-stopped, rescheduling.
+08-11 17:23:21.227 15741 15757 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+08-11 17:23:21.283  1258 14977 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 7419235]
+08-11 17:23:21.287  1258 14977 W WakeLock: GCM_CONN_ALARM release without a matched acquire! [CONTEXT service_id=259 ]
+08-11 17:23:21.289   674   849 D ConnectivityService: reportNetworkConnectivity(100, true) by 10144
+08-11 17:23:21.294  1012  1476 D NetworkMonitor/100: Forcing reevaluation for UID 10144. Dns signal count: 0
+08-11 17:23:21.299   674   849 D ConnectivityService: reportNetworkConnectivity(100, true) by 10144
+08-11 17:23:21.304  1258 14977 I AlarmManager: setExactAndAllowWhileIdle [name: GCM_HB_ALARM type: 2 triggerAtMillis: 7419256]
+08-11 17:23:21.318   454 15765 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+08-11 17:23:21.318   454 15765 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0xb4000075d78526d0
+08-11 17:23:21.321   454 15766 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+08-11 17:23:21.321   454 15767 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+08-11 17:23:21.322   454 15768 I resolv  : ResNSendHandler::run: 0 / {100 983140 100 983140 1073 1}
+08-11 17:23:21.322   454 15768 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0xb4000074a7848c50
+08-11 17:23:21.326   454 15766 I resolv  : res_nsend: used send_dg 75 terrno: 0
+08-11 17:23:21.329   454 15767 I resolv  : res_nsend: used send_dg 160 terrno: 0
+08-11 17:23:21.332  1012 15764 D NetworkMonitor/100: PROBE_DNS connectivitycheck.gstatic.com 23ms OK 64.233.170.94,2404:6800:4003:c1a::5e
+08-11 17:23:21.335   454 15769 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 1073 1}
+08-11 17:23:21.336   454 15771 I resolv  : res_nmkquery: (QUERY, IN, A)
+08-11 17:23:21.336   454 15770 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+08-11 17:23:21.336   454 15771 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0xb4000074a7848c50
+08-11 17:23:21.336   454 15771 I resolv  : doQuery: rcode=0, ancount=1, return value=63
+08-11 17:23:21.336   454 15770 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0xb4000074a7848fd0
+08-11 17:23:21.336   454 15770 I resolv  : doQuery: rcode=0, ancount=1, return value=75
+08-11 17:23:21.366  1012 15763 D NetworkMonitor/100: PROBE_DNS www.google.com 51ms OK 142.251.153.119,142.251.156.119,142.251.151.119,142.251.150.119,142.251.155.119,142.251.152.119,142.251.154.119,142.251.157.119,2001:4860:4826:7700::,2001:4860:482b:7700::,2001:4860:482a:7700::,2001:4860:4829:7700::,2001:4860:482c:7700::,2001:4860:482d:7700::,2001:4860:4828:7700::,2001:4860:4827:7700::
+08-11 17:23:21.368   454 15772 I resolv  : GetAddrInfoHandler::run: {100 983140 100 983140 1073 1}
+08-11 17:23:21.369   454 15773 I resolv  : res_nmkquery: (QUERY, IN, AAAA)
+08-11 17:23:21.369   454 15773 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0xb4000075d78526d0
+08-11 17:23:21.369   454 15773 I resolv  : doQuery: rcode=0, ancount=8, return value=256
+08-11 17:23:21.369   454 15774 I resolv  : res_nmkquery: (QUERY, IN, A)
+08-11 17:23:21.369   454 15774 I resolv  : resolv_cache_lookup: FOUND IN CACHE entry=0xb40000750784c410
+08-11 17:23:21.369   454 15774 I resolv  : doQuery: rcode=0, ancount=8, return value=160
+08-11 17:23:22.083   674  2143 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:23:22.083   674  2143 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:23:22.084   674  2143 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:23:22.320 15741 15759 I UiAutomation: Initialized for user 0 on display 0
+08-11 17:23:22.323   674  2677 D AccessibilityManagerService: changeCurrentUserForTestAutomationIfNeededLocked(0): ignoring because device doesn't support visible background users
+08-11 17:23:22.323   674  2677 I UiAutomationManager: Registering UiTestAutomationService (id=com.android.server.accessibility/UiAutomation, flags=0x0) when called by user 0
+08-11 17:23:22.324   674  2677 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+08-11 17:23:22.326   674  2677 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+08-11 17:23:22.330  1681  2145 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+08-11 17:23:22.333   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.333   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.333   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.333   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.334   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.334   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.335 15741 15775 V UiAutomation: Init UiAutomation@8240d64[id=68, displayId=0, flags=0]
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.336   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.337   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.337   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.337   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.337   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.337   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.337   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.339   674   674 D BatterySaverPolicy: accessibility changed to true, updating policy.
+08-11 17:23:22.449  1681  1858 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+08-11 17:23:22.450  1681  1858 I AiAiEcho: EchoTargets: 
+08-11 17:23:22.450  1681  1858 I AiAiEcho: Filtered by AiAi flag check: 
+08-11 17:23:22.450  1681  1858 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+08-11 17:23:22.454  1681  1858 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+08-11 17:23:22.455  1681  1858 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+08-11 17:23:22.456  1681  1858 I AiAiEcho: EchoTargets: 
+08-11 17:23:22.456  1681  1858 I AiAiEcho: Filtered by AiAi flag check: 
+08-11 17:23:22.456  1681  1858 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+08-11 17:23:22.456  1681  1858 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+08-11 17:23:22.457  1681  1858 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+08-11 17:23:22.463  1681  1858 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+08-11 17:23:22.472   940   940 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+08-11 17:23:22.474  1089  1089 D SsBaseTemplateCard: No text view can be set up
+08-11 17:23:22.474  1089  1089 D SsBaseTemplateCard: Passed-in item info is null
+08-11 17:23:22.474  1089  1089 D SsBaseTemplateCard: Passed-in item info is null
+08-11 17:23:22.474  1089  1089 D SsBaseTemplateCard: Passed-in item info is null
+08-11 17:23:22.474  1089  1089 I SsBaseTemplateCard: Secondary card pane is null
+08-11 17:23:22.498 15776 15776 W dumpsys : Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: alarm
+08-11 17:23:22.526 15741 15759 I System.out: ALARM_BOUND iterations=1000 matching_lines=1 identity=dailygram://reminder-alarm/dg1%7Chabit%2Fa%20b%7C2026-08-09%7Cprimary%7C0/7
+08-11 17:23:22.526 15741 15759 I System.out: ALARM_BOUND_DUMPSYS       tag=*walarm*:com.dailygram.reminder.ALARM
+08-11 17:23:22.555 15741 15759 I m.reminder.test: Explicit concurrent mark compact GC freed 2176KB AllocSpace bytes, 6(208KB) LOS objects, 24% free, 2183KB/2911KB, paused 88us,1.948ms total 25.198ms
+08-11 17:23:22.570 15741 15759 I m.reminder.test: Explicit concurrent mark compact GC freed 112KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2167KB/2890KB, paused 67us,1.547ms total 12.278ms
+08-11 17:23:22.570 15741 15759 I TestRunner: finished: test06PendingIntentUsesExplicitStableIdentityAndCancelsIdempotently(com.dailygram.reminder.scheduler.DailygramAlarmSchedulerTest)
+08-11 17:23:22.570 15741 15759 I TestRunner: passed: test06PendingIntentUsesExplicitStableIdentityAndCancelsIdempotently(com.dailygram.reminder.scheduler.DailygramAlarmSchedulerTest)
+08-11 17:23:22.574   674  2143 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+08-11 17:23:22.575   674  2143 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+08-11 17:23:22.575  1681  2010 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+08-11 17:23:22.575   674  2143 D AccessibilityManagerService: restoreCurrentUserForTestAutomationIfNeededLocked(): ignoring because device doesn't support visible background users
+08-11 17:23:22.576  1681  1858 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+08-11 17:23:22.576  1681  1858 I AiAiEcho: EchoTargets: 
+08-11 17:23:22.576  1681  1858 I AiAiEcho: Filtered by AiAi flag check: 
+08-11 17:23:22.576  1681  1858 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+08-11 17:23:22.576   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.576   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.576   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.576  1681  1858 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+08-11 17:23:22.576   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.576   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.576   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.576   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.576   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.576  1681  1858 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577  1681  1858 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+08-11 17:23:22.577  1681  1858 I AiAiEcho: EchoTargets: 
+08-11 17:23:22.577  1681  1858 I AiAiEcho: Filtered by AiAi flag check: 
+08-11 17:23:22.577  1681  1858 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577  1681  1858 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577  1681  1858 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.577   940   940 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+08-11 17:23:22.577   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.578   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:23:22.578   674   674 D BatterySaverPolicy: accessibility changed to false, updating policy.
+08-11 17:23:22.581   674  2143 I ActivityManager: Force stopping com.dailygram.reminder.test appid=10529 user=0: finished inst
+08-11 17:23:22.586 15730 15730 I app_process: System.exit called, status: 0
+08-11 17:23:22.588   674  2143 E ActivityManager: Unable to freeze binder for 15741: -11
+08-11 17:23:22.590   674  2143 I ActivityManager: Killing 15741:com.dailygram.reminder.test/u0a529 (adj 0): stop com.dailygram.reminder.test due to finished inst
+08-11 17:23:22.590  1089  1089 D SsBaseTemplateCard: No text view can be set up
+08-11 17:23:22.592  1089  1089 D SsBaseTemplateCard: Passed-in item info is null
+08-11 17:23:22.592  1089  1089 D SsBaseTemplateCard: Passed-in item info is null
+08-11 17:23:22.592  1089  1089 D SsBaseTemplateCard: Passed-in item info is null
+08-11 17:23:22.592  1089  1089 I SsBaseTemplateCard: Secondary card pane is null
+--------- beginning of kernel
+08-11 17:23:22.589  2143  2143 I binder  : 674:2143 ioctl 400c620e 7451617d6c returned -11
+08-11 17:23:22.592 15730 15730 I AndroidRuntime: VM exiting with result code 0.
+08-11 17:23:22.589  2143  2143 I binder  : 674:2143 ioctl 400c620e 7451617d6c returned -11
+08-11 17:23:22.607   674  1290 V ActivityManager: Got obituary of 15741:com.dailygram.reminder.test
+08-11 17:23:22.608    65    65 I binder  : undelivered TRANSACTION_COMPLETE
+08-11 17:23:22.608    65    65 I binder  : undelivered transaction 1408294, process died.
+08-11 17:23:22.607   517   517 I adbd    : Remote process closed the socket (on MSG_PEEK)
+08-11 17:23:22.608   457   457 I Zygote  : Process 15741 exited due to signal 9 (Killed)
+08-11 17:23:22.615   454   525 I netd    : tetherGetStats() -> {[]} <2.06ms>
+08-11 17:23:22.620   674   733 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10529/pid_15741

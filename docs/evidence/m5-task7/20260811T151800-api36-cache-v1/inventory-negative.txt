@@ -1,0 +1,6 @@
+quality gate: Runner default class inventory drifted. discovered=[com.dailygram.app.InventoryProbeTest
+com.dailygram.app.NotificationLaunchHostFixtureTest
+com.dailygram.app.ReminderWorkAppChainTest
+com.dailygram.app.WidgetAppChainTest] runner=[com.dailygram.app.NotificationLaunchHostFixtureTest
+com.dailygram.app.ReminderWorkAppChainTest
+com.dailygram.app.WidgetAppChainTest]

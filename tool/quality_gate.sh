@@ -47,6 +47,204 @@ check_reminder_release_manifest() {
   fi
 }
 
+check_manifest_component() {
+  local manifest="$1"
+  local tag="$2"
+  local component="$3"
+  local exported="$4"
+  local actions="$5"
+  local permission="${6:-}"
+  perl -0777 -e '
+    use strict;
+    use warnings;
+    my ($tag, $name, $exported, $expected_actions, $permission, $path) = @ARGV;
+    open my $handle, "<", $path or die "Unable to read $path: $!";
+    local $/;
+    my $xml = <$handle>;
+    my @blocks = $xml =~ m{<$tag\b(?:(?:[^>]*?/>)|(?:[^>]*>.*?</$tag>))}sg;
+    my @matching = grep { /android:name="\Q$name\E"/ } @blocks;
+    exit 1 unless @matching == 1;
+    for my $block (@matching) {
+      next unless $block =~ /android:exported="\Q$exported\E"/;
+      if (length $permission) {
+        next unless $block =~ /android:permission="\Q$permission\E"/;
+      } elsif ($block =~ /android:permission="[^"]+"/) {
+        next;
+      }
+      my @actual = sort($block =~ /<action\s+android:name="([^"]+)"/g);
+      my @expected = length($expected_actions) ? sort(split /,/, $expected_actions) : ();
+      exit 0 if join(",", @actual) eq join(",", @expected);
+    }
+    exit 1;
+  ' "${tag}" "${component}" "${exported}" "${actions}" "${permission}" "${manifest}" ||
+    fail "Widget manifest component mismatch: ${component} in ${manifest}"
+}
+
+check_widget_component_set() {
+  local manifest="$1"
+  perl -0777 -e '
+    use strict;
+    use warnings;
+    my ($path, @expected) = @ARGV;
+    open my $handle, "<", $path or die "Unable to read $path: $!";
+    local $/;
+    my $xml = <$handle>;
+    my @actual;
+    for my $tag (qw(activity activity-alias provider receiver service)) {
+      my @blocks = $xml =~ m{<$tag\b(?:(?:[^>]*?/>)|(?:[^>]*>.*?</$tag>))}sg;
+      for my $block (@blocks) {
+        push @actual, "$tag:$1"
+          if $block =~ /android:name="(com\.dailygram\.reminder\.widget\.[^"]+)"/;
+      }
+    }
+    @actual = sort @actual;
+    @expected = sort @expected;
+    exit(join("\n", @actual) eq join("\n", @expected) ? 0 : 1);
+  ' "${manifest}" \
+    'activity:com.dailygram.reminder.widget.SingleHabitWidgetConfigureActivity' \
+    'receiver:com.dailygram.reminder.widget.SingleHabitWidgetProvider' \
+    'receiver:com.dailygram.reminder.widget.TodayWidgetProvider' \
+    'receiver:com.dailygram.reminder.widget.WidgetActionReceiver' \
+    'receiver:com.dailygram.reminder.widget.WidgetBindingCleanupRetryReceiver' \
+    'receiver:com.dailygram.reminder.widget.WidgetBindingReconcileRetryReceiver' \
+    'receiver:com.dailygram.reminder.widget.WidgetConfigurationRollbackRetryReceiver' \
+    'receiver:com.dailygram.reminder.widget.WidgetDayRolloverReceiver' \
+    'receiver:com.dailygram.reminder.widget.WidgetRefreshRetryReceiver' \
+    'receiver:com.dailygram.reminder.widget.WidgetSystemEventReceiver' \
+    'service:com.dailygram.reminder.widget.TodayWidgetRemoteViewsService' ||
+    fail "Widget manifest component set mismatch: ${manifest}"
+}
+
+check_widget_manifest() {
+  local manifest="$1"
+  check_widget_component_set "${manifest}"
+  check_manifest_component "${manifest}" activity \
+    'com.dailygram.reminder.widget.SingleHabitWidgetConfigureActivity' true \
+    'android.appwidget.action.APPWIDGET_CONFIGURE'
+  check_manifest_component "${manifest}" receiver \
+    'com.dailygram.reminder.widget.TodayWidgetProvider' true \
+    'android.appwidget.action.APPWIDGET_UPDATE'
+  check_manifest_component "${manifest}" receiver \
+    'com.dailygram.reminder.widget.SingleHabitWidgetProvider' true \
+    'android.appwidget.action.APPWIDGET_UPDATE'
+  check_manifest_component "${manifest}" receiver \
+    'com.dailygram.reminder.widget.WidgetSystemEventReceiver' true \
+    'android.intent.action.BOOT_COMPLETED,android.intent.action.MY_PACKAGE_REPLACED,android.intent.action.TIME_SET,android.intent.action.TIMEZONE_CHANGED'
+  check_manifest_component "${manifest}" service \
+    'com.dailygram.reminder.widget.TodayWidgetRemoteViewsService' false '' \
+    'android.permission.BIND_REMOTEVIEWS'
+  local receiver
+  for receiver in \
+    'com.dailygram.reminder.widget.WidgetActionReceiver' \
+    'com.dailygram.reminder.widget.WidgetBindingCleanupRetryReceiver' \
+    'com.dailygram.reminder.widget.WidgetConfigurationRollbackRetryReceiver' \
+    'com.dailygram.reminder.widget.WidgetRefreshRetryReceiver' \
+    'com.dailygram.reminder.widget.WidgetDayRolloverReceiver' \
+    'com.dailygram.reminder.widget.WidgetBindingReconcileRetryReceiver'; do
+    check_manifest_component "${manifest}" receiver "${receiver}" false ''
+  done
+  if grep -Eq \
+    'android\.test\.runner|<instrumentation|DailyGramHostTestRunner|PermissionIsolatingInstrumentationTestRunner|WidgetPerformanceAcceptanceTest' \
+    "${manifest}"; then
+    fail "Test-only manifest content leaked into production manifest: ${manifest}"
+  fi
+}
+
+check_no_widget_test_content() {
+  local artifact="$1"
+  command -v unzip >/dev/null || fail 'Required artifact scanner is missing: unzip'
+  command -v strings >/dev/null || fail 'Required artifact scanner is missing: strings'
+  command -v tar >/dev/null || fail 'Required artifact scanner is missing: tar'
+  unzip -tqq "${artifact}" >/dev/null || fail "Invalid Android artifact ZIP: ${artifact}"
+  local suspicious_entries
+  local artifact_entries
+  artifact_entries="$(unzip -Z1 "${artifact}")" ||
+    fail "Unable to list Android artifact entries: ${artifact}"
+  suspicious_entries="$(printf '%s\n' "${artifact_entries}" | grep -Ei \
+    '(^|/)(androidTest|fixtures?)(/|$)|schema_v3\.sqlite|future_schema\.sqlite|widget_rules_v1\.json' || true)"
+  [[ -z "${suspicious_entries}" ]] ||
+    fail "Test fixture entries leaked into production artifact ${artifact}: ${suspicious_entries}"
+
+  local suspicious_payload
+  case "${artifact}" in
+    *.apk)
+      suspicious_payload="$(unzip -p "${artifact}" 'classes*.dex' | strings)" ||
+        fail "Unable to inspect APK classes: ${artifact}"
+      ;;
+    *.aar)
+      suspicious_payload="$(unzip -p "${artifact}" classes.jar | tar -tf -)" ||
+        fail "Unable to inspect AAR classes.jar: ${artifact}"
+      ;;
+    *) fail "Unsupported artifact type: ${artifact}" ;;
+  esac
+
+  local source_file test_class test_path
+  while IFS= read -r source_file; do
+    while IFS= read -r test_class; do
+      [[ -n "${test_class}" ]] || continue
+      test_path="${test_class//./\/}"
+      if grep -Fq "${test_class}" <<<"${suspicious_payload}" ||
+        grep -Fq "${test_path}" <<<"${suspicious_payload}"; then
+        fail "Test class leaked into production artifact ${artifact}: ${test_class}"
+      fi
+    done < <(
+      perl -0777 -ne '
+        my ($package) = /^package\s+([A-Za-z0-9_.]+)/m;
+        next unless defined $package;
+        while (/^(?:(?:public|internal|private|protected|open|abstract|final|sealed|data|enum)\s+)*(?:class|object|interface)\s+([A-Za-z0-9_]+)/mg) {
+          print "$package.$1\n";
+        }
+      ' "${source_file}"
+    )
+  done < <(find \
+    "android/app/src/androidTest" \
+    "packages/dailygram_reminder_android/android/src/androidTest" \
+    -type f \( -name '*.kt' -o -name '*.java' \) -print)
+
+  while IFS= read -r source_file; do
+    test_name="$(basename "${source_file}")"
+    if [[ -n "${test_name}" ]] && grep -Fq "${test_name}" <<<"${artifact_entries}"; then
+      fail "Test resource leaked into production artifact ${artifact}: ${test_name}"
+    fi
+  done < <(find \
+    "android/app/src/androidTest" \
+    "packages/dailygram_reminder_android/android/src/androidTest" \
+    -type f \( -path '*/assets/*' -o -path '*/res/*' \) -print)
+}
+
+check_app_android_test_inventory() {
+  local source_root="android/app/src/androidTest"
+  local runner_source="${source_root}/kotlin/com/dailygram/app/ReminderWorkAppChainTest.kt"
+  local discovered_inventory
+  local runner_inventory
+  discovered_inventory="$(
+    find "${source_root}" -type f \( -name '*.kt' -o -name '*.java' \) -print0 |
+      xargs -0 perl -0777 -ne '
+        my ($package) = /^package\s+([A-Za-z0-9_.]+)/m;
+        next unless defined $package;
+        while (/^(?:(?:public|internal|private|protected|open|abstract|final|sealed|data)\s+)*class\s+([A-Za-z0-9_]+Test)\b/mg) {
+          print "$package.$1\n";
+        }
+      ' | sort
+  )" || fail 'Unable to discover app androidTest inventory'
+  runner_inventory="$(
+    perl -0777 -ne '
+      if (/private val DEFAULT_TEST_CLASSES\s*=\s*listOf\((.*?)\)\.joinToString/s) {
+        my $block = $1;
+        while ($block =~ /"([^"]+Test)"/g) {
+          print "$1\n";
+        }
+      }
+    ' "${runner_source}" | sort
+  )" || fail 'Unable to read runner default test inventory'
+  [[ -n "${discovered_inventory}" ]] || fail 'App androidTest inventory is empty'
+  [[ "${discovered_inventory}" == "${runner_inventory}" ]] ||
+    fail "Runner default class inventory drifted. discovered=[${discovered_inventory}] runner=[${runner_inventory}]"
+  grep -Fq 'class WidgetVisualAcceptanceFixture' \
+    "${source_root}/kotlin/com/dailygram/app/WidgetVisualAcceptanceTest.kt" ||
+    fail 'Visual fixture must remain explicit-only'
+}
+
 if [[ -z "${FLUTTER_BIN:-}" ]]; then
   FLUTTER_BIN="$(command -v "flutter" || true)"
   FLUTTER_BIN="${FLUTTER_BIN:-/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter}"
@@ -75,6 +273,7 @@ MAIN_MANIFEST="android/app/src/main/AndroidManifest.xml"
 [[ -f "android/app/src/main/res/xml/data_extraction_rules.xml" ]] ||
   fail "Android data extraction rules are missing"
 check_offline_manifest "${MAIN_MANIFEST}"
+check_app_android_test_inventory
 
 "${FLUTTER_BIN}" gen-l10n
 "${DART_BIN}" run "tool/generate_database_fixtures.dart" --check
@@ -87,16 +286,50 @@ check_offline_manifest "${MAIN_MANIFEST}"
 "${FLUTTER_BIN}" test --no-pub "test/integration/"
 "${FLUTTER_BIN}" test --no-pub
 "${FLUTTER_BIN}" build apk --debug --no-pub
+"${FLUTTER_BIN}" build apk --release --no-pub
 (
   cd "android"
   ./gradlew --offline \
     :app:testDebugUnitTest \
     :dailygram_reminder_android:testDebugUnitTest \
+    :dailygram_reminder_android:assembleDebug \
+    :dailygram_reminder_android:assembleRelease \
+    :app:processDebugMainManifest \
     :app:processReleaseMainManifest
 )
 
+MERGED_DEBUG_MANIFEST="build/app/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml"
 MERGED_RELEASE_MANIFEST="build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml"
+PLUGIN_DEBUG_MANIFEST="build/dailygram_reminder_android/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml"
+PLUGIN_RELEASE_MANIFEST="build/dailygram_reminder_android/intermediates/merged_manifest/release/processReleaseManifest/AndroidManifest.xml"
+for manifest in \
+  "${MERGED_DEBUG_MANIFEST}" \
+  "${MERGED_RELEASE_MANIFEST}" \
+  "${PLUGIN_DEBUG_MANIFEST}" \
+  "${PLUGIN_RELEASE_MANIFEST}"; do
+  [[ -f "${manifest}" ]] || fail "Merged Android manifest was not produced: ${manifest}"
+  check_widget_manifest "${manifest}"
+done
 [[ -f "${MERGED_RELEASE_MANIFEST}" ]] ||
   fail "Merged Release Android manifest was not produced"
 check_offline_manifest "${MERGED_RELEASE_MANIFEST}"
 check_reminder_release_manifest "${MERGED_RELEASE_MANIFEST}"
+
+DEBUG_APK="build/app/outputs/flutter-apk/app-debug.apk"
+RELEASE_APK="build/app/outputs/flutter-apk/app-release.apk"
+DEBUG_AAR="build/dailygram_reminder_android/outputs/aar/dailygram_reminder_android-debug.aar"
+RELEASE_AAR="build/dailygram_reminder_android/outputs/aar/dailygram_reminder_android-release.aar"
+for artifact in "${DEBUG_APK}" "${RELEASE_APK}" "${DEBUG_AAR}" "${RELEASE_AAR}"; do
+  [[ -f "${artifact}" ]] || fail "Android artifact was not produced: ${artifact}"
+  check_no_widget_test_content "${artifact}"
+done
+
+if [[ -n "${M5_EVIDENCE_DIR:-}" || -n "${M5_API28_EVIDENCE_DIR:-}" ]]; then
+  [[ -n "${M5_EVIDENCE_DIR:-}" ]] ||
+    fail "M5 API 36 evidence directory is required"
+  [[ -n "${M5_API28_EVIDENCE_DIR:-}" ]] ||
+    fail "M5 API 28 evidence directory is required"
+  bash "tool/check_m5_task7_evidence.sh" \
+    "${M5_EVIDENCE_DIR}" \
+    "${M5_API28_EVIDENCE_DIR}"
+fi

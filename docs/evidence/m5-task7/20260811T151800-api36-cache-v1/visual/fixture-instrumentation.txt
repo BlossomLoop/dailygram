@@ -1,0 +1,8 @@
+
+com.dailygram.app.WidgetVisualAcceptanceFixture:.
+Test results for DailyGramHostTestRunner=.
+Time: 0.271
+
+OK (1 test)
+
+

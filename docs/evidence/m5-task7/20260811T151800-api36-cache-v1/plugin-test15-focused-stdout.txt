@@ -1,0 +1,165 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.1.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :gradle
+WARNING: Unsupported Kotlin plugin version.
+The `embedded-kotlin` and `kotlin-dsl` plugins rely on features of Kotlin `2.2.0` that might work differently than in the requested version `2.2.20`.
+
+> Task :gradle:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle:compileKotlin UP-TO-DATE
+> Task :gradle:compileJava NO-SOURCE
+> Task :gradle:compileGroovy NO-SOURCE
+> Task :gradle:pluginDescriptors UP-TO-DATE
+> Task :gradle:processResources UP-TO-DATE
+> Task :gradle:classes UP-TO-DATE
+> Task :gradle:jar UP-TO-DATE
+
+> Configure project :app
+WARNING: The option setting 'android.builtInKotlin=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+WARNING: The option setting 'android.newDsl=false' is deprecated.
+The current default is 'true'.
+It will be removed in version 10.0 of the Android Gradle plugin.
+w: [33m[1m⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage[0m[0m
+The 'org.jetbrains.kotlin.android' plugin in project ':app' is no longer required for Kotlin support since AGP 9.0.
+[32m[1mSolution:[0m[0m
+[32m[3mRemove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-built-in-kotlin[0m[36m for more details.[0m
+
+
+> Configure project :dailygram_reminder_android
+w: [33m[1m⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage[0m[0m
+The 'org.jetbrains.kotlin.android' plugin in project ':dailygram_reminder_android' is no longer required for Kotlin support since AGP 9.0.
+[32m[1mSolution:[0m[0m
+[32m[3mRemove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-built-in-kotlin[0m[36m for more details.[0m
+
+
+> Configure project :path_provider_android
+w: [33m[1m⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage[0m[0m
+The 'org.jetbrains.kotlin.android' plugin in project ':path_provider_android' is no longer required for Kotlin support since AGP 9.0.
+[32m[1mSolution:[0m[0m
+[32m[3mRemove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-built-in-kotlin[0m[36m for more details.[0m
+
+
+> Configure project :workmanager_android
+w: [33m[1m⚠️ Deprecated 'org.jetbrains.kotlin.android' plugin usage[0m[0m
+The 'org.jetbrains.kotlin.android' plugin in project ':workmanager_android' is no longer required for Kotlin support since AGP 9.0.
+[32m[1mSolution:[0m[0m
+[32m[3mRemove both `android.builtInKotlin=true` and `android.newDsl=false` from `gradle.properties`, then migrate to built-in Kotlin.[0m[0m
+[36mSee [0m[34mhttps://kotl.in/gradle/agp-built-in-kotlin[0m[36m for more details.[0m
+
+WARNING: Your app uses the following plugins that apply Kotlin Gradle Plugin (KGP): dailygram_reminder_android, workmanager_android
+Future versions of Flutter will fail to build if your app uses plugins that apply KGP.
+
+Please check the changelogs of these plugins and upgrade to a version that supports Built-in Kotlin.
+If no such version exists, report the issue to the plugin. If necessary, here is a guide on filing 
+an issue against a plugin: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-app-developers#report-incompatible-kotlin-gradle-plugin-usage-to-plugin-authors
+
+If you are a plugin author, please migrate your plugin to Built-in Kotlin using this guide: https://docs.flutter.dev/release/breaking-changes/migrate-to-built-in-kotlin/for-plugin-authors
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+
+> Task :dailygram_reminder_android:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :dailygram_reminder_android:preBuild UP-TO-DATE
+> Task :dailygram_reminder_android:preDebugBuild UP-TO-DATE
+> Task :dailygram_reminder_android:generateDebugResources UP-TO-DATE
+> Task :dailygram_reminder_android:packageDebugResources UP-TO-DATE
+> Task :dailygram_reminder_android:processDebugNavigationResources UP-TO-DATE
+> Task :dailygram_reminder_android:parseDebugLocalResources UP-TO-DATE
+> Task :dailygram_reminder_android:generateDebugRFile UP-TO-DATE
+> Task :workmanager_android:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :workmanager_android:preBuild UP-TO-DATE
+> Task :workmanager_android:preDebugBuild UP-TO-DATE
+> Task :workmanager_android:generateDebugResources UP-TO-DATE
+> Task :workmanager_android:packageDebugResources UP-TO-DATE
+> Task :workmanager_android:processDebugNavigationResources UP-TO-DATE
+> Task :workmanager_android:parseDebugLocalResources UP-TO-DATE
+> Task :workmanager_android:generateDebugRFile UP-TO-DATE
+> Task :workmanager_android:compileDebugKotlin UP-TO-DATE
+> Task :workmanager_android:javaPreCompileDebug UP-TO-DATE
+> Task :workmanager_android:compileDebugJavaWithJavac NO-SOURCE
+> Task :workmanager_android:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :dailygram_reminder_android:compileDebugKotlin UP-TO-DATE
+> Task :dailygram_reminder_android:javaPreCompileDebug UP-TO-DATE
+> Task :dailygram_reminder_android:compileDebugJavaWithJavac NO-SOURCE
+> Task :dailygram_reminder_android:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :dailygram_reminder_android:preDebugAndroidTestBuild
+> Task :dailygram_reminder_android:generateDebugAndroidTestResources UP-TO-DATE
+> Task :dailygram_reminder_android:packageDebugAndroidTestResources UP-TO-DATE
+> Task :dailygram_reminder_android:processDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :dailygram_reminder_android:parseDebugAndroidTestLocalResources UP-TO-DATE
+> Task :dailygram_reminder_android:generateDebugAndroidTestRFile UP-TO-DATE
+> Task :dailygram_reminder_android:javaPreCompileDebugAndroidTest UP-TO-DATE
+> Task :dailygram_reminder_android:copyReminderDatabaseAndroidTestAssets UP-TO-DATE
+> Task :dailygram_reminder_android:generateDebugAndroidTestAssets
+> Task :dailygram_reminder_android:generateDebugAssets UP-TO-DATE
+> Task :dailygram_reminder_android:mergeDebugAssets UP-TO-DATE
+> Task :workmanager_android:generateDebugAssets UP-TO-DATE
+> Task :workmanager_android:mergeDebugAssets UP-TO-DATE
+> Task :dailygram_reminder_android:mergeDebugAndroidTestAssets UP-TO-DATE
+> Task :dailygram_reminder_android:compressDebugAndroidTestAssets UP-TO-DATE
+> Task :dailygram_reminder_android:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :workmanager_android:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :dailygram_reminder_android:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :dailygram_reminder_android:writeDebugAarMetadata UP-TO-DATE
+> Task :workmanager_android:writeDebugAarMetadata UP-TO-DATE
+> Task :dailygram_reminder_android:checkDebugAndroidTestAarMetadata UP-TO-DATE
+> Task :dailygram_reminder_android:compileDebugAndroidTestNavigationResources UP-TO-DATE
+> Task :dailygram_reminder_android:compileDebugLibraryResources UP-TO-DATE
+> Task :dailygram_reminder_android:mapDebugAndroidTestSourceSetPaths UP-TO-DATE
+> Task :dailygram_reminder_android:mergeDebugAndroidTestResources UP-TO-DATE
+> Task :dailygram_reminder_android:extractDeepLinksDebug UP-TO-DATE
+> Task :dailygram_reminder_android:processDebugManifest UP-TO-DATE
+> Task :workmanager_android:extractDeepLinksDebug UP-TO-DATE
+> Task :workmanager_android:processDebugManifest UP-TO-DATE
+> Task :dailygram_reminder_android:processDebugAndroidTestManifest UP-TO-DATE
+> Task :workmanager_android:compileDebugLibraryResources UP-TO-DATE
+> Task :dailygram_reminder_android:processDebugAndroidTestResources UP-TO-DATE
+> Task :dailygram_reminder_android:processDebugJavaRes UP-TO-DATE
+> Task :workmanager_android:processDebugJavaRes UP-TO-DATE
+> Task :dailygram_reminder_android:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :dailygram_reminder_android:mergeExtDexDebugAndroidTest UP-TO-DATE
+> Task :dailygram_reminder_android:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :workmanager_android:bundleLibRuntimeToDirDebug UP-TO-DATE
+> Task :dailygram_reminder_android:mergeDebugJniLibFolders UP-TO-DATE
+> Task :dailygram_reminder_android:mergeDebugNativeLibs NO-SOURCE
+> Task :dailygram_reminder_android:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :dailygram_reminder_android:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+> Task :workmanager_android:mergeDebugJniLibFolders UP-TO-DATE
+> Task :workmanager_android:mergeDebugNativeLibs NO-SOURCE
+> Task :workmanager_android:copyDebugJniLibsProjectOnly UP-TO-DATE
+> Task :dailygram_reminder_android:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :dailygram_reminder_android:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :dailygram_reminder_android:mergeLibDexDebugAndroidTest UP-TO-DATE
+> Task :dailygram_reminder_android:validateSigningDebugAndroidTest UP-TO-DATE
+> Task :dailygram_reminder_android:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+
+> Task :dailygram_reminder_android:compileDebugAndroidTestKotlin
+w: file:///Users/DG39XCTVJV/work/workspace/self/dailygram/packages/dailygram_reminder_android/android/src/androidTest/kotlin/com/dailygram/reminder/receiver/ReminderAlarmReceiverTest.kt:9:8 'class InstrumentationTestCase : TestCase' is deprecated. Deprecated in Java.
+w: file:///Users/DG39XCTVJV/work/workspace/self/dailygram/packages/dailygram_reminder_android/android/src/androidTest/kotlin/com/dailygram/reminder/receiver/ReminderAlarmReceiverTest.kt:41:18 This declaration overrides a deprecated member but is not marked as deprecated itself. Add the '@Deprecated' annotation or suppress the diagnostic.
+
+> Task :dailygram_reminder_android:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :dailygram_reminder_android:dexBuilderDebugAndroidTest
+> Task :dailygram_reminder_android:processDebugAndroidTestJavaRes UP-TO-DATE
+> Task :dailygram_reminder_android:mergeDebugAndroidTestJavaResource UP-TO-DATE
+> Task :dailygram_reminder_android:mergeProjectDexDebugAndroidTest
+> Task :dailygram_reminder_android:mergeDebugAndroidTestGlobalSynthetics
+> Task :dailygram_reminder_android:packageDebugAndroidTest
+> Task :dailygram_reminder_android:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+Starting 1 tests on DailyGram_API_36(AVD) - 16
+Finished 1 tests on DailyGram_API_36(AVD) - 16
+> Task :dailygram_reminder_android:connectedDebugAndroidTest
+
+[Incubating] Problems report is available at: file:///Users/DG39XCTVJV/work/workspace/self/dailygram/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.1.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 19s
+73 actionable tasks: 8 executed, 65 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.1.0/userguide/configuration_cache_enabling.html

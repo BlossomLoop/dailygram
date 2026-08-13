@@ -1,0 +1,8 @@
+
+com.dailygram.reminder.scheduler.DailygramAlarmSchedulerTest:.
+Test results for PermissionIsolatingInstrumentationTestRunner=.
+Time: 1.434
+
+OK (1 test)
+
+

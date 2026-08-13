@@ -1,0 +1,627 @@
+--------- beginning of main
+08-11 17:22:12.567 15649 15649 W libprocessgroup: A JoinCgroup action in the SystemMemoryProcess profile is used for controller memory in the cgroup v2 hierarchy and will be ignored
+08-11 17:22:12.568 15649 15649 W libprocessgroup: SetCgroup::ExecuteForTask: failed to open /dev/cpuctl/top-app/tasks: Permission denied
+08-11 17:22:12.568 15649 15649 W libprocessgroup: SetCgroup::ExecuteForTask: failed to open /dev/blkio/tasks: Permission denied
+08-11 17:22:12.568 15649 15649 E libprocessgroup: set_timerslack_ns write failed: Operation not permitted
+08-11 17:22:12.684 15647 15647 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+08-11 17:22:12.691 15647 15647 I AndroidRuntime: Using default boot image
+08-11 17:22:12.692 15647 15647 I AndroidRuntime: Leaving lock profiling enabled
+08-11 17:22:12.695 15647 15647 I app_process: Core platform API reporting enabled, enforcing=false
+08-11 17:22:12.696 15647 15647 I app_process: Using CollectorTypeCMC GC.
+08-11 17:22:12.769   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:12.769   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:12.770   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:12.797 15647 15647 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+08-11 17:22:12.811 15647 15647 D nativeloader: Load libicu_jni.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+08-11 17:22:12.811 15647 15647 D app_process: u_setTimeZoneFilesDirectory("/apex/com.android.tzdata/etc/tz/versioned/9/icu") succeeded. 
+08-11 17:22:12.811 15647 15647 D app_process: I18n APEX ICU file found: /apex/com.android.i18n/etc/icu/icudt76l.dat
+08-11 17:22:12.812 15647 15647 D nativeloader: Load libjavacore.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+08-11 17:22:12.813 15647 15647 D nativeloader: Load libopenjdk.so using APEX ns com_android_art for caller /apex/com.android.art/javalib/core-oj.jar: ok
+08-11 17:22:12.840 15647 15647 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+08-11 17:22:12.841 15647 15647 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+08-11 17:22:12.844 15647 15647 I AconfigPackage: android.media.swcodec.flags is mapped to com.android.media.swcodec
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.google.android.settings.simplemode.flags is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.google.android.systemui is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.google.android.apps.nexuslauncher is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.settings.accessibility is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.settings.flags is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.google.android.apps.miphone.aiai.matchmaker.overview.ui is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.google.android.settings.flags is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.launcher3 is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.wallpaper is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.settings.media_drm is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.systemui.accessibility.accessibilitymenu is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.settings.keyboard is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.server.policy.feature.flags is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.settings.factory_reset is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.google.android.haptics.flags is mapped to system_ext
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.permission.flags is mapped to com.android.permission
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.icu is mapped to com.android.i18n
+08-11 17:22:12.844 15647 15647 I AconfigPackage: com.android.appsearch.flags is mapped to com.android.appsearch
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.uprobestats.mainline.flags is mapped to com.android.uprobestats
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.provider.flags is mapped to com.android.configinfrastructure
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.deviceconfig is mapped to com.android.configinfrastructure
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.nfc.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.admin.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.database.sqlite is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.providers.calendar is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.power.feature.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.media.performance.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.contextualsearch.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.ondeviceintelligence.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.media.projection.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.companion is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.service.controls.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.text.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.providers.contactkeys.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.intentresolver is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.companion.virtualdevice.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.uprobestats.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.net.thread.platform.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.view.contentprotection.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.dreams is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.graphics.surfaceflinger.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.hardware.input is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.sdk is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.input.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.tracing is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.biometrics is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.view.contentcapture.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.job is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.content.res is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.net.platform.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.aconfig.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.graphics.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.server.app is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.speech.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.stats is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.hardware.biometrics is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.car.feature is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.adpf is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.location.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.settingslib.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.managedprovisioning.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.assist.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.net is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.settingslib.widget.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.internal.camera.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.hardware.libsensor.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.internal.jank is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.providers.settings is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.multiuser is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.power.optimization is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.calllogbackup is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.media.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.graphics.libvulkan.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.appfunctions.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.smartspace.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.providers.contacts.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.shell.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.media.aaudio is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.hardware.radio is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.google.wear.services.infra.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: suspend_service.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.media.midi is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.libcore.readonly is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.settingslib.widget.selectorwithwidgetpreference.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.service.notification is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.systemui.shared is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.jank is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.wearable is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.media.audio is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.service.chooser is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.compat is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.alarm is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.apex.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.service.quickaccesswallet is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.usage is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.accessibility is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app.supervision.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.utils is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.chre.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.content.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.media.codec is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.internal.os is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.nfc.nci.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.app is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.security.keystore2 is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.crashrecovery.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.tradeinmode.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.hardware.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.telecom.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.settingslib.media.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.policy is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.media.audiopolicy is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.egg.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.internal.compat.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.security is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.service.autofill is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.example.android.aconfig.demo.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.view.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.companion.virtual.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.aconfig_new_storage is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.feature.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.systemui is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.power.batterysaver is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.widget.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.media.editing.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.media.codec.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.powerstats is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.graphics.egl.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.media.audioserver is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.deviceidle is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.nfc is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.permission.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.service.voice.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.content.pm is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.server.power.hint is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.os is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.service.dreams is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: com.android.graphics.libgui.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.hardware.usb.flags is mapped to system
+08-11 17:22:12.845 15647 15647 I AconfigPackage: android.provider is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.server.job is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.internal.foldables.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.internal.telephony.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.webkit is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.credentials.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.server.display.feature.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.server.notification is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.appwidget.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.frameworks.sensorservice.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.printspooler.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.window.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.adaptiveauth is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.net.wifi.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.media.tv.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.server.usb.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.os.vibrator is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.hardware.devicestate.feature.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.server.usage is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.server is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.wm.shell is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.view.inputmethod is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.graphics.hwui.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.server.backup is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.internal.pm.pkg.component.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.view.accessibility is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.google.wear.sdk is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: android.media.audio is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.server.am is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.media.playback.flags is mapped to system
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.art.flags is mapped to com.android.art
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.libcore is mapped to com.android.art
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.media.extractor.flags is mapped to com.android.media
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.media.mainline.flags is mapped to com.android.media
+08-11 17:22:12.846 15647 15647 I AconfigPackage: com.android.wifi.flags is mapped to com.android.wifi
+08-11 17:22:12.847 15647 15647 I AconfigPackage: com.android.org.conscrypt.flags is mapped to com.android.conscrypt
+08-11 17:22:12.847 15647 15647 I AconfigPackage: com.android.healthfitness.flags is mapped to com.android.healthfitness
+08-11 17:22:12.847 15647 15647 I AconfigPackage: com.google.android.input.twoshay.flags is mapped to vendor
+08-11 17:22:12.847 15647 15647 I AconfigPackage: libgooglecamerahal.flags is mapped to vendor
+08-11 17:22:12.847 15647 15647 I AconfigPackage: com.android.ipsec.flags is mapped to com.android.ipsec
+08-11 17:22:12.847 15647 15647 I AconfigPackage: com.android.nfc.module.flags is mapped to com.android.nfcservices
+08-11 17:22:12.847 15647 15647 I AconfigPackage: com.android.adservices.ondevicepersonalization.flags is mapped to com.android.ondevicepersonalization
+08-11 17:22:12.847 15647 15647 I AconfigPackage: com.android.bluetooth.flags is mapped to com.android.bt
+08-11 17:22:12.848 15647 15647 I AconfigPackage: com.android.devicelock.flags is mapped to com.android.devicelock
+08-11 17:22:12.848 15647 15647 I AconfigPackage: android.os.profiling is mapped to com.android.profiling
+08-11 17:22:12.848 15647 15647 I AconfigPackage: com.android.os.statsd.flags is mapped to com.android.os.statsd
+08-11 17:22:12.848 15647 15647 I AconfigPackage: com.android.cellbroadcastreceiver.flags is mapped to com.android.cellbroadcast
+08-11 17:22:12.848 15647 15647 I AconfigPackage: com.android.adservices.flags is mapped to com.android.adservices
+08-11 17:22:12.848 15647 15647 I AconfigPackage: com.android.sdksandbox.flags is mapped to com.android.adservices
+08-11 17:22:12.848 15647 15647 I AconfigPackage: com.android.uwb.flags is mapped to com.android.uwb
+08-11 17:22:12.848 15647 15647 I AconfigPackage: com.android.ranging.flags is mapped to com.android.uwb
+08-11 17:22:12.848 15647 15647 I AconfigPackage: android.graphics.pdf.flags is mapped to com.android.mediaprovider
+08-11 17:22:12.849 15647 15647 I AconfigPackage: com.android.providers.media.flags is mapped to com.android.mediaprovider
+08-11 17:22:12.849 15647 15647 I AconfigPackage: android.graphics.pdf.flags.readonly is mapped to com.android.mediaprovider
+08-11 17:22:12.849 15647 15647 I AconfigPackage: com.android.net.ct.flags is mapped to com.android.tethering
+08-11 17:22:12.849 15647 15647 I AconfigPackage: com.android.net.flags is mapped to com.android.tethering
+08-11 17:22:12.849 15647 15647 I AconfigPackage: android.net.vcn is mapped to com.android.tethering
+08-11 17:22:12.849 15647 15647 I AconfigPackage: com.android.nearby.flags is mapped to com.android.tethering
+08-11 17:22:12.849 15647 15647 I AconfigPackage: android.net.http is mapped to com.android.tethering
+08-11 17:22:12.849 15647 15647 I AconfigPackage: com.android.net.thread.flags is mapped to com.android.tethering
+08-11 17:22:12.849 15647 15647 I AconfigPackage: com.android.system.virtualmachine.flags is mapped to com.android.virt
+08-11 17:22:12.849 15647 15647 E FeatureFlagsImplExport: android.os.flagging.AconfigStorageReadException: ERROR_PACKAGE_NOT_FOUND: package android.xr cannot be found on the device
+08-11 17:22:12.853 15647 15647 D UiAutomationConnection: Created on user UserHandle{0}
+--------- beginning of system
+08-11 17:22:12.854   674  1290 I ActivityManager: Force stopping com.dailygram.reminder.test appid=10529 user=0: start instr
+08-11 17:22:12.856   674   895 D BackgroundInstallControlService: Package event received: 0
+08-11 17:22:12.856   674  1290 V GrammaticalInflectionUtils: AttributionSource: AttributionSource { uid = 10529, packageName = null, attributionTag = null, token = android.os.Binder@dd01639, deviceId = 0, next = null } does not have READ_SYSTEM_GRAMMATICAL_GENDER permission.
+08-11 17:22:12.856   674   895 D BackgroundInstallControlService: Package event received: 0
+08-11 17:22:12.869   454   525 I netd    : tetherGetStats() -> {[]} <0.78ms>
+08-11 17:22:12.877   457   457 D Zygote  : Forked child process 15659
+08-11 17:22:12.878   674   732 I ActivityManager: Start proc 15659:com.dailygram.reminder.test/u0a529 for added application com.dailygram.reminder.test
+08-11 17:22:12.878   674   732 I ActivityManager: ProcessObserver broadcast disabled
+08-11 17:22:12.912 15659 15659 I m.reminder.test: Late-enabling -Xcheck:jni
+08-11 17:22:12.948 15659 15659 I m.reminder.test: Using CollectorTypeCMC GC.
+08-11 17:22:12.952   517   551 I adbd    : jdwp connection from 15659
+08-11 17:22:12.960 15659 15659 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+08-11 17:22:13.010 15659 15659 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+08-11 17:22:13.015 15659 15659 D nativeloader: Configuring clns-9 for other apk /system/framework/android.test.mock.jar. target_sdk_version=36, uses_libraries=ALL, library_path=/data/app/~~po5WaOMIHjmMGaLKJRLgmQ==/com.dailygram.reminder.test-SRuWEeqwouaUlm_LYxGicw==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.dailygram.reminder.test
+08-11 17:22:13.018 15659 15659 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/android.test.base.jar
+08-11 17:22:13.023 15659 15659 D nativeloader: Configuring clns-10 for other apk /system/framework/android.test.runner.jar. target_sdk_version=36, uses_libraries=ALL, library_path=/data/app/~~po5WaOMIHjmMGaLKJRLgmQ==/com.dailygram.reminder.test-SRuWEeqwouaUlm_LYxGicw==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.dailygram.reminder.test
+08-11 17:22:13.024 15659 15659 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+08-11 17:22:13.024 15659 15659 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+08-11 17:22:13.147 15659 15659 D nativeloader: Configuring clns-11 for other apk /data/app/~~po5WaOMIHjmMGaLKJRLgmQ==/com.dailygram.reminder.test-SRuWEeqwouaUlm_LYxGicw==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~po5WaOMIHjmMGaLKJRLgmQ==/com.dailygram.reminder.test-SRuWEeqwouaUlm_LYxGicw==/lib/arm64, permitted_path=/data:/mnt/expand:/data/user/0/com.dailygram.reminder.test
+08-11 17:22:13.150   674   756 I AppsFilter: interaction: PackageSetting{abd6459 com.dailygram.app/10526} -> PackageSetting{ed5092e com.dailygram.reminder.test/10529} BLOCKED
+08-11 17:22:13.156   674   816 I system_server: AssetManager2(0xb40000773ab22178) locale list changing from [] to [en-US]
+08-11 17:22:13.157 15659 15659 I m.reminder.test: AssetManager2(0xb40000773aa8da78) locale list changing from [] to [en-US]
+08-11 17:22:13.158   674   816 I system_server: AssetManager2(0xb40000773aac4ed8) locale list changing from [] to [en-US]
+08-11 17:22:13.158   674   816 I system_server: AssetManager2(0xb40000773aabc558) locale list changing from [] to [en-US]
+08-11 17:22:13.163   940   940 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+08-11 17:22:13.165   674   725 I system_server: AssetManager2(0xb40000773ab1fbf8) locale list changing from [] to [en-US]
+08-11 17:22:13.166 15659 15659 V GraphicsEnvironment: Currently set values for:
+08-11 17:22:13.166 15659 15659 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+08-11 17:22:13.167 15659 15659 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+08-11 17:22:13.167 15659 15659 V GraphicsEnvironment: com.dailygram.reminder.test is not listed in per-application setting
+08-11 17:22:13.167 15659 15659 V GraphicsEnvironment: ANGLE allowlist from config: com.dreamgames.royalmatch com.dts.freefiremax com.dxx.firenow com.gramgames.mergedragons com.ludo.king com.mojang.minecraftpe com.my.defense com.nintendo.zaka com.os.airforce com.playrix.fishdomdd.gplay io.teslatech.callbreak jp.konami.prospia net.peakgames.toonblast
+08-11 17:22:13.168 15659 15659 V GraphicsEnvironment: com.dailygram.reminder.test is not listed in ANGLE allowlist or settings, returning default
+08-11 17:22:13.169 15659 15659 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+08-11 17:22:13.172  1077  1288 I SatelliteAppTracker: onPackageModified : com.dailygram.reminder.test
+08-11 17:22:13.173  1356  4278 I PermissionControllerServiceImpl: Updating user sensitive for uid 10529
+08-11 17:22:13.177   674   816 I system_server: AssetManager2(0xb40000773ab23118) locale list changing from [] to [en-US]
+08-11 17:22:13.178   674   875 I AppWidgetServiceImpl: Received broadcast: android.intent.action.PACKAGE_CHANGED on user 0
+08-11 17:22:13.178   674   875 D AppWidgetServiceImpl: Trying to notify widget providers changed
+08-11 17:22:13.184   674   816 V AccessibilityManagerService: onUserStateChangedLocked for userId: 0, forceUpdate: false
+08-11 17:22:13.185  1077  1077 D CarrierSvcBindHelper: onPackageModified: com.dailygram.reminder.test
+08-11 17:22:13.187   674   816 W MagnificationConnectionManager: requestConnection duplicated request: connect=false, mConnectionState=DISCONNECTED
+08-11 17:22:13.188   674   795 I RoleService: Granting default roles...
+08-11 17:22:13.188   674   730 I system_server: AssetManager2(0xb40000773ab1d358) locale list changing from [] to [en-US]
+08-11 17:22:13.191  1077  1077 D CarrierSvcBindHelper: No carrier app for: 0
+08-11 17:22:13.191   674  1292 I AppWidgetServiceImpl: getInstalledProvidersForProfiles() 0
+08-11 17:22:13.193   674  1292 I system_server: AssetManager2(0xb40000773ab25ff8) locale list changing from [] to [en-US]
+08-11 17:22:13.197   674  1290 W ParceledListSlice: Element #26 is 20784 bytes.
+08-11 17:22:13.197   674  1290 W ParceledListSlice: Element #27 is 20820 bytes.
+08-11 17:22:13.197   674  1196 W ParceledListSlice: Element #28 is 20960 bytes.
+08-11 17:22:13.197   674  1196 W ParceledListSlice: Element #29 is 21048 bytes.
+08-11 17:22:13.197   674  1196 W ParceledListSlice: Element #30 is 20684 bytes.
+08-11 17:22:13.203   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:13.203   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:13.203   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:13.204   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:13.204   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:13.205   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:13.208 15659 15659 D WM-WrkMgrInitializer: Initializing WorkManager with default configuration.
+08-11 17:22:13.210   674   893 D ShortcutService: received package broadcast intent: Intent { act=android.intent.action.PACKAGE_CHANGED dat=package: flg=0x45000010 (has extras) }
+08-11 17:22:13.210   674   893 D ShortcutService: changing package: com.dailygram.reminder.test userId=0
+08-11 17:22:13.216  1089  1146 W HWUI    : Image decoding logging dropped!
+08-11 17:22:13.218  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 17:22:13.219   674  1196 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 10146, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.220   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+08-11 17:22:13.221   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+08-11 17:22:13.224   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+08-11 17:22:13.225  1089  1146 W HWUI    : Image decoding logging dropped!
+08-11 17:22:13.230   674   730 I system_server: AssetManager2(0xb40000773ab31e98) locale list changing from [] to [en-US]
+08-11 17:22:13.234   674  1292 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_SMS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.234   674  1290 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_SMS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.234   674  1292 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_WAP_PUSH, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.234   674  1290 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = SEND_SMS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.234   674  1196 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.238  1089  1146 W HWUI    : Image decoding logging dropped!
+08-11 17:22:13.241   674   730 I system_server: AssetManager2(0xb40000773aac1ff8) locale list changing from [] to [en-US]
+08-11 17:22:13.241  1077  1281 D ImsResolver: maybeAddedImsService, packageName: com.dailygram.reminder.test
+08-11 17:22:13.241  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 17:22:13.241  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 17:22:13.243   674   730 I system_server: AssetManager2(0xb40000773ab5be78) locale list changing from [] to [en-US]
+08-11 17:22:13.243  1077  1077 D SatelliteController: packageStateChanged: package:com.dailygram.reminder.test DefaultSmsPackageName:com.google.android.apps.messaging
+08-11 17:22:13.243  1077  1077 V SatelliteController: Neither SMS or SatelliteGateway package
+08-11 17:22:13.243  1089  1146 W HWUI    : Image decoding logging dropped!
+08-11 17:22:13.245  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 17:22:13.245   674  1196 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 10146, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.250   674  1196 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_SMS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.252   674  1292 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_SMS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.252   674  1290 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = RECEIVE_WAP_PUSH, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.253   674  1292 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = SEND_SMS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.253   674  1196 W AppOpService: Ignored setUidMode call for runtime permission app op: uid = 1001, code = READ_CELL_BROADCASTS, mode = allow, callingUid = 1001, oldMode = allow
+08-11 17:22:13.253  1077  1077 D SatelliteAccessController: Current default SMS app:ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.receiver.SmsDeliverReceiver}
+08-11 17:22:13.253  1077  1077 D SatelliteController: getSelectedSatelliteSubId: subId=-1
+08-11 17:22:13.254  1077  1077 D SatelliteAccessController: supportedMsgApps:com.google.android.apps.messaging
+08-11 17:22:13.269  1681 15587 I AiAiEcho: AppIndexer Package:[com.dailygram.reminder.test] UserProfile:[0] Enabled:[true].
+08-11 17:22:13.269  1681 15587 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.dailygram.reminder.test], userId:[0], reason:[package is updated.].
+08-11 17:22:13.269   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+08-11 17:22:13.274   674  1014 I system_server: AssetManager2(0xb40000773ab16c38) locale list changing from [] to [en-US]
+08-11 17:22:13.276   674  1014 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+08-11 17:22:13.305  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
+08-11 17:22:13.305  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
+08-11 17:22:13.306  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
+08-11 17:22:13.306  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
+08-11 17:22:13.306  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
+08-11 17:22:13.307  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
+08-11 17:22:13.307  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
+08-11 17:22:13.307  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
+08-11 17:22:13.308  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
+08-11 17:22:13.308  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: DailyGram sectionName: D
+08-11 17:22:13.308  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
+08-11 17:22:13.308  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
+08-11 17:22:13.309  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
+08-11 17:22:13.309  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: com.dailygram.reminder.test sectionName: C
+08-11 17:22:13.309  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
+08-11 17:22:13.310  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
+08-11 17:22:13.310  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
+08-11 17:22:13.310  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
+08-11 17:22:13.310  1089  1146 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.dailygram.reminder.test], user=UserHandle{0}
+08-11 17:22:13.324  1089  1146 W AllAppsList: updatePackage: no Activities matched updated package, removing any AppInfo with package=com.dailygram.reminder.test, user=UserHandle{0}
+08-11 17:22:13.332 15659 15659 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemjob.SystemJobService
+08-11 17:22:13.332 15659 15659 D WM-Schedulers: Created SystemJobScheduler and enabled SystemJobService
+08-11 17:22:13.339 15659 15673 D WM-ForceStopRunnable: The default process name was not specified.
+08-11 17:22:13.341 15659 15673 D WM-ForceStopRunnable: Performing cleanup operations.
+08-11 17:22:13.364 15659 15673 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+08-11 17:22:13.372 15659 15674 I TestRunner: started: testPerformanceFixtureRequiresExactOptInAndEmulatorIdentity(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 17:22:13.393  1089  1098 W System  : A resource failed to call release. 
+08-11 17:22:13.394  1089  1098 W System  : A resource failed to call release. 
+08-11 17:22:13.394  1089  1098 W System  : A resource failed to call release. 
+08-11 17:22:13.398 15659 15673 D WM-ForceStopRunnable: Application was force-stopped, rescheduling.
+08-11 17:22:13.423 15659 15674 I m.reminder.test: Explicit concurrent mark compact GC freed 1348KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2147KB/2863KB, paused 630us,1.718ms total 27.481ms
+08-11 17:22:13.455 15659 15674 I m.reminder.test: Explicit concurrent mark compact GC freed 180KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2159KB/2879KB, paused 490us,1.743ms total 28.911ms
+08-11 17:22:13.455 15659 15674 I TestRunner: finished: testPerformanceFixtureRequiresExactOptInAndEmulatorIdentity(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 17:22:13.455 15659 15674 I TestRunner: passed: testPerformanceFixtureRequiresExactOptInAndEmulatorIdentity(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 17:22:13.457 15659 15674 I TestRunner: started: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 17:22:13.472 15659 15673 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+08-11 17:22:13.578 15659 15674 I m.reminder.test: Using smaps_rollup for pss collection
+08-11 17:22:13.726 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=0 widgets=1 queries=3 snapshot_median_ms=11.218 snapshot_p95_ms=12.358 render_median_ms=4.488 render_p95_ms=7.920 pss_median_kb=39066 pss_p95_kb=39236
+08-11 17:22:13.773   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:13.773   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:13.775   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:14.081 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=0 widgets=10 queries=3 snapshot_median_ms=7.682 snapshot_p95_ms=8.944 render_median_ms=19.894 render_p95_ms=41.219 pss_median_kb=40433 pss_p95_kb=40985
+08-11 17:22:14.644 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=0 widgets=50 queries=3 snapshot_median_ms=5.817 snapshot_p95_ms=14.897 render_median_ms=61.976 render_p95_ms=63.273 pss_median_kb=39486 pss_p95_kb=39787
+08-11 17:22:14.765 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=1 widgets=1 queries=8 snapshot_median_ms=4.388 snapshot_p95_ms=7.415 render_median_ms=2.450 render_p95_ms=9.316 pss_median_kb=39826 pss_p95_kb=39998
+08-11 17:22:14.777   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:14.777   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:14.778   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:14.977 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=1 widgets=10 queries=8 snapshot_median_ms=3.884 snapshot_p95_ms=5.205 render_median_ms=14.808 render_p95_ms=22.908 pss_median_kb=39654 pss_p95_kb=39830
+08-11 17:22:15.475   674   696 I system_server: Background concurrent mark compact GC freed 8989KB AllocSpace bytes, 25(672KB) LOS objects, 42% free, 32MB/56MB, paused 1.167ms,2.898ms total 189.518ms
+08-11 17:22:15.596 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=1 widgets=50 queries=8 snapshot_median_ms=8.107 snapshot_p95_ms=11.644 render_median_ms=70.912 render_p95_ms=85.747 pss_median_kb=40070 pss_p95_kb=40135
+08-11 17:22:15.780   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:15.780   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:15.781   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:15.819 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=50 widgets=1 queries=8 snapshot_median_ms=10.408 snapshot_p95_ms=14.374 render_median_ms=9.545 render_p95_ms=10.604 pss_median_kb=40195 pss_p95_kb=40203
+08-11 17:22:16.555 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=50 widgets=10 queries=8 snapshot_median_ms=12.492 snapshot_p95_ms=14.459 render_median_ms=79.744 render_p95_ms=90.626 pss_median_kb=39999 pss_p95_kb=40755
+08-11 17:22:16.784   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:16.784   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:16.785   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:17.788   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:17.789   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:17.789   674  1292 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:17.906   454   525 I netd    : tetherGetStats() -> {[]} <1.06ms>
+08-11 17:22:18.414  1077  1288 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+08-11 17:22:18.792   674   713 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:18.792   674   713 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:18.793   674   713 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:19.068   674   696 I system_server: Background concurrent mark compact GC freed 2368KB AllocSpace bytes, 0(0B) LOS objects, 42% free, 32MB/56MB, paused 1.665ms,2.793ms total 179.371ms
+08-11 17:22:19.142 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=50 widgets=50 queries=8 snapshot_median_ms=12.265 snapshot_p95_ms=13.529 render_median_ms=325.536 render_p95_ms=370.785 pss_median_kb=40662 pss_p95_kb=40839
+08-11 17:22:19.218 15659 15679 D ProfileInstaller: Installing profile for com.dailygram.reminder.test
+08-11 17:22:19.342 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=51 widgets=1 queries=8 snapshot_median_ms=12.399 snapshot_p95_ms=19.112 render_median_ms=6.696 render_p95_ms=7.092 pss_median_kb=40544 pss_p95_kb=40552
+08-11 17:22:19.794   674   713 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:19.795   674   713 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:19.797   674   713 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:19.960 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=51 widgets=10 queries=8 snapshot_median_ms=12.101 snapshot_p95_ms=15.346 render_median_ms=58.651 render_p95_ms=73.328 pss_median_kb=40520 pss_p95_kb=40772
+08-11 17:22:20.698   674   793 D ActivityManager: freezing 2880 com.google.android.packageinstaller
+08-11 17:22:20.702   674   849 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET, states=14
+08-11 17:22:20.702   674   849 D InetDiagMessage: Destroyed 0 sockets, proto=IPPROTO_TCP, family=AF_INET6, states=14
+08-11 17:22:20.703   674   849 D InetDiagMessage: Destroyed live tcp sockets for uids={10106} in 2ms
+08-11 17:22:20.802   674  1923 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:20.802   674  1923 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:20.803   674  1923 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:21.063   252 15580 I keystore2: system/security/keystore2/watchdog/src/lib.rs:377 - Watchdog thread idle -> terminating. Have a great day.
+08-11 17:22:21.616   674   793 D ActivityManager: freezing 3847 com.google.android.googlequicksearchbox:search
+08-11 17:22:21.806   674   914 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:21.806   674   914 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:21.807   674   914 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:22.238 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=51 widgets=50 queries=8 snapshot_median_ms=11.427 snapshot_p95_ms=14.880 render_median_ms=276.977 render_p95_ms=315.069 pss_median_kb=40572 pss_p95_kb=41096
+08-11 17:22:22.709 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=500 widgets=1 queries=8 snapshot_median_ms=34.666 snapshot_p95_ms=38.689 render_median_ms=8.466 render_p95_ms=10.885 pss_median_kb=40615 pss_p95_kb=40647
+08-11 17:22:22.811   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:22.811   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:22.812   674  1833 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:23.243   454   525 I netd    : tetherGetStats() -> {[]} <2.21ms>
+08-11 17:22:23.507 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=500 widgets=10 queries=8 snapshot_median_ms=39.863 snapshot_p95_ms=41.316 render_median_ms=56.077 render_p95_ms=65.571 pss_median_kb=40911 pss_p95_kb=40987
+08-11 17:22:23.621   674   696 I system_server: Background concurrent mark compact GC freed 2284KB AllocSpace bytes, 0(0B) LOS objects, 42% free, 32MB/56MB, paused 1.627ms,2.020ms total 160.269ms
+08-11 17:22:23.815   674  1125 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:23.816   674  1125 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:23.817   674  1125 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:24.820   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:24.820   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:24.821   674  1280 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:25.823   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:25.823   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:25.824   674  2144 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:25.926 15659 15674 I System.out: WIDGET_PERF mode=verify run=1/3 api=36 habits=500 widgets=50 queries=8 snapshot_median_ms=31.172 snapshot_p95_ms=36.249 render_median_ms=277.573 render_p95_ms=295.723 pss_median_kb=41023 pss_p95_kb=43779
+08-11 17:22:26.009 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=0 widgets=1 queries=3 snapshot_median_ms=2.589 snapshot_p95_ms=4.196 render_median_ms=1.566 render_p95_ms=2.033 pss_median_kb=40459 pss_p95_kb=40519
+08-11 17:22:26.176 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=0 widgets=10 queries=3 snapshot_median_ms=3.592 snapshot_p95_ms=7.693 render_median_ms=9.748 render_p95_ms=11.564 pss_median_kb=40583 pss_p95_kb=40915
+08-11 17:22:26.554   674   696 I system_server: Background concurrent mark compact GC freed 1784KB AllocSpace bytes, 0(0B) LOS objects, 42% free, 32MB/56MB, paused 1.968ms,2.706ms total 183.733ms
+08-11 17:22:26.555   674   697 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+08-11 17:22:26.704 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=0 widgets=50 queries=3 snapshot_median_ms=4.369 snapshot_p95_ms=5.168 render_median_ms=72.683 render_p95_ms=78.677 pss_median_kb=40399 pss_p95_kb=40823
+08-11 17:22:26.761  1574  1574 D BoundBrokerSvc: onUnbind: Intent { act=com.google.android.gms.feedback.internal.IFeedbackService dat=chimera-action:/... xflg=0x4 cmp=com.google.android.gms/.chimera.GmsBoundBrokerService }
+08-11 17:22:26.805 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=1 widgets=1 queries=8 snapshot_median_ms=3.711 snapshot_p95_ms=4.373 render_median_ms=1.438 render_p95_ms=1.967 pss_median_kb=40363 pss_p95_kb=40459
+08-11 17:22:26.826   674  1538 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:26.826   674  1538 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:26.826   674  1538 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:26.976 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=1 widgets=10 queries=8 snapshot_median_ms=5.381 snapshot_p95_ms=6.289 render_median_ms=10.215 render_p95_ms=17.343 pss_median_kb=40555 pss_p95_kb=40799
+08-11 17:22:27.470 15080 15080 I AidlLazyServiceRegistrar: Process has 0 (of 1 available) client(s) in use after notification artd has clients: 0
+08-11 17:22:27.470 15080 15080 I AidlLazyServiceRegistrar: Trying to shut down the service. No clients in use for any service in process.
+08-11 17:22:27.470 15080 15080 I AidlLazyServiceRegistrar: Unregistered all clients and exiting
+--------- beginning of kernel
+08-11 17:22:27.470   221   221 I servicemanager: Notifying artd they don't (previously: do) have clients when we now have no record of a client
+08-11 17:22:27.471   221   221 I servicemanager: Caller(pid=15080,uid=1082,sid=u:r:artd:s0) Unregistering artd
+08-11 17:22:27.471   221   221 I BpBinder: onLastStrongRef automatically unlinking death recipients:
+08-11 17:22:27.477     1     1 I init    : Service 'artd' (pid 15080) exited with status 0 oneshot service took 213.834000 seconds in background
+08-11 17:22:27.477     1     1 I init    : Sending signal 9 to service 'artd' (pid 15080) process group...
+08-11 17:22:27.478     1     1 I libprocessgroup: Removed cgroup /sys/fs/cgroup/system/uid_1082/pid_15080
+08-11 17:22:27.514 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=1 widgets=50 queries=8 snapshot_median_ms=9.903 snapshot_p95_ms=11.582 render_median_ms=63.048 render_p95_ms=67.104 pss_median_kb=40495 pss_p95_kb=40811
+08-11 17:22:27.577  1574 15682 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: vision.ocr:-1
+08-11 17:22:27.601  1574 15682 I ChimeraConfigurator: Detected pending changes for urgent request: [vision.ocr]. Pending module sets: container:2526359260400+mlkit.ocr.common+vision.ocr,tflite_dynamite:2605805025100400+tflite_dynamite
+08-11 17:22:27.614  1574 15682 I GmsDebugLogger: [73] 1801
+08-11 17:22:27.615  1574 15682 W ZappDownloader: No successful Zapp module downloads for requested modules [MlkitOcrCommon.optional:252635100400:permitMetered, TfliteDynamiteDynamite.integ:260580502100400:permitMetered, VisionOcr.optional:252635100000:permitMetered].
+08-11 17:22:27.615  1574 15682 I GmsDebugLogger: [30] [MlkitOcrCommon.optional:252635100400],[TfliteDynamiteDynamite.integ:260580502100400],[VisionOcr.optional:252635100000]
+08-11 17:22:27.618  1574 15682 W ChimeraConfigService: Retry attempt was throttled. [CONTEXT service_id=264 ]
+08-11 17:22:27.618  1574 15682 I GmsDebugLogger: [83] 1 [vision.ocr]
+08-11 17:22:27.621  1574 15681 W Vision  : Request for optional module download of ocr failed. Request again.
+08-11 17:22:27.621  1574 15681 W Vision  : Would have logged:
+08-11 17:22:27.621  1574 15681 W Vision  : # gpti@37884fe7
+08-11 17:22:27.621  1574 15681 I Vision  : Schedule retrying download ocr at 5615574 with backoff 5120 seconds
+08-11 17:22:27.734 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=50 widgets=1 queries=8 snapshot_median_ms=7.694 snapshot_p95_ms=10.243 render_median_ms=6.172 render_p95_ms=6.735 pss_median_kb=40835 pss_p95_kb=40859
+08-11 17:22:27.829   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:27.829   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:27.829   674  1538 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:28.075   674  1856 W AppOps  : Noting op not finished: uid 10144 pkg com.google.android.gms code 113 startTime of in progress event=1786437252929
+08-11 17:22:28.083   674  1833 W AppOps  : Noting op not finished: uid 10144 pkg com.google.android.gms code 79 startTime of in progress event=1786437252929
+08-11 17:22:28.088  1258  2152 I ActivityScheduler: nextTriggerTime: 5854140, in 238100ms, detectorType: 39, FULL_TYPE alarmWindowMillis: 80000
+08-11 17:22:28.312   674   696 I system_server: Background concurrent mark compact GC freed 2480KB AllocSpace bytes, 0(0B) LOS objects, 42% free, 32MB/56MB, paused 1.322ms,2.347ms total 185.349ms
+08-11 17:22:28.365 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=50 widgets=10 queries=8 snapshot_median_ms=11.106 snapshot_p95_ms=13.635 render_median_ms=65.009 render_p95_ms=68.545 pss_median_kb=40791 pss_p95_kb=40903
+08-11 17:22:28.414  1077  1288 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+08-11 17:22:28.832   674  2671 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:28.832   674  2671 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:28.833   674  2671 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:29.077   674  2671 W AppOps  : Noting op not finished: uid 10144 pkg com.google.android.gms code 113 startTime of in progress event=1786437252929
+08-11 17:22:29.835   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:29.835   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:29.835   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:30.497 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=50 widgets=50 queries=8 snapshot_median_ms=8.994 snapshot_p95_ms=13.014 render_median_ms=256.904 render_p95_ms=286.853 pss_median_kb=41383 pss_p95_kb=42715
+08-11 17:22:30.661 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=51 widgets=1 queries=8 snapshot_median_ms=9.182 snapshot_p95_ms=9.940 render_median_ms=6.185 render_p95_ms=6.932 pss_median_kb=40851 pss_p95_kb=40851
+08-11 17:22:30.839   674   713 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:30.839   674   713 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:30.840   674   713 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:31.214 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=51 widgets=10 queries=8 snapshot_median_ms=8.807 snapshot_p95_ms=13.098 render_median_ms=52.071 render_p95_ms=66.868 pss_median_kb=40511 pss_p95_kb=40931
+08-11 17:22:31.760   674   696 I system_server: Background concurrent mark compact GC freed 1728KB AllocSpace bytes, 0(0B) LOS objects, 42% free, 32MB/56MB, paused 1.267ms,2.997ms total 176.256ms
+08-11 17:22:31.843   674  1537 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:31.843   674  1537 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:31.843   674  1924 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:32.844   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:32.844   674  1174 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:32.845   674   711 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:33.272   674   793 D ActivityManager: freezing 1356 com.google.android.permissioncontroller
+08-11 17:22:33.360 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=51 widgets=50 queries=8 snapshot_median_ms=8.843 snapshot_p95_ms=13.053 render_median_ms=268.160 render_p95_ms=303.344 pss_median_kb=41255 pss_p95_kb=41947
+08-11 17:22:33.749 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=500 widgets=1 queries=8 snapshot_median_ms=32.854 snapshot_p95_ms=33.903 render_median_ms=9.617 render_p95_ms=14.111 pss_median_kb=41367 pss_p95_kb=42811
+08-11 17:22:33.848   674  2671 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:33.848   674  2671 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:33.848   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:34.565 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=500 widgets=10 queries=8 snapshot_median_ms=31.409 snapshot_p95_ms=36.023 render_median_ms=63.259 render_p95_ms=69.698 pss_median_kb=41023 pss_p95_kb=41827
+08-11 17:22:34.851   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:34.851   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:34.852   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:35.855   674  1538 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:35.856   674  1538 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:35.856   674  1537 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:35.945   674   696 I system_server: Background concurrent mark compact GC freed 1680KB AllocSpace bytes, 0(0B) LOS objects, 42% free, 32MB/56MB, paused 1.619ms,2.080ms total 185.178ms
+08-11 17:22:36.858   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:36.858   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:36.859   674  1918 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:37.162 15659 15674 I System.out: WIDGET_PERF mode=verify run=2/3 api=36 habits=500 widgets=50 queries=8 snapshot_median_ms=37.029 snapshot_p95_ms=43.029 render_median_ms=289.498 render_p95_ms=351.966 pss_median_kb=40675 pss_p95_kb=42959
+08-11 17:22:37.244 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=0 widgets=1 queries=3 snapshot_median_ms=3.008 snapshot_p95_ms=3.017 render_median_ms=1.281 render_p95_ms=2.220 pss_median_kb=40303 pss_p95_kb=40359
+08-11 17:22:37.428 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=0 widgets=10 queries=3 snapshot_median_ms=3.509 snapshot_p95_ms=5.227 render_median_ms=12.732 render_p95_ms=16.387 pss_median_kb=40531 pss_p95_kb=40787
+08-11 17:22:37.861   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:37.861   674  1291 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:37.861   674   913 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:37.920 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=0 widgets=50 queries=3 snapshot_median_ms=5.241 snapshot_p95_ms=7.003 render_median_ms=53.779 render_p95_ms=59.903 pss_median_kb=40503 pss_p95_kb=40923
+08-11 17:22:37.994 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=1 widgets=1 queries=8 snapshot_median_ms=3.743 snapshot_p95_ms=4.026 render_median_ms=1.378 render_p95_ms=1.774 pss_median_kb=40675 pss_p95_kb=40771
+08-11 17:22:38.185 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=1 widgets=10 queries=8 snapshot_median_ms=4.593 snapshot_p95_ms=6.957 render_median_ms=13.591 render_p95_ms=15.159 pss_median_kb=40663 pss_p95_kb=41047
+08-11 17:22:38.414  1077  1288 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+08-11 17:22:38.465   674   696 I system_server: Background concurrent mark compact GC freed 2068KB AllocSpace bytes, 0(0B) LOS objects, 42% free, 33MB/57MB, paused 823us,1.329ms total 171.496ms
+08-11 17:22:38.735 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=1 widgets=50 queries=8 snapshot_median_ms=5.939 snapshot_p95_ms=11.244 render_median_ms=61.968 render_p95_ms=82.612 pss_median_kb=40919 pss_p95_kb=41315
+08-11 17:22:38.862   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:38.862   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:38.863   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:38.897 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=50 widgets=1 queries=8 snapshot_median_ms=7.417 snapshot_p95_ms=9.474 render_median_ms=6.395 render_p95_ms=9.842 pss_median_kb=40827 pss_p95_kb=41063
+08-11 17:22:39.459 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=50 widgets=10 queries=8 snapshot_median_ms=7.970 snapshot_p95_ms=12.430 render_median_ms=56.536 render_p95_ms=63.219 pss_median_kb=40895 pss_p95_kb=41419
+08-11 17:22:39.865   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:39.865   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:39.865   674   769 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:40.853   674   696 I system_server: Background concurrent mark compact GC freed 1708KB AllocSpace bytes, 0(0B) LOS objects, 42% free, 32MB/56MB, paused 659us,1.125ms total 123.303ms
+08-11 17:22:40.867   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:40.868   674  2137 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:40.868   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:41.489 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=50 widgets=50 queries=8 snapshot_median_ms=9.355 snapshot_p95_ms=10.127 render_median_ms=259.024 render_p95_ms=278.519 pss_median_kb=40887 pss_p95_kb=41139
+08-11 17:22:41.596 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=51 widgets=1 queries=8 snapshot_median_ms=4.790 snapshot_p95_ms=6.168 render_median_ms=3.433 render_p95_ms=5.551 pss_median_kb=40943 pss_p95_kb=40947
+08-11 17:22:41.872   674  1125 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:41.872   674  1125 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:41.873   674  1125 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:42.149 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=51 widgets=10 queries=8 snapshot_median_ms=8.965 snapshot_p95_ms=11.851 render_median_ms=59.277 render_p95_ms=62.061 pss_median_kb=40663 pss_p95_kb=40947
+08-11 17:22:42.876   674  1538 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:42.877   674  1538 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:42.877   674  1538 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:43.881   674   711 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:43.881   674   711 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:43.881   674   711 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:44.269   674   696 I system_server: Background concurrent mark compact GC freed 1500KB AllocSpace bytes, 0(0B) LOS objects, 42% free, 32MB/56MB, paused 1.090ms,2ms total 179.507ms
+08-11 17:22:44.357 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=51 widgets=50 queries=8 snapshot_median_ms=8.183 snapshot_p95_ms=13.124 render_median_ms=277.063 render_p95_ms=288.519 pss_median_kb=40759 pss_p95_kb=41763
+08-11 17:22:44.663   674   793 D ActivityManager: freezing 1574 com.google.android.gms
+08-11 17:22:44.752 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=500 widgets=1 queries=8 snapshot_median_ms=34.044 snapshot_p95_ms=38.930 render_median_ms=7.438 render_p95_ms=9.746 pss_median_kb=41411 pss_p95_kb=41555
+08-11 17:22:44.884   674  1125 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:44.884   674  1125 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:44.886   674   913 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:45.553 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=500 widgets=10 queries=8 snapshot_median_ms=33.196 snapshot_p95_ms=39.538 render_median_ms=54.647 render_p95_ms=71.051 pss_median_kb=40979 pss_p95_kb=41219
+08-11 17:22:45.889   674  1124 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:45.890   674  1124 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:45.890   674  1124 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:46.892   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:46.893   674  2676 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:46.893   674  2144 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:47.895   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:47.895   674  1290 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:47.896   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 17:22:48.127 15659 15674 I System.out: WIDGET_PERF mode=verify run=3/3 api=36 habits=500 widgets=50 queries=8 snapshot_median_ms=30.368 snapshot_p95_ms=38.531 render_median_ms=308.755 render_p95_ms=339.684 pss_median_kb=41055 pss_p95_kb=41707
+08-11 17:22:48.160 15659 15674 I m.reminder.test: Explicit concurrent mark compact GC freed 656KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2380KB/3174KB, paused 96us,5.590ms total 29.890ms
+08-11 17:22:48.174 15659 15674 I m.reminder.test: Explicit concurrent mark compact GC freed 100KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2376KB/3168KB, paused 89us,1.901ms total 12.979ms
+08-11 17:22:48.174 15659 15674 I TestRunner: finished: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 17:22:48.174 15659 15674 I TestRunner: passed: testWidgetPerformanceMatrix(com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest)
+08-11 17:22:48.180   674  1290 I ActivityManager: Force stopping com.dailygram.reminder.test appid=10529 user=0: finished inst
+08-11 17:22:48.181   674  1290 E ActivityManager: Unable to freeze binder for 15659: -11
+08-11 17:22:48.182  1290  1290 I binder  : 674:1290 ioctl 400c620e 74569bcd6c returned -11
+08-11 17:22:48.182  1290  1290 I binder  : 674:1290 ioctl 400c620e 74569bcd6c returned -11
+08-11 17:22:48.182 15647 15647 I app_process: System.exit called, status: 0
+08-11 17:22:48.183 15647 15647 I AndroidRuntime: VM exiting with result code 0.
+08-11 17:22:48.185   674  1290 I ActivityManager: Killing 15659:com.dailygram.reminder.test/u0a529 (adj 0): stop com.dailygram.reminder.test due to finished inst
+08-11 17:22:48.189   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.189   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.189   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.189   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.189   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.190   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.190   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.190   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.191   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.191   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.191   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.191   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.192   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.192   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.192   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.192   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.192   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.192   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.193   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.193   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.193   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.194   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.195   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.195   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.195   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.195   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.195   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.195   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.195   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.195   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.196   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.196   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.196   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.196   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.196   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.196   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.196   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.196   674  1290 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 17:22:48.207   454   525 I netd    : tetherGetStats() -> {[]} <2.10ms>
+08-11 17:22:48.210   674  1290 V ActivityManager: Got obituary of 15659:com.dailygram.reminder.test
+08-11 17:22:48.210   517   517 I adbd    : Remote process closed the socket (on MSG_PEEK)
+08-11 17:22:48.210    65    65 I binder  : undelivered TRANSACTION_COMPLETE
+08-11 17:22:48.210    65    65 I binder  : undelivered transaction 1400852, process died.
+08-11 17:22:48.212   457   457 I Zygote  : Process 15659 exited due to signal 9 (Killed)
+08-11 17:22:48.213   674   733 I libprocessgroup: Removed cgroup /sys/fs/cgroup/apps/uid_10529/pid_15659
+08-11 17:22:48.307   232   232 I logd    : logdr: UID=2000 GID=2000 PID=15692 n tail=0 logMask=99 pid=0 start=0ns deadline=0ns

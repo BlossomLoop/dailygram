@@ -1,0 +1,115 @@
+08-11 16:06:42.197  8457  8472 I TestRunner: started: test05PendingIntentUsesExplicitStableIdentityAndCancelsIdempotently(com.dailygram.reminder.scheduler.DailygramAlarmSchedulerTest)
+08-11 16:06:42.201  8457  8471 E ashmem  : Pinning is deprecated since Android Q. Please use trim or other methods.
+08-11 16:06:42.328  8457  8473 D WM-PackageManagerHelper: Skipping component enablement for androidx.work.impl.background.systemalarm.RescheduleReceiver
+08-11 16:06:42.511   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:06:42.511   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:06:42.514   674  1922 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:06:43.160  1077  1077 D CarrierSvcBindHelper: onPackageModified: com.dailygram.reminder.test
+08-11 16:06:43.163  1077  1077 D CarrierSvcBindHelper: No carrier app for: 0
+08-11 16:06:43.164  1077  1288 I SatelliteAppTracker: onPackageModified : com.dailygram.reminder.test
+08-11 16:06:43.167   674   795 I RoleService: Granting default roles...
+08-11 16:06:43.171  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 16:06:43.171   674   725 I system_server: AssetManager2(0xb40000773ab46398) locale list changing from [] to [en-US]
+08-11 16:06:43.175   674   713 I system_server: AssetManager2(0xb40000773aab51b8) locale list changing from [] to [en-US]
+08-11 16:06:43.178  1356  6815 I PermissionControllerServiceImpl: Updating user sensitive for uid 10499
+08-11 16:06:43.180   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.retaildemo
+08-11 16:06:43.181   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms.supervision, role: android.app.role.SYSTEM_SUPERVISION
+08-11 16:06:43.187   674  1922 W ParceledListSlice: Element #26 is 20784 bytes.
+08-11 16:06:43.187   674  1922 W ParceledListSlice: Element #27 is 20820 bytes.
+08-11 16:06:43.188   674  1196 W ParceledListSlice: Element #28 is 20960 bytes.
+08-11 16:06:43.188   674  1196 W ParceledListSlice: Element #29 is 21048 bytes.
+08-11 16:06:43.188   674  1196 W ParceledListSlice: Element #30 is 20684 bytes.
+08-11 16:06:43.190   674  1014 W SignedPackage: Package doesn't have required signing certificate: com.google.android.apps.work.clouddpc
+08-11 16:06:43.194   940   940 D ControlsListingControllerImpl: ServiceConfig reloaded, count: 0
+08-11 16:06:43.196  1681  8202 I AiAiEcho: AppIndexer Package:[com.dailygram.reminder.test] UserProfile:[0] Enabled:[true].
+08-11 16:06:43.196   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.196   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.196   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.196   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.196   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.197   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.198  1681  8202 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.dailygram.reminder.test], userId:[0], reason:[package is updated.].
+08-11 16:06:43.201   674   730 I system_server: AssetManager2(0xb40000773aab1338) locale list changing from [] to [en-US]
+08-11 16:06:43.211  1077  1281 D ImsResolver: maybeAddedImsService, packageName: com.dailygram.reminder.test
+08-11 16:06:43.211  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 16:06:43.213  1077  1281 V ImsResolver: searchForImsServices: package=com.dailygram.reminder.test, users=[UserHandle{0}]
+08-11 16:06:43.221  1077  1077 D SatelliteController: packageStateChanged: package:com.dailygram.reminder.test DefaultSmsPackageName:com.google.android.apps.messaging
+08-11 16:06:43.221  1077  1077 V SatelliteController: Neither SMS or SatelliteGateway package
+08-11 16:06:43.226   674   730 I system_server: AssetManager2(0xb40000773aaace78) locale list changing from [] to [en-US]
+08-11 16:06:43.237  1077  1077 E SmsApplication: com.google.android.apps.messaging lost android:read_cell_broadcasts:  (fixing)
+08-11 16:06:43.244  1077  1077 D SatelliteAccessController: Current default SMS app:ComponentInfo{com.google.android.apps.messaging/com.google.android.apps.messaging.shared.receiver.SmsDeliverReceiver}
+08-11 16:06:43.244  1077  1077 D SatelliteController: getSelectedSatelliteSubId: subId=-1
+08-11 16:06:43.247  1077  1077 D SatelliteAccessController: supportedMsgApps:com.google.android.apps.messaging
+08-11 16:06:43.248   674  1014 E RoleControllerServiceImpl: Default/fallback role holder package doesn't qualify for the role, package: com.google.android.gms, role: android.app.role.WALLET
+08-11 16:06:43.254   674  1014 I system_server: AssetManager2(0xb40000773aaade18) locale list changing from [] to [en-US]
+08-11 16:06:43.256   674  1014 W SignedPackage: Cannot get ApplicationInfo for package: com.google.android.devicelockcontroller
+08-11 16:06:43.274  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Settings sectionName: S
+08-11 16:06:43.275  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Photos sectionName: P
+08-11 16:06:43.275  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Battery sectionName: B
+08-11 16:06:43.276  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Chrome sectionName: C
+08-11 16:06:43.276  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Gmail sectionName: G
+08-11 16:06:43.276  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Drive sectionName: D
+08-11 16:06:43.277  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Clock sectionName: C
+08-11 16:06:43.277  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Contacts sectionName: C
+08-11 16:06:43.278  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Calendar sectionName: C
+08-11 16:06:43.278  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Maps sectionName: M
+08-11 16:06:43.278  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube Music sectionName: Y
+08-11 16:06:43.279  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: YouTube sectionName: Y
+08-11 16:06:43.281  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: com.dailygram.reminder.test sectionName: C
+08-11 16:06:43.281  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Google sectionName: G
+08-11 16:06:43.282  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Android System Intelligence sectionName: A
+08-11 16:06:43.282  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Digital Wellbeing sectionName: D
+08-11 16:06:43.283  1089  1146 D AlphabeticIndexCompat: computeSectionName: cs: Conversations sectionName: C
+08-11 16:06:43.288  1089  1146 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.dailygram.reminder.test], user=UserHandle{0}
+08-11 16:06:43.298  1089  1146 W AllAppsList: updatePackage: no Activities matched updated package, removing any AppInfo with package=com.dailygram.reminder.test, user=UserHandle{0}
+08-11 16:06:43.383  8457  8472 I UiAutomation: Initialized for user 0 on display 0
+08-11 16:06:43.390  1681  2010 I AiAiEcho: Settings changed for uri: content://settings/secure/accessibility_enabled
+08-11 16:06:43.391  1681  1858 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+08-11 16:06:43.391  1681  1858 I AiAiEcho: EchoTargets:
+08-11 16:06:43.391  1681  1858 I AiAiEcho: Filtered by AiAi flag check:
+08-11 16:06:43.391  1681  1858 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+08-11 16:06:43.392  1681  1858 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+08-11 16:06:43.392  1681  1858 I AiAiEcho: Predicting[0]:  [CONTEXT sampling_count=5 ]
+08-11 16:06:43.392  1681  1858 I AiAiEcho: EchoTargets:
+08-11 16:06:43.392  1681  1858 I AiAiEcho: Filtered by AiAi flag check:
+08-11 16:06:43.392  1681  1858 I AiAiEcho: [CONTEXT ratelimit_period="10 SECONDS" ]
+08-11 16:06:43.392  1681  1858 I AiAiEcho: #remoteViewsTwiddler: feature disabled.
+08-11 16:06:43.393  1681  1858 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface lockscreen with targets# 0 (types=[])
+08-11 16:06:43.394   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.394   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.394   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.394  1681  1858 I AiAiEcho: #postPredictionTargets: Sending updates to UISurface home with targets# 0 (types=[])
+08-11 16:06:43.394   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   940   940 W PageIndicator: Total number of pages invalid: 0. Assuming 1 page.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.395   674   674 W IPCThreadState: Sending oneway calls to frozen process.
+08-11 16:06:43.397  8457  8475 V UiAutomation: Init UiAutomation@8240d64[id=14, displayId=0, flags=0]
+08-11 16:06:43.429  1089  1089 D SsBaseTemplateCard: No text view can be set up
+08-11 16:06:43.429  1089  1089 D SsBaseTemplateCard: Passed-in item info is null
+08-11 16:06:43.429  1089  1089 D SsBaseTemplateCard: Passed-in item info is null
+08-11 16:06:43.429  1089  1089 D SsBaseTemplateCard: Passed-in item info is null
+08-11 16:06:43.429  1089  1089 I SsBaseTemplateCard: Secondary card pane is null
+08-11 16:06:43.436  8476  8476 W dumpsys : Thread Pool max thread count is 0. Cannot cache binder as linkToDeath cannot be implemented. serviceName: alarm
+08-11 16:06:43.438  1077  1288 D SatelliteController: iisInCarrierRoamingNbIotNtn: satellite is disabled
+08-11 16:06:43.447  3847  3863 I amtp    : NGA enabled in interactor.
+08-11 16:06:43.456  3847  3863 I amtp    : NGA enabled in interactor.
+08-11 16:06:43.500  8457  8472 I System.out: ALARM_BOUND iterations=1000 matching_lines=1 identity=dailygram://reminder-alarm/dg1%7Chabit%2Fa%20b%7C2026-08-09%7Cprimary%7C0/7
+08-11 16:06:43.500  8457  8472 I System.out: ALARM_BOUND_DUMPSYS       tag=*walarm*:com.dailygram.reminder.ALARM
+08-11 16:06:43.515   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:06:43.515   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:06:43.516   674  1917 W BestClock: java.time.DateTimeException: No network time available
+08-11 16:06:43.518  8457  8472 I m.reminder.test: Explicit concurrent mark compact GC freed 2180KB AllocSpace bytes, 6(208KB) LOS objects, 24% free, 2179KB/2906KB, paused 61us,1.467ms total 13.741ms
+08-11 16:06:43.531  8457  8472 I m.reminder.test: Explicit concurrent mark compact GC freed 108KB AllocSpace bytes, 0(0B) LOS objects, 24% free, 2167KB/2890KB, paused 147us,808us total 11.172ms
+08-11 16:06:43.531  8457  8472 I TestRunner: finished: test05PendingIntentUsesExplicitStableIdentityAndCancelsIdempotently(com.dailygram.reminder.scheduler.DailygramAlarmSchedulerTest)

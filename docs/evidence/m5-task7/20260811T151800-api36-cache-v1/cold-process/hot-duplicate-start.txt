@@ -1,0 +1,8 @@
+Starting: Intent { act=com.dailygram.widget.OPEN_HABIT dat=dailygram://widget-open/... pkg=com.dailygram.app cmp=com.dailygram.app/.MainActivity (has extras) }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+Status: ok
+LaunchState: UNKNOWN (0)
+Activity: com.dailygram.app/.MainActivity
+TotalTime: 0
+WaitTime: 9
+Complete

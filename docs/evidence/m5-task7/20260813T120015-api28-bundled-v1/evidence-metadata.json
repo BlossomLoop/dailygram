@@ -1,0 +1,26 @@
+{
+  "schema_version": "m5-task7-api28-evidence-v1",
+  "build_id": "20260813T120015-api28-bundled-v1",
+  "captured_at": "2026-08-13T12:00:15+08:00",
+  "source_commit": "db7e39667179beeeba78edd03645352125696833",
+  "device": {
+    "serial": "emulator-5554",
+    "avd": "DailyGram_API_28",
+    "model": "Android SDK built for arm64",
+    "abi": "arm64-v8a",
+    "api": 28,
+    "size": "1080x2400",
+    "density": 420
+  },
+  "api28_status": "GREEN",
+  "test_counts": {
+    "plugin": 179,
+    "app_default": 10,
+    "app_widget_fixture": 3
+  },
+  "boundaries": [
+    "Existing API 28 emulator only",
+    "No physical device was used",
+    "No AVD or SDK image was created, downloaded, or wiped"
+  ]
+}

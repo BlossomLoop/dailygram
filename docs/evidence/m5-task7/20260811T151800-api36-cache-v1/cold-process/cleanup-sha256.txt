@@ -1,0 +1,4 @@
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /Users/DG39XCTVJV/work/workspace/self/dailygram/docs/evidence/m5-task7/20260811T151800-api36-cache-v1/cold-process/cleanup-sha256.txt
+8fcd12c61dde386a4964854be9533e819dfe912b896c9e1b779ed33fe00ca269  /Users/DG39XCTVJV/work/workspace/self/dailygram/docs/evidence/m5-task7/20260811T151800-api36-cache-v1/cold-process/cleanup-target-pm-path.txt
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /Users/DG39XCTVJV/work/workspace/self/dailygram/docs/evidence/m5-task7/20260811T151800-api36-cache-v1/cold-process/cleanup-test-pm-path.txt
+7fc0023a6402c7bd7abd98bb3e580968de4833eed07d88d1cc8d70819d69c7a0  /Users/DG39XCTVJV/work/workspace/self/dailygram/docs/evidence/m5-task7/20260811T151800-api36-cache-v1/cold-process/cleanup-uninstall-test.txt

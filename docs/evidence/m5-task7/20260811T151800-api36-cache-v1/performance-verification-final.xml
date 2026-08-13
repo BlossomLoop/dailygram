@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest" tests="2" failures="0" errors="0" skipped="0" time="34.656" timestamp="2026-08-11T08:02:34" hostname="localhost">
+  <properties>
+    <property name="device" value="DailyGram_API_36(AVD) - 16" />
+    <property name="flavor" value="" />
+    <property name="project" value=":dailygram_reminder_android" />
+  </properties>
+  <testcase name="testPerformanceFixtureRequiresExactOptInAndEmulatorIdentity" classname="com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest" time="0.027" />
+  <testcase name="testWidgetPerformanceMatrix" classname="com.dailygram.reminder.widget.WidgetPerformanceAcceptanceTest" time="33.937" />
+</testsuite>

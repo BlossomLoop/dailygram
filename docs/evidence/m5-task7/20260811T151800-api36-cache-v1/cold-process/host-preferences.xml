@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="dailygram_today_widget_id" value="108" />
+    <int name="dailygram_widget_id" value="107" />
+</map>

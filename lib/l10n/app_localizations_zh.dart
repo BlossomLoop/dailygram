@@ -781,4 +781,149 @@ class AppLocalizationsZh extends AppLocalizations {
   String widgetLastUpdatedAt(String time) {
     return '最近刷新：$time';
   }
+
+  @override
+  String get anniversaryTitle => '纪念日';
+
+  @override
+  String get anniversaryCreateTitle => '创建纪念日';
+
+  @override
+  String get anniversaryEditTitle => '编辑纪念日';
+
+  @override
+  String get anniversaryActiveSection => '进行中';
+
+  @override
+  String get anniversaryArchivedSection => '已归档';
+
+  @override
+  String get anniversaryEmpty => '还没有纪念日';
+
+  @override
+  String get anniversaryReadFailed => '暂时无法读取纪念日，请重试';
+
+  @override
+  String get anniversaryNotFound => '未找到这个纪念日';
+
+  @override
+  String get anniversaryOperationFailed => '纪念日操作失败，请重试';
+
+  @override
+  String get anniversaryOperationBusy => '正在处理上一个操作';
+
+  @override
+  String get anniversaryNameLabel => '纪念日名称';
+
+  @override
+  String get anniversaryNameRequired => '请输入名称';
+
+  @override
+  String get anniversaryCalendarLabel => '日历类型';
+
+  @override
+  String get anniversaryGregorian => '公历';
+
+  @override
+  String get anniversaryLunar => '农历';
+
+  @override
+  String get anniversaryRecurrenceLabel => '重复方式';
+
+  @override
+  String get anniversaryOnce => '单次';
+
+  @override
+  String get anniversaryYearly => '每年';
+
+  @override
+  String get anniversaryYearLabel => '年份';
+
+  @override
+  String get anniversaryMonthLabel => '月份';
+
+  @override
+  String get anniversaryDayLabel => '日期';
+
+  @override
+  String get anniversaryLeapMonth => '闰月';
+
+  @override
+  String get anniversaryColorLabel => '颜色标识';
+
+  @override
+  String get anniversaryRemindersLabel => '提醒';
+
+  @override
+  String get anniversaryAddReminder => '添加提醒';
+
+  @override
+  String get anniversaryArchiveAction => '归档';
+
+  @override
+  String get anniversaryRestoreAction => '恢复';
+
+  @override
+  String get anniversaryDeleteAction => '永久删除';
+
+  @override
+  String get anniversaryDeleteConfirmation => '永久删除后无法恢复，是否继续？';
+
+  @override
+  String get anniversaryEditAction => '编辑';
+
+  @override
+  String get anniversaryToday => '今天';
+
+  @override
+  String anniversaryUpcomingDays(int days) {
+    return '还有 $days 天';
+  }
+
+  @override
+  String anniversaryElapsedDays(int days) {
+    return '已经过 $days 天';
+  }
+
+  @override
+  String get anniversaryUnsupportedLunar => '不支持该农历年份';
+
+  @override
+  String anniversaryNextDate(String date) {
+    return '下次：$date';
+  }
+
+  @override
+  String anniversaryPreviousDate(String date) {
+    return '上次：$date';
+  }
+
+  @override
+  String anniversaryReminderSummary(int days, String time) {
+    return '提前 $days 天 · $time';
+  }
+
+  @override
+  String get anniversaryNoReminders => '未设置提醒';
+
+  @override
+  String get anniversaryRuleGregorianYearly => '公历 · 每年';
+
+  @override
+  String get anniversaryRuleGregorianOnce => '公历 · 单次';
+
+  @override
+  String get anniversaryRuleLunarYearly => '农历 · 每年';
+
+  @override
+  String get anniversaryRuleLunarOnce => '农历 · 单次';
+
+  @override
+  String get todayAnniversariesTitle => '最近纪念日';
+
+  @override
+  String get todayAddAnniversary => '添加纪念日';
+
+  @override
+  String get todayOpenAnniversaries => '全部纪念日';
 }

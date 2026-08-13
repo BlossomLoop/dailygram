@@ -3,6 +3,7 @@ import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/app_settings_repository.dart';
+import 'package:dailygram/features/today/presentation/today_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +22,12 @@ void main() {
             const _AppSettingsRepositoryFake(),
           ),
           todayItemsProvider.overrideWith((ref) async => const []),
+          todayAnniversaryProjectionProvider.overrideWith(
+            (ref) async => const [],
+          ),
+          anniversaryListProjectionProvider.overrideWith(
+            (ref) async => const [],
+          ),
         ],
         child: DailyGramApp(router: router),
       ),
@@ -32,6 +39,11 @@ void main() {
     expect(find.text('统计'), findsOneWidget);
     expect(find.text('设置'), findsOneWidget);
     expect(find.text('功能将在后续里程碑中实现'), findsNothing);
+
+    await tester.tap(find.byKey(TodayPage.anniversariesButtonKey));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/anniversaries');
+    expect(find.text('还没有纪念日'), findsOneWidget);
   });
 
   testWidgets('switches primary destination without stacking routes', (
@@ -47,6 +59,9 @@ void main() {
             const _AppSettingsRepositoryFake(),
           ),
           todayItemsProvider.overrideWith((ref) async => const []),
+          todayAnniversaryProjectionProvider.overrideWith(
+            (ref) async => const [],
+          ),
         ],
         child: DailyGramApp(router: router),
       ),

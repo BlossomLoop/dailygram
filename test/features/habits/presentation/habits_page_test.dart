@@ -263,6 +263,7 @@ Widget _routerApp(GoRouter router, Habit habit) {
   return ProviderScope(
     overrides: [
       todayItemsProvider.overrideWith((ref) async => const []),
+      todayAnniversaryProjectionProvider.overrideWith((ref) async => const []),
       allHabitsProvider.overrideWith((ref) async => [habit]),
       habitByIdProvider(habit.id).overrideWith((ref) async => habit),
       habitScheduleForEditProvider(habit.id).overrideWith(

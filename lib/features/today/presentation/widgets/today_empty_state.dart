@@ -5,12 +5,14 @@ class TodayEmptyState extends StatelessWidget {
   const TodayEmptyState({
     required this.onCreateHabit,
     required this.onOpenHabits,
+    required this.onCreateAnniversary,
     required this.allHabitsButtonKey,
     super.key,
   });
 
   final VoidCallback onCreateHabit;
   final VoidCallback onOpenHabits;
+  final VoidCallback onCreateAnniversary;
   final Key allHabitsButtonKey;
 
   @override
@@ -45,6 +47,15 @@ class TodayEmptyState extends StatelessWidget {
                   onPressed: onCreateHabit,
                   icon: const Icon(Icons.add),
                   label: Text(l10n.todayCreateFirstHabit),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: onCreateAnniversary,
+                  icon: const Icon(Icons.event_outlined),
+                  label: Text(l10n.todayAddAnniversary),
                 ),
               ),
               const SizedBox(height: 8),

@@ -299,6 +299,9 @@ Future<void> _pumpAppWithRepository(
     ProviderScope(
       overrides: [
         todayItemsProvider.overrideWith((ref) async => const []),
+        todayAnniversaryProjectionProvider.overrideWith(
+          (ref) async => const [],
+        ),
         appSettingsRepositoryProvider.overrideWithValue(repository),
         widgetRefreshGatewayProvider.overrideWithValue(
           widgetGateway ?? _WidgetRefreshGatewayFake(),

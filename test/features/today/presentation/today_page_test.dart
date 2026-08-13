@@ -4,6 +4,9 @@ import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/core/time/device_time_context.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_projection_service.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary_occurrence.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
@@ -36,13 +39,22 @@ void main() {
         GoRoute(path: '/today', builder: (_, _) => const TodayPage()),
         GoRoute(path: '/habits/new', builder: (_, _) => const Text('创建目的地')),
         GoRoute(path: '/habits', builder: (_, _) => const Text('习惯目的地')),
+        GoRoute(
+          path: '/anniversaries/new',
+          builder: (_, _) => const Text('纪念日创建目的地'),
+        ),
       ],
     );
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [todayItemsProvider.overrideWith((ref) async => const [])],
+        overrides: [
+          todayItemsProvider.overrideWith((ref) async => const []),
+          todayAnniversaryProjectionProvider.overrideWith(
+            (ref) async => const [],
+          ),
+        ],
         child: _localizedApp(routerConfig: router),
       ),
     );
@@ -62,6 +74,13 @@ void main() {
     await tester.tap(find.text('全部习惯'));
     await tester.pumpAndSettle();
     expect(router.state.uri.path, '/habits');
+
+    router.go('/today');
+    await tester.pumpAndSettle();
+    expect(find.text('添加纪念日'), findsOneWidget);
+    await tester.tap(find.text('添加纪念日'));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.path, '/anniversaries/new');
   });
 
   testWidgets('renders partial progress, all record actions, and week text', (
@@ -159,6 +178,9 @@ void main() {
           todayItemsProvider.overrideWith(
             (ref) async => [_item(RecordType.count, id: 'water')],
           ),
+          todayAnniversaryProjectionProvider.overrideWith(
+            (ref) async => const [],
+          ),
           todayRecordControllerProvider.overrideWith(
             (ref) => _controller(_CommandsFake()),
           ),
@@ -187,6 +209,43 @@ void main() {
 
     expect(find.text('今天全部完成'), findsOneWidget);
     expect(find.text('2/2 已完成'), findsOneWidget);
+  });
+
+  testWidgets('renders up to three anniversaries without changing progress', (
+    tester,
+  ) async {
+    await _pumpPage(
+      tester,
+      loadItems: () async => [_item(RecordType.count, id: 'water')],
+      loadAnniversaries: () async => [
+        _anniversaryProjection('birthday', '生日', 1),
+        _anniversaryProjection('wedding', '结婚纪念日', 2),
+      ],
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('最近纪念日'), findsOneWidget);
+    expect(find.text('生日'), findsOneWidget);
+    expect(find.text('结婚纪念日'), findsOneWidget);
+    expect(find.text('0/1 已完成'), findsOneWidget);
+  });
+
+  testWidgets('anniversary failure stays isolated from habit records', (
+    tester,
+  ) async {
+    await _pumpPage(
+      tester,
+      loadItems: () async => [_item(RecordType.count, id: 'water')],
+      loadAnniversaries: () async => throw const StorageFailure(
+        code: 'anniversary_read_failed',
+        userMessage: 'sensitive should not be shown',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('water'), findsOneWidget);
+    expect(find.text('暂时无法读取纪念日，请重试'), findsOneWidget);
+    expect(find.textContaining('sensitive'), findsNothing);
   });
 
   testWidgets('shows a semantic due-time hint without delivery claims', (
@@ -307,8 +366,12 @@ void main() {
     await tester.pump();
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('today-action-habit-b')),
-      200,
+      300,
     );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('today-action-habit-b')),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('today-action-habit-b')));
     await tester.pump();
 
@@ -352,6 +415,7 @@ void main() {
 Future<void> _pumpPage(
   WidgetTester tester, {
   required Future<List<TodayHabitItem>> Function() loadItems,
+  Future<List<AnniversaryProjection>> Function()? loadAnniversaries,
   TodayRecordController? controller,
   ThemeMode themeMode = ThemeMode.light,
   TextScaler textScaler = TextScaler.noScaling,
@@ -361,6 +425,9 @@ Future<void> _pumpPage(
     ProviderScope(
       overrides: [
         todayItemsProvider.overrideWith((ref) => loadItems()),
+        todayAnniversaryProjectionProvider.overrideWith(
+          (ref) => loadAnniversaries?.call() ?? Future.value(const []),
+        ),
         todayRecordControllerProvider.overrideWith((ref) => currentController),
       ],
       child: _localizedApp(
@@ -371,6 +438,30 @@ Future<void> _pumpPage(
     ),
   );
 }
+
+AnniversaryProjection _anniversaryProjection(
+  String id,
+  String name,
+  int days,
+) => AnniversaryProjection(
+  anniversary: Anniversary(
+    id: id,
+    name: name,
+    dateSpec: AnniversaryDateSpec.gregorian(
+      month: 8,
+      day: 15,
+      recurrence: AnniversaryRecurrence.yearly,
+    ),
+    colorToken: 'rose',
+    sortOrder: 0,
+    status: AnniversaryStatus.active,
+    reminders: const [],
+  ),
+  previousDate: LocalDate(2025, 8, 15),
+  nextDate: LocalDate(2026, 8, 15),
+  daysLabel: AnniversaryDaysLabel.upcoming,
+  daysValue: days,
+);
 
 MaterialApp _localizedApp({
   Widget? home,

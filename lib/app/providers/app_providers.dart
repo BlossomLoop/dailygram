@@ -10,8 +10,12 @@ import 'package:dailygram/core/time/business_date_calculator.dart';
 import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/core/time/method_channel_device_time_context_source.dart';
 import 'package:dailygram/features/anniversaries/application/anniversary_management_controller.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_occurrence_service.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_projection_service.dart';
 import 'package:dailygram/features/anniversaries/application/anniversary_transaction_service.dart';
 import 'package:dailygram/features/anniversaries/data/drift_anniversary_repository.dart';
+import 'package:dailygram/features/anniversaries/data/lunar_calendar_adapter.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary_occurrence.dart';
 import 'package:dailygram/features/anniversaries/domain/anniversary_repository.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
@@ -96,6 +100,45 @@ final anniversaryByIdProvider = FutureProvider.family(
   (ref, String anniversaryId) =>
       ref.watch(anniversaryRepositoryProvider).getById(anniversaryId),
 );
+
+final anniversaryProjectionServiceProvider =
+    Provider<AnniversaryProjectionService>(
+      (ref) => AnniversaryProjectionService(
+        AnniversaryOccurrenceService(
+          lunarCalendar: const LunarCalendarAdapter(),
+        ),
+      ),
+    );
+
+final anniversaryLocalTodayProvider = Provider<LocalDate>((ref) {
+  final local = ref.watch(utcNowProvider)().toLocal();
+  return LocalDate(local.year, local.month, local.day);
+});
+
+final anniversaryListProjectionProvider = FutureProvider((ref) async {
+  final values = await ref.watch(allAnniversariesProvider.future);
+  return ref
+      .watch(anniversaryProjectionServiceProvider)
+      .list(values, today: ref.watch(anniversaryLocalTodayProvider));
+});
+
+final anniversaryDetailProjectionProvider = FutureProvider.family((
+  ref,
+  String anniversaryId,
+) async {
+  final value = await ref.watch(anniversaryByIdProvider(anniversaryId).future);
+  if (value == null) return null;
+  return ref.watch(anniversaryProjectionServiceProvider).list([
+    value,
+  ], today: ref.watch(anniversaryLocalTodayProvider)).single;
+});
+
+final todayAnniversaryProjectionProvider = FutureProvider((ref) async {
+  final values = await ref.watch(allAnniversariesProvider.future);
+  return ref
+      .watch(anniversaryProjectionServiceProvider)
+      .today(values, today: ref.watch(anniversaryLocalTodayProvider));
+});
 
 final notificationLaunchSourceProvider = Provider<NotificationLaunchSource>((
   ref,
@@ -402,7 +445,10 @@ final anniversaryManagementRefreshProvider =
         ref.invalidate(allAnniversariesProvider);
         if (anniversaryId != null) {
           ref.invalidate(anniversaryByIdProvider(anniversaryId));
+          ref.invalidate(anniversaryDetailProjectionProvider(anniversaryId));
         }
+        ref.invalidate(anniversaryListProjectionProvider);
+        ref.invalidate(todayAnniversaryProjectionProvider);
       };
     });
 

@@ -1533,6 +1533,276 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'最近刷新：{time}'**
   String widgetLastUpdatedAt(String time);
+
+  /// No description provided for @anniversaryTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'纪念日'**
+  String get anniversaryTitle;
+
+  /// No description provided for @anniversaryCreateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'创建纪念日'**
+  String get anniversaryCreateTitle;
+
+  /// No description provided for @anniversaryEditTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑纪念日'**
+  String get anniversaryEditTitle;
+
+  /// No description provided for @anniversaryActiveSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get anniversaryActiveSection;
+
+  /// No description provided for @anniversaryArchivedSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'已归档'**
+  String get anniversaryArchivedSection;
+
+  /// No description provided for @anniversaryEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有纪念日'**
+  String get anniversaryEmpty;
+
+  /// No description provided for @anniversaryReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时无法读取纪念日，请重试'**
+  String get anniversaryReadFailed;
+
+  /// No description provided for @anniversaryNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'未找到这个纪念日'**
+  String get anniversaryNotFound;
+
+  /// No description provided for @anniversaryOperationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'纪念日操作失败，请重试'**
+  String get anniversaryOperationFailed;
+
+  /// No description provided for @anniversaryOperationBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理上一个操作'**
+  String get anniversaryOperationBusy;
+
+  /// No description provided for @anniversaryNameLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'纪念日名称'**
+  String get anniversaryNameLabel;
+
+  /// No description provided for @anniversaryNameRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入名称'**
+  String get anniversaryNameRequired;
+
+  /// No description provided for @anniversaryCalendarLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'日历类型'**
+  String get anniversaryCalendarLabel;
+
+  /// No description provided for @anniversaryGregorian.
+  ///
+  /// In zh, this message translates to:
+  /// **'公历'**
+  String get anniversaryGregorian;
+
+  /// No description provided for @anniversaryLunar.
+  ///
+  /// In zh, this message translates to:
+  /// **'农历'**
+  String get anniversaryLunar;
+
+  /// No description provided for @anniversaryRecurrenceLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'重复方式'**
+  String get anniversaryRecurrenceLabel;
+
+  /// No description provided for @anniversaryOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'单次'**
+  String get anniversaryOnce;
+
+  /// No description provided for @anniversaryYearly.
+  ///
+  /// In zh, this message translates to:
+  /// **'每年'**
+  String get anniversaryYearly;
+
+  /// No description provided for @anniversaryYearLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'年份'**
+  String get anniversaryYearLabel;
+
+  /// No description provided for @anniversaryMonthLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'月份'**
+  String get anniversaryMonthLabel;
+
+  /// No description provided for @anniversaryDayLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'日期'**
+  String get anniversaryDayLabel;
+
+  /// No description provided for @anniversaryLeapMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'闰月'**
+  String get anniversaryLeapMonth;
+
+  /// No description provided for @anniversaryColorLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'颜色标识'**
+  String get anniversaryColorLabel;
+
+  /// No description provided for @anniversaryRemindersLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒'**
+  String get anniversaryRemindersLabel;
+
+  /// No description provided for @anniversaryAddReminder.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加提醒'**
+  String get anniversaryAddReminder;
+
+  /// No description provided for @anniversaryArchiveAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'归档'**
+  String get anniversaryArchiveAction;
+
+  /// No description provided for @anniversaryRestoreAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复'**
+  String get anniversaryRestoreAction;
+
+  /// No description provided for @anniversaryDeleteAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'永久删除'**
+  String get anniversaryDeleteAction;
+
+  /// No description provided for @anniversaryDeleteConfirmation.
+  ///
+  /// In zh, this message translates to:
+  /// **'永久删除后无法恢复，是否继续？'**
+  String get anniversaryDeleteConfirmation;
+
+  /// No description provided for @anniversaryEditAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑'**
+  String get anniversaryEditAction;
+
+  /// No description provided for @anniversaryToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天'**
+  String get anniversaryToday;
+
+  /// No description provided for @anniversaryUpcomingDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有 {days} 天'**
+  String anniversaryUpcomingDays(int days);
+
+  /// No description provided for @anniversaryElapsedDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'已经过 {days} 天'**
+  String anniversaryElapsedDays(int days);
+
+  /// No description provided for @anniversaryUnsupportedLunar.
+  ///
+  /// In zh, this message translates to:
+  /// **'不支持该农历年份'**
+  String get anniversaryUnsupportedLunar;
+
+  /// No description provided for @anniversaryNextDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'下次：{date}'**
+  String anniversaryNextDate(String date);
+
+  /// No description provided for @anniversaryPreviousDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次：{date}'**
+  String anniversaryPreviousDate(String date);
+
+  /// No description provided for @anniversaryReminderSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'提前 {days} 天 · {time}'**
+  String anniversaryReminderSummary(int days, String time);
+
+  /// No description provided for @anniversaryNoReminders.
+  ///
+  /// In zh, this message translates to:
+  /// **'未设置提醒'**
+  String get anniversaryNoReminders;
+
+  /// No description provided for @anniversaryRuleGregorianYearly.
+  ///
+  /// In zh, this message translates to:
+  /// **'公历 · 每年'**
+  String get anniversaryRuleGregorianYearly;
+
+  /// No description provided for @anniversaryRuleGregorianOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'公历 · 单次'**
+  String get anniversaryRuleGregorianOnce;
+
+  /// No description provided for @anniversaryRuleLunarYearly.
+  ///
+  /// In zh, this message translates to:
+  /// **'农历 · 每年'**
+  String get anniversaryRuleLunarYearly;
+
+  /// No description provided for @anniversaryRuleLunarOnce.
+  ///
+  /// In zh, this message translates to:
+  /// **'农历 · 单次'**
+  String get anniversaryRuleLunarOnce;
+
+  /// No description provided for @todayAnniversariesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近纪念日'**
+  String get todayAnniversariesTitle;
+
+  /// No description provided for @todayAddAnniversary.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加纪念日'**
+  String get todayAddAnniversary;
+
+  /// No description provided for @todayOpenAnniversaries.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部纪念日'**
+  String get todayOpenAnniversaries;
 }
 
 class _AppLocalizationsDelegate

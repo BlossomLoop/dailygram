@@ -536,6 +536,7 @@ Widget _routerApp({
   return ProviderScope(
     overrides: [
       todayItemsProvider.overrideWith((ref) async => const []),
+      todayAnniversaryProjectionProvider.overrideWith((ref) async => const []),
       ..._overrides(habit: habit, commands: commands, controller: controller),
       appPreferencesProvider.overrideWith(
         (ref) => Stream.value(AppPreferences.defaults()),

@@ -1,6 +1,8 @@
 import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/core/errors/app_failure.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_projection_service.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
+import 'package:dailygram/features/anniversaries/presentation/widgets/today_anniversaries_section.dart';
 import 'package:dailygram/features/today/domain/today_habit_item.dart';
 import 'package:dailygram/features/today/presentation/widgets/today_empty_state.dart';
 import 'package:dailygram/features/today/presentation/widgets/today_habit_card.dart';
@@ -15,6 +17,7 @@ class TodayPage extends ConsumerStatefulWidget {
 
   static const habitsButtonKey = ValueKey('today-all-habits');
   static const createHabitButtonKey = ValueKey('today-create-habit');
+  static const anniversariesButtonKey = ValueKey('today-anniversaries');
 
   @override
   ConsumerState<TodayPage> createState() => _TodayPageState();
@@ -27,10 +30,17 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final items = ref.watch(todayItemsProvider);
+    final anniversaries = ref.watch(todayAnniversaryProjectionProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.todayTab),
         actions: [
+          IconButton(
+            key: TodayPage.anniversariesButtonKey,
+            tooltip: l10n.anniversaryTitle,
+            onPressed: () => context.push('/anniversaries'),
+            icon: const Icon(Icons.event_outlined),
+          ),
           IconButton(
             key: TodayPage.createHabitButtonKey,
             tooltip: l10n.createHabitTitle,
@@ -50,13 +60,18 @@ class _TodayPageState extends ConsumerState<TodayPage> {
           message: _readFailureMessage(l10n, error),
           onRetry: () => ref.invalidate(todayItemsProvider),
         ),
-        data: (value) => value.isEmpty
+        data: (value) => value.isEmpty && anniversaries.value?.isEmpty == true
             ? TodayEmptyState(
                 onCreateHabit: () => context.push('/habits/new'),
                 onOpenHabits: () => context.push('/habits'),
+                onCreateAnniversary: () => context.push('/anniversaries/new'),
                 allHabitsButtonKey: TodayPage.habitsButtonKey,
               )
-            : _buildItems(value, ref.watch(todayRecordControllerProvider)),
+            : _buildItems(
+                value,
+                ref.watch(todayRecordControllerProvider),
+                anniversaries,
+              ),
       ),
     );
   }
@@ -64,38 +79,75 @@ class _TodayPageState extends ConsumerState<TodayPage> {
   Widget _buildItems(
     List<TodayHabitItem> items,
     TodayRecordController controller,
+    AsyncValue<List<AnniversaryProjection>> anniversaries,
   ) {
     final completed = items.where((item) => item.isComplete).length;
     final allComplete = completed == items.length;
     return CustomScrollView(
       slivers: [
+        if (items.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            sliver: SliverToBoxAdapter(
+              child: _TodaySummary(
+                completed: completed,
+                total: items.length,
+                allComplete: allComplete,
+              ),
+            ),
+          ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           sliver: SliverToBoxAdapter(
-            child: _TodaySummary(
-              completed: completed,
-              total: items.length,
-              allComplete: allComplete,
+            child: anniversaries.when(
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (_, _) => TodayAnniversariesFailure(
+                onRetry: () =>
+                    ref.invalidate(todayAnniversaryProjectionProvider),
+              ),
+              data: (values) => TodayAnniversariesSection(
+                values: values,
+                onOpen: (id) => context.push('/anniversaries/$id'),
+                onOpenAll: () => context.push('/anniversaries'),
+                onCreate: () => context.push('/anniversaries/new'),
+              ),
             ),
           ),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          sliver: SliverList.separated(
-            itemCount: items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final item = items[index];
-              return TodayHabitCard(
-                item: item,
-                pending: controller.isPending(item.habit.id),
-                failureMessage: _writeFailureMessages[item.habit.id],
-                onRecord: () => _record(item, controller),
-                onOpenDetails: () => context.push('/habits/${item.habit.id}'),
-              );
-            },
+        if (items.isEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            sliver: SliverToBoxAdapter(
+              child: OutlinedButton.icon(
+                onPressed: () => context.push('/habits/new'),
+                icon: const Icon(Icons.add),
+                label: Text(AppLocalizations.of(context).todayCreateFirstHabit),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            sliver: SliverList.separated(
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return TodayHabitCard(
+                  item: item,
+                  pending: controller.isPending(item.habit.id),
+                  failureMessage: _writeFailureMessages[item.habit.id],
+                  onRecord: () => _record(item, controller),
+                  onOpenDetails: () => context.push('/habits/${item.habit.id}'),
+                );
+              },
+            ),
           ),
-        ),
       ],
     );
   }

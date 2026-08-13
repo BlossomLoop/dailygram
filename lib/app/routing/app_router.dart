@@ -4,6 +4,9 @@ import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/app/providers/widget_providers.dart';
 import 'package:dailygram/app/view/app_shell.dart';
 import 'package:dailygram/core/time/business_date.dart';
+import 'package:dailygram/features/anniversaries/presentation/anniversaries_page.dart';
+import 'package:dailygram/features/anniversaries/presentation/anniversary_detail_page.dart';
+import 'package:dailygram/features/anniversaries/presentation/anniversary_form_page.dart';
 import 'package:dailygram/features/calendar/presentation/calendar_page.dart';
 import 'package:dailygram/features/habits/presentation/habit_form_page.dart';
 import 'package:dailygram/features/habits/presentation/habit_detail_page.dart';
@@ -48,6 +51,26 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
           GoRoute(
             path: '/habits',
             builder: (context, state) => const HabitsPage(),
+          ),
+          GoRoute(
+            path: '/anniversaries',
+            builder: (context, state) => const AnniversariesPage(),
+          ),
+          GoRoute(
+            path: '/anniversaries/new',
+            builder: (context, state) => const AnniversaryFormPage(),
+          ),
+          GoRoute(
+            path: '/anniversaries/:anniversaryId/edit',
+            builder: (context, state) => AnniversaryFormPage(
+              anniversaryId: state.pathParameters['anniversaryId']!,
+            ),
+          ),
+          GoRoute(
+            path: '/anniversaries/:anniversaryId',
+            builder: (context, state) => AnniversaryDetailPage(
+              anniversaryId: state.pathParameters['anniversaryId']!,
+            ),
           ),
           GoRoute(
             path: '/habits/new',

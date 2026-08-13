@@ -302,25 +302,25 @@ git commit -m "feat(anniversary): add atomic lifecycle management" -m "Co-author
 - Modify: `test/features/today/presentation/today_page_test.dart`
 - Modify: `test/app/app_shell_test.dart`
 
-- [ ] **Step 1: Write projection and route RED tests**
+- [x] **Step 1: Write projection and route RED tests**
 
 Assert active/archived sorting, maximum three Today cards, habit summary independence, all routes, dual-empty-state actions, loading/error isolation, edit state, archived delete confirmation, and invalid route fallback.
 
-- [ ] **Step 2: Write accessibility/layout RED tests**
+- [x] **Step 2: Write accessibility/layout RED tests**
 
 Pump every page at fontScale 2.0, 240dp, dark theme. Traverse semantics and assert title → date → difference → action order, non-empty labels, and minimum 48dp controls.
 
-- [ ] **Step 3: Verify RED**
+- [x] **Step 3: Verify RED**
 
 Run: `flutter test --no-pub test/features/anniversaries/presentation test/features/today/presentation/today_page_test.dart test/app/app_shell_test.dart`
 
 Expected: pages/routes/localizations absent.
 
-- [ ] **Step 4: Implement projections and pages**
+- [x] **Step 4: Implement projections and pages**
 
 Use the existing Material theme and error patterns. Today watches habits and anniversaries separately so an anniversary read failure renders only the anniversary section. Use `CustomScrollView`/slivers rather than nested unbounded lists. Do not add a fifth navigation destination.
 
-- [ ] **Step 5: Generate l10n and verify GREEN**
+- [x] **Step 5: Generate l10n and verify GREEN**
 
 Run:
 
@@ -331,7 +331,7 @@ flutter test --no-pub test/features/anniversaries/presentation test/features/tod
 
 Expected: route, behavior, semantics and constrained-layout tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add lib/features/anniversaries lib/features/today lib/app/routing lib/l10n test/features/anniversaries test/features/today test/app

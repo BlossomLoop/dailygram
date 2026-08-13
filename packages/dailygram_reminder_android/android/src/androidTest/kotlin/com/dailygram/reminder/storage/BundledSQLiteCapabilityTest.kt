@@ -1,5 +1,6 @@
 package com.dailygram.reminder.storage
 
+import android.content.ContentValues
 import android.test.InstrumentationTestCase
 import androidx.sqlite.execSQL
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -10,6 +11,48 @@ import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
 import java.io.File
 
 class BundledSQLiteCapabilityTest : InstrumentationTestCase() {
+    fun testDailygramAdapterDoesNotDependOnContentValuesEntrySetToArray() {
+        val databaseFile = File(
+            instrumentation.targetContext.cacheDir,
+            "dailygram-content-values-${System.nanoTime()}.sqlite",
+        )
+        try {
+            DailygramSqliteDatabase.openReadWrite(databaseFile).use { database ->
+                database.execSQL(
+                    "CREATE TABLE sample(id INTEGER PRIMARY KEY, value TEXT NOT NULL) STRICT",
+                )
+                assertEquals(
+                    1L,
+                    database.insertOrThrow(
+                        "sample",
+                        null,
+                        ContentValues().apply {
+                            put("id", 1L)
+                            put("value", "before")
+                        },
+                    ),
+                )
+                assertEquals(
+                    1,
+                    database.update(
+                        "sample",
+                        ContentValues().apply { put("value", "after") },
+                        "id = ?",
+                        arrayOf(1L),
+                    ),
+                )
+                database.rawQuery("SELECT value FROM sample WHERE id = 1", null).use { cursor ->
+                    assertTrue(cursor.moveToFirst())
+                    assertEquals("after", cursor.getString(0))
+                }
+            }
+        } finally {
+            databaseFile.delete()
+            File("${databaseFile.path}-wal").delete()
+            File("${databaseFile.path}-shm").delete()
+        }
+    }
+
     fun testDailygramAdapterPreservesCursorStatementAndTransactionSemantics() {
         val databaseFile = File(
             instrumentation.targetContext.cacheDir,

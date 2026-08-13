@@ -28,16 +28,32 @@ class WidgetConfigureActivityTest : InstrumentationTestCase() {
 
     override fun setUp() {
         super.setUp()
+        awaitAsyncIdle()
         deleteDatabaseAndSidecars()
         clearBindingEpochs()
         clearRollbackDebts()
     }
 
     override fun tearDown() {
+        instrumentation.waitForIdleSync()
+        awaitAsyncIdle()
         deleteDatabaseAndSidecars()
         clearBindingEpochs()
         clearRollbackDebts()
         super.tearDown()
+    }
+
+    private fun awaitAsyncIdle() {
+        val deadline = SystemClock.elapsedRealtime() + 5_000L
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (WidgetProviderAsync.executor.activeCount == 0 &&
+                WidgetRefreshCoordinator.EXECUTOR.activeCount == 0
+            ) {
+                return
+            }
+            SystemClock.sleep(20L)
+        }
+        fail("widget async work did not become idle")
     }
 
     fun testRequestParserAcceptsOnlyOwnedSingleWidgetAndExactConfigureIntent() {

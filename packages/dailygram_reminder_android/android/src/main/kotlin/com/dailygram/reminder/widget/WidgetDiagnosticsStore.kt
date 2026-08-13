@@ -44,7 +44,35 @@ internal class WidgetDiagnosticsStore(context: Context) {
         Context.MODE_PRIVATE,
     )
 
-    fun read(): WidgetDiagnosticsSnapshot = WidgetDiagnosticsSnapshot(
+    fun read(): WidgetDiagnosticsSnapshot = synchronized(LOCK) {
+        readLocked()
+    }
+
+    fun record(
+        result: WidgetRefreshResultCode,
+        liveTodayCount: Int,
+        liveSingleCount: Int,
+        nowUtc: Long,
+        configuredCount: Int? = null,
+        staleBindingCount: Int? = null,
+    ) = synchronized(LOCK) {
+        require(liveTodayCount >= 0)
+        require(liveSingleCount >= 0)
+        require(nowUtc >= 0L)
+        val previous = readLocked()
+        check(
+            preferences.edit()
+            .putInt(KEY_CONFIGURED, configuredCount ?: previous.configuredCount)
+            .putInt(KEY_LIVE_TODAY, liveTodayCount)
+            .putInt(KEY_LIVE_SINGLE, liveSingleCount)
+            .putInt(KEY_STALE, staleBindingCount ?: previous.staleBindingCount)
+            .putString(KEY_RESULT, result.value)
+            .putLong(KEY_UPDATED_AT, nowUtc)
+            .commit(),
+        )
+    }
+
+    private fun readLocked(): WidgetDiagnosticsSnapshot = WidgetDiagnosticsSnapshot(
         configuredCount = preferences.getInt(KEY_CONFIGURED, 0).coerceAtLeast(0),
         liveTodayCount = preferences.getInt(KEY_LIVE_TODAY, 0).coerceAtLeast(0),
         liveSingleCount = preferences.getInt(KEY_LIVE_SINGLE, 0).coerceAtLeast(0),
@@ -59,29 +87,8 @@ internal class WidgetDiagnosticsStore(context: Context) {
         },
     )
 
-    fun record(
-        result: WidgetRefreshResultCode,
-        liveTodayCount: Int,
-        liveSingleCount: Int,
-        nowUtc: Long,
-        configuredCount: Int? = null,
-        staleBindingCount: Int? = null,
-    ) {
-        require(liveTodayCount >= 0)
-        require(liveSingleCount >= 0)
-        require(nowUtc >= 0L)
-        val previous = read()
-        preferences.edit()
-            .putInt(KEY_CONFIGURED, configuredCount ?: previous.configuredCount)
-            .putInt(KEY_LIVE_TODAY, liveTodayCount)
-            .putInt(KEY_LIVE_SINGLE, liveSingleCount)
-            .putInt(KEY_STALE, staleBindingCount ?: previous.staleBindingCount)
-            .putString(KEY_RESULT, result.value)
-            .putLong(KEY_UPDATED_AT, nowUtc)
-            .commit()
-    }
-
     internal companion object {
+        private val LOCK = Any()
         const val PREFERENCES_NAME = "dailygram_widget_diagnostics"
         private const val KEY_CONFIGURED = "configured_count"
         private const val KEY_LIVE_TODAY = "live_today_count"

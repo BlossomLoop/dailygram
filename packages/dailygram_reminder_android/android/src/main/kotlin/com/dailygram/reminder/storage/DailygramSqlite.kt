@@ -94,11 +94,11 @@ internal class DailygramSqliteDatabase private constructor(
     ): Int {
         requireIdentifier(table)
         require(values.size() > 0)
-        val entries = values.valueSet().toList()
-        entries.forEach { requireIdentifier(it.key) }
-        val assignments = entries.joinToString(", ") { "${it.key} = ?" }
+        val entries = values.stableEntries()
+        entries.forEach { requireIdentifier(it.first) }
+        val assignments = entries.joinToString(", ") { "${it.first} = ?" }
         return compileStatement("UPDATE $table SET $assignments WHERE $whereClause").use {
-            val args = entries.map { entry -> entry.value } + whereArgs.orEmpty()
+            val args = entries.map { entry -> entry.second } + whereArgs.orEmpty()
             it.bindAll(args)
             it.executeUpdateDelete()
         }
@@ -123,14 +123,14 @@ internal class DailygramSqliteDatabase private constructor(
     ): Long {
         requireIdentifier(table)
         require(values.size() > 0)
-        val entries = values.valueSet().toList()
-        entries.forEach { requireIdentifier(it.key) }
-        val columns = entries.joinToString(", ") { it.key }
+        val entries = values.stableEntries()
+        entries.forEach { requireIdentifier(it.first) }
+        val columns = entries.joinToString(", ") { it.first }
         val placeholders = List(entries.size) { "?" }.joinToString(", ")
         return compileStatement(
             "INSERT INTO $table($columns) VALUES ($placeholders)",
         ).use {
-            it.bindAll(entries.map { entry -> entry.value })
+            it.bindAll(entries.map { entry -> entry.second })
             it.executeInsert()
         }
     }
@@ -330,6 +330,14 @@ private fun SQLiteStatement.bindAll(values: Collection<Any?>) {
             else -> throw IllegalArgumentException("Unsupported SQLite bind value type.")
         }
     }
+}
+
+private fun ContentValues.stableEntries(): List<Pair<String, Any?>> {
+    val entries = ArrayList<Pair<String, Any?>>(size())
+    for (entry in valueSet()) {
+        entries += entry.key to entry.value
+    }
+    return entries
 }
 
 private fun SQLiteConnection.singleLong(sql: String): Long = prepare(sql).use { statement ->

@@ -5,6 +5,7 @@ import android.app.NotificationManager
 import android.Manifest
 import android.content.ContentValues
 import android.content.pm.PackageManager
+import android.database.SQLException
 import com.dailygram.reminder.storage.DailygramSqliteDatabase as SQLiteDatabase
 import android.test.InstrumentationTestCase
 import android.os.Build
@@ -472,7 +473,7 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
         try {
             alarmGateway.scheduleOrdinary(identity, request)
             awaitCondition("real AlarmManager delivery did not fire the database row") {
-                value(id, "status") == "fired"
+                valueWhenUnlocked(id, "status") == "fired"
             }
             awaitCondition("real AlarmManager delivery did not publish a notification") {
                 notificationManager.activeNotifications.any { it.tag == id }
@@ -731,6 +732,19 @@ class ReminderAlarmReceiverTest : InstrumentationTestCase() {
                 if (cursor.isNull(0)) null else cursor.getString(0)
             }
         }
+
+    private fun valueWhenUnlocked(id: String, column: String): String? = try {
+        value(id, column)
+    } catch (error: SQLException) {
+        val detail = error.message.orEmpty().lowercase()
+        if ("database is locked" in detail || "database table is locked" in detail ||
+            "sqlite_busy" in detail || "sqlite_locked" in detail
+        ) {
+            null
+        } else {
+            throw error
+        }
+    }
 
     private fun deleteDatabaseAndSidecars() {
         databaseFile.delete()

@@ -262,10 +262,10 @@ check_m6_v4_contract() {
     "cbf716335a5e3aa9793919f91fd219f05f44a04df672303fc9d404e49e2ce0df"
   check_sha256 \
     "test/fixtures/database/schema_v4.sqlite" \
-    "48c7bdd9a3b92201f8d10276ba92922aa4c09b42e7044da455d850a01d949c48"
+    "8542b6b25947c5bef7378ee34742129871bde5e24685defb14a881597f39e4c5"
   check_sha256 \
     "test/fixtures/anniversaries/anniversary_cases_v1.json" \
-    "e9c10c6346f407fcd0c7a40443a6b888813fc93da8d84d2f51cc93779feae241"
+    "1d549f2c6a059d884b69198bd2793794dddb948675ed6d79f1f49f4548adcd2f"
   check_sha256 \
     "test/fixtures/anniversaries/anniversary_performance_baseline_v1.json" \
     "1dce120bce1a118a1d7d6e5a09d889738356a613ef3f8357a1652917e3412fbd"

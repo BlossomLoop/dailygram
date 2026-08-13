@@ -159,6 +159,11 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('normalizes legacy v4 free-text colors to the stable fallback', () {
+      expect(AnniversaryColorTokens.normalize('custom'), 'rose');
+      expect(AnniversaryColorTokens.normalize('purple'), 'purple');
+    });
   });
 
   test('LocalDate comparison stays timezone-free', () {

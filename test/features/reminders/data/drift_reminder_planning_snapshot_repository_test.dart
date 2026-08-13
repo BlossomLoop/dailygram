@@ -108,6 +108,40 @@ void main() {
     },
   );
 
+  test('normalizes legacy v4 anniversary colors before planning', () async {
+    await database.customStatement('PRAGMA ignore_check_constraints = ON');
+    await database.customStatement('''
+      INSERT INTO anniversaries
+        (id, name, calendar_type, year, month, day, is_leap_month,
+         repeat_yearly, color_token, sort_order, status, created_at_utc,
+         updated_at_utc)
+      VALUES ('legacy-color', 'Legacy Birthday', 'gregorian', NULL, 8, 15,
+              0, 1, 'custom', 0, 'active', 2, 3)
+    ''');
+    await database.customStatement('PRAGMA ignore_check_constraints = OFF');
+    await database.customStatement('''
+      INSERT INTO anniversary_reminders
+        (id, anniversary_id, days_before, minute_of_day, enabled,
+         created_at_utc, updated_at_utc)
+      VALUES ('legacy-color-reminder', 'legacy-color', 1, 540, 1, 3, 4)
+    ''');
+
+    final snapshot = await repository.load(
+      capturedAtUtc: DateTime.utc(2026, 8, 13),
+      timezoneId: 'UTC',
+      platformCapacity: 128,
+    );
+
+    expect(snapshot.anniversaries.single.anniversary.colorToken, 'rose');
+    final plans = const ReminderPlanner(
+      anniversaryOccurrenceService: AnniversaryOccurrenceService(
+        lunarCalendar: LunarCalendarAdapter(),
+      ),
+    ).plan(snapshot).candidates;
+    expect(plans.single.owner.id, 'legacy-color');
+    expect(plans.single.fireAtUtc, DateTime.utc(2026, 8, 14, 9));
+  });
+
   test('rejects more than 500 active anniversary owners', () async {
     await database.batch((batch) {
       for (var index = 0; index < 501; index++) {

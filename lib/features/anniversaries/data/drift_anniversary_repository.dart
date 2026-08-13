@@ -171,7 +171,9 @@ final class DriftAnniversaryRepository implements AnniversaryRepository {
       id: row.id,
       name: row.name,
       dateSpec: dateSpec,
-      colorToken: row.colorToken,
+      // Earlier v4 builds accepted any non-blank token. Keep those rows
+      // readable while all new domain writes remain closed to stable tokens.
+      colorToken: domain.AnniversaryColorTokens.normalize(row.colorToken),
       sortOrder: row.sortOrder,
       status: status,
       reminders: reminders,

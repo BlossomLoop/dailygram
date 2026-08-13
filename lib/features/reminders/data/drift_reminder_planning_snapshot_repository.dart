@@ -465,7 +465,9 @@ final class DriftReminderPlanningSnapshotRepository {
           id: first.read<String>('id'),
           name: first.read<String>('name'),
           dateSpec: dateSpec,
-          colorToken: first.read<String>('color_token'),
+          colorToken: AnniversaryColorTokens.normalize(
+            first.read<String>('color_token'),
+          ),
           sortOrder: first.read<int>('sort_order'),
           status: switch (first.read<String>('status')) {
             'active' => AnniversaryStatus.active,

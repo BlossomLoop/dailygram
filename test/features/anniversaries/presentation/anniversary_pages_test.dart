@@ -278,6 +278,100 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('switching a January 31 anniversary to lunar clamps the day', (
+    tester,
+  ) async {
+    final january31 = Anniversary(
+      id: 'january-31',
+      name: '月末纪念日',
+      dateSpec: AnniversaryDateSpec.gregorian(
+        year: 2026,
+        month: 1,
+        day: 31,
+        recurrence: AnniversaryRecurrence.yearly,
+      ),
+      colorToken: 'rose',
+      sortOrder: 0,
+      status: AnniversaryStatus.active,
+      reminders: const [],
+    );
+    await _pumpPage(
+      tester,
+      const AnniversaryFormPage(anniversaryId: 'january-31'),
+      overrides: [
+        anniversaryByIdProvider(
+          'january-31',
+        ).overrideWith((ref) async => january31),
+        anniversaryManagementControllerProvider.overrideWith(
+          (ref) => AnniversaryManagementController(_Commands(), (_) {}),
+        ),
+      ],
+    );
+
+    tester
+        .widget<DropdownButtonFormField<AnniversaryCalendarType>>(
+          find.byType(DropdownButtonFormField<AnniversaryCalendarType>),
+        )
+        .onChanged!(AnniversaryCalendarType.lunar);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(
+      tester
+          .widget<DropdownButtonFormField<int>>(
+            find.byKey(AnniversaryDateEditor.dayFieldKey),
+          )
+          .initialValue,
+      lessThanOrEqualTo(30),
+    );
+  });
+
+  testWidgets(
+    'switching a yearless February 29 anniversary to once clamps it',
+    (tester) async {
+      final february29 = Anniversary(
+        id: 'february-29',
+        name: '闰日纪念日',
+        dateSpec: AnniversaryDateSpec.gregorian(
+          month: 2,
+          day: 29,
+          recurrence: AnniversaryRecurrence.yearly,
+        ),
+        colorToken: 'rose',
+        sortOrder: 0,
+        status: AnniversaryStatus.active,
+        reminders: const [],
+      );
+      await _pumpPage(
+        tester,
+        const AnniversaryFormPage(anniversaryId: 'february-29'),
+        overrides: [
+          anniversaryByIdProvider(
+            'february-29',
+          ).overrideWith((ref) async => february29),
+          anniversaryManagementControllerProvider.overrideWith(
+            (ref) => AnniversaryManagementController(_Commands(), (_) {}),
+          ),
+        ],
+      );
+
+      tester
+          .widget<DropdownButtonFormField<AnniversaryRecurrence>>(
+            find.byType(DropdownButtonFormField<AnniversaryRecurrence>),
+          )
+          .onChanged!(AnniversaryRecurrence.once);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      final currentYear = DateTime.now().year;
+      final lastFebruaryDay = DateTime.utc(currentYear, 3, 0).day;
+      expect(
+        find.text(
+          '$currentYear-02-${lastFebruaryDay.toString().padLeft(2, '0')}',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
   testWidgets('new reminders stay disabled until explicitly enabled', (
     tester,
   ) async {
@@ -402,8 +496,13 @@ void main() {
 }
 
 Iterable<String> _semanticsLabels(WidgetTester tester) sync* {
-  final root =
-      tester.binding.rootPipelineOwner.semanticsOwner!.rootSemanticsNode!;
+  final root = tester
+      .binding
+      .renderViews
+      .single
+      .owner!
+      .semanticsOwner!
+      .rootSemanticsNode!;
   yield* _labelsInTraversalOrder(root);
 }
 

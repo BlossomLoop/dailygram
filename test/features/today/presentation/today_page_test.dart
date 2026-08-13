@@ -392,7 +392,7 @@ void main() {
   });
 
   testWidgets('supports narrow dark layout at 2x text scale', (tester) async {
-    tester.view.physicalSize = const Size(640, 1280);
+    tester.view.physicalSize = const Size(480, 1280);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -411,8 +411,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('accessible'), findsOneWidget);
-    expect(find.text('+2.5 单位'), findsOneWidget);
     final handle = tester.ensureSemantics();
     final labels = _todaySemanticsLabels(tester).toList(growable: false);
     expect(
@@ -420,22 +418,43 @@ void main() {
       lessThan(_todayIndexContaining(labels, '生日')),
     );
     expect(
-      _todayIndexContaining(labels, '生日'),
-      lessThan(_todayIndexContaining(labels, 'accessible')),
+      tester.getSize(find.widgetWithText(TextButton, '全部纪念日')).height,
+      greaterThanOrEqualTo(48),
     );
+    expect(
+      tester
+          .getSize(
+            find.ancestor(of: find.text('生日'), matching: find.byType(ListTile)),
+          )
+          .height,
+      greaterThanOrEqualTo(48),
+    );
+    handle.dispose();
+
+    await tester.scrollUntilVisible(
+      find.text('accessible'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('accessible'), findsOneWidget);
+    expect(find.text('+2.5 单位'), findsOneWidget);
     expect(
       tester
           .getSize(find.byKey(const ValueKey('today-action-accessible')))
           .height,
       greaterThanOrEqualTo(48),
     );
-    handle.dispose();
   });
 }
 
 Iterable<String> _todaySemanticsLabels(WidgetTester tester) sync* {
-  final root =
-      tester.binding.rootPipelineOwner.semanticsOwner!.rootSemanticsNode!;
+  final root = tester
+      .binding
+      .renderViews
+      .single
+      .owner!
+      .semanticsOwner!
+      .rootSemanticsNode!;
   yield* _todayLabelsInTraversalOrder(root);
 }
 

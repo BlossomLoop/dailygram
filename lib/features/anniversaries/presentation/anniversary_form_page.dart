@@ -112,6 +112,7 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
                 if (value == AnniversaryCalendarType.gregorian) {
                   _leapMonth = false;
                 }
+                _clampDay();
               }),
               onRecurrenceChanged: (value) => setState(() {
                 _recurrence = value;
@@ -119,6 +120,7 @@ class _AnniversaryFormPageState extends ConsumerState<AnniversaryFormPage> {
                   _year = DateTime.now().year;
                 }
                 _yearError = null;
+                _clampDay();
               }),
               onYearChanged: (value) => setState(() {
                 _year = value;

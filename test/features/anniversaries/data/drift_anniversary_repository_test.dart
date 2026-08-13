@@ -87,6 +87,24 @@ void main() {
       );
     },
   );
+
+  test('keeps legacy v4 free-text color rows readable', () async {
+    await database.customStatement('PRAGMA ignore_check_constraints = ON');
+    await database.customStatement('''
+      INSERT INTO anniversaries
+        (id, name, calendar_type, year, month, day, is_leap_month,
+         repeat_yearly, color_token, sort_order, status, created_at_utc,
+         updated_at_utc)
+      VALUES ('legacy-color', 'Legacy', 'gregorian', NULL, 8, 8, 0, 1,
+              'custom', 0, 'active', 1, 1)
+    ''');
+    await database.customStatement('PRAGMA ignore_check_constraints = OFF');
+
+    final result = await repository.list();
+
+    expect(result.single.id, 'legacy-color');
+    expect(result.single.colorToken, 'rose');
+  });
 }
 
 Future<void> _insertAnniversary(

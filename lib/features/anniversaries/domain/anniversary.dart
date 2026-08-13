@@ -6,6 +6,11 @@ enum AnniversaryRecurrence { once, yearly }
 
 abstract final class AnniversaryColorTokens {
   static const values = {'rose', 'blue', 'green', 'orange', 'purple'};
+
+  static String normalize(String value) {
+    final normalized = value.trim();
+    return values.contains(normalized) ? normalized : 'rose';
+  }
 }
 
 final class AnniversaryDateSpec {

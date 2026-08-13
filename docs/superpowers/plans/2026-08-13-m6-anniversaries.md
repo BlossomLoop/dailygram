@@ -448,31 +448,31 @@ git commit -m "feat(notification): open strict anniversary targets" -m "Co-autho
 - Modify: Android system-event/reconcile instrumentation tests
 - Modify: `tool/quality_gate.sh`
 
-- [ ] **Step 1: Write full user-flow RED test**
+- [x] **Step 1: Write full user-flow RED test**
 
 Create Gregorian and lunar anniversaries, verify Today ordering, open detail, edit reminder, archive/restore/reorder/delete, and assert old scheduled identities are cancelled.
 
-- [ ] **Step 2: Write recovery RED tests**
+- [x] **Step 2: Write recovery RED tests**
 
 Cover database busy, future schema, corrupt file, enqueue failure, BOOT/TIME_SET/TIMEZONE_CHANGED, process death, and stale notification target. No failure may modify the wrong entity or expose names in diagnostics.
 
-- [ ] **Step 3: Write fixed performance RED test**
+- [x] **Step 3: Write fixed performance RED test**
 
 Seed 500 anniversaries and 5 reminders each; assert one batch read, fixed SQL operation sequence, bounded planning, and a versioned baseline with 2x P95 quorum rules. Do not learn the baseline from verification runs.
 
-- [ ] **Step 4: Implement only missing integration wiring**
+- [x] **Step 4: Implement only missing integration wiring**
 
 Wire durable writes to existing reminder enqueue, lifecycle resumed reconcile, and system recovery. Do not add new background workers or alarms.
 
-- [ ] **Step 5: Verify focused GREEN**
+- [x] **Step 5: Verify focused GREEN**
 
 Run M6 integration/performance tests and existing M4/M5 integration suites. Expected: all pass and old reminder/widget flows remain unchanged.
 
-- [ ] **Step 6: Extend fail-closed quality gate**
+- [x] **Step 6: Extend fail-closed quality gate**
 
 Add v4 fixture/hash checks, M6 exact test inventory, production artifact test-fixture scanning and Release no-INTERNET verification.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add test/integration test/features/anniversaries test/app packages/dailygram_reminder_android tool/quality_gate.sh

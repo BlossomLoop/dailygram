@@ -1235,6 +1235,7 @@ Widget _scope({
 }) {
   final overrides = [
     todayItemsProvider.overrideWith((ref) async => const []),
+    todayAnniversaryProjectionProvider.overrideWith((ref) async => const []),
     appSettingsRepositoryProvider.overrideWithValue(
       const _SettingsRepositoryFake(),
     ),

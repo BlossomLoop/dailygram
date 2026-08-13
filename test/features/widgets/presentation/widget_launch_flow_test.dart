@@ -159,6 +159,7 @@ ProviderScope _app({
     widgetLaunchSourceProvider.overrideWithValue(widgetSource),
     habitRepositoryProvider.overrideWithValue(habits),
     todayItemsProvider.overrideWith((ref) async => const []),
+    todayAnniversaryProjectionProvider.overrideWith((ref) async => const []),
     currentBusinessDateProvider.overrideWith(
       (ref) async => BusinessDate.parse('2026-08-11'),
     ),

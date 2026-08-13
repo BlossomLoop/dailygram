@@ -278,6 +278,7 @@ Widget _app({
         anniversaryRepositoryProvider.overrideWithValue(anniversaries),
       allAnniversariesProvider.overrideWith((ref) async => const []),
       todayItemsProvider.overrideWith((ref) async => const []),
+      todayAnniversaryProjectionProvider.overrideWith((ref) async => const []),
       currentBusinessDateProvider.overrideWith(
         (ref) async => BusinessDate.parse('2026-08-02'),
       ),

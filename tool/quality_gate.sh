@@ -161,7 +161,7 @@ check_no_widget_test_content() {
   artifact_entries="$(unzip -Z1 "${artifact}")" ||
     fail "Unable to list Android artifact entries: ${artifact}"
   suspicious_entries="$(printf '%s\n' "${artifact_entries}" | grep -Ei \
-    '(^|/)(androidTest|fixtures?)(/|$)|schema_v3\.sqlite|future_schema\.sqlite|widget_rules_v1\.json' || true)"
+    '(^|/)(androidTest|fixtures?)(/|$)|schema_v[34]\.sqlite|future_schema\.sqlite|widget_rules_v1\.json|anniversary_cases_v1\.json|anniversary_performance_baseline_v1\.json' || true)"
   [[ -z "${suspicious_entries}" ]] ||
     fail "Test fixture entries leaked into production artifact ${artifact}: ${suspicious_entries}"
 
@@ -245,6 +245,50 @@ check_app_android_test_inventory() {
     fail 'Visual fixture must remain explicit-only'
 }
 
+check_sha256() {
+  local path="$1"
+  local expected="$2"
+  [[ -f "${path}" ]] || fail "Required M6 artifact is missing: ${path}"
+  local actual
+  actual="$(shasum -a 256 "${path}" | awk '{print $1}')" ||
+    fail "Unable to hash M6 artifact: ${path}"
+  [[ "${actual}" == "${expected}" ]] ||
+    fail "M6 artifact hash drifted: ${path} expected=${expected} actual=${actual}"
+}
+
+check_m6_v4_contract() {
+  check_sha256 \
+    "docs/contracts/database-contract-v4.json" \
+    "cbf716335a5e3aa9793919f91fd219f05f44a04df672303fc9d404e49e2ce0df"
+  check_sha256 \
+    "test/fixtures/database/schema_v4.sqlite" \
+    "48c7bdd9a3b92201f8d10276ba92922aa4c09b42e7044da455d850a01d949c48"
+  check_sha256 \
+    "test/fixtures/anniversaries/anniversary_cases_v1.json" \
+    "e9c10c6346f407fcd0c7a40443a6b888813fc93da8d84d2f51cc93779feae241"
+  check_sha256 \
+    "test/fixtures/anniversaries/anniversary_performance_baseline_v1.json" \
+    "1dce120bce1a118a1d7d6e5a09d889738356a613ef3f8357a1652917e3412fbd"
+}
+
+check_m6_test_inventory() {
+  local actual
+  local expected
+  actual="$(
+    find "test/integration" -maxdepth 1 -type f -name 'm6_*.dart' \
+      -print | sort
+  )" || fail 'Unable to discover M6 integration test inventory'
+  expected="$(printf '%s\n' \
+    'test/integration/m6_anniversary_reminder_flow_test.dart' \
+    'test/integration/m6_anniversary_user_flow_test.dart')"
+  [[ "${actual}" == "${expected}" ]] ||
+    fail "M6 integration test inventory drifted. actual=[${actual}]"
+  [[ -f "test/features/anniversaries/application/anniversary_performance_test.dart" ]] ||
+    fail 'M6 anniversary performance test is missing'
+  [[ -f "test/fixtures/anniversaries/anniversary_performance_baseline_v1.json" ]] ||
+    fail 'M6 anniversary performance baseline is missing'
+}
+
 if [[ -z "${FLUTTER_BIN:-}" ]]; then
   FLUTTER_BIN="$(command -v "flutter" || true)"
   FLUTTER_BIN="${FLUTTER_BIN:-/Users/DG39XCTVJV/work/tools/flutter/3.44.8/bin/flutter}"
@@ -274,9 +318,11 @@ MAIN_MANIFEST="android/app/src/main/AndroidManifest.xml"
   fail "Android data extraction rules are missing"
 check_offline_manifest "${MAIN_MANIFEST}"
 check_app_android_test_inventory
+check_m6_test_inventory
 
 "${FLUTTER_BIN}" gen-l10n
 "${DART_BIN}" run "tool/generate_database_fixtures.dart" --check
+check_m6_v4_contract
 "${DART_BIN}" format --output=none --set-exit-if-changed \
   "lib" "test" "tool" "packages/dailygram_reminder_android/lib"
 "${FLUTTER_BIN}" analyze --no-pub

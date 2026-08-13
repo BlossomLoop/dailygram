@@ -31,6 +31,16 @@ void main() {
       'M5_API28_EVIDENCE_DIR',
       'android:permission="[^"]+"',
       'test_class//./',
+      'check_m6_v4_contract',
+      'check_m6_test_inventory',
+      'database-contract-v4.json',
+      'schema_v4.sqlite',
+      'anniversary_cases_v1.json',
+      'anniversary_performance_baseline_v1.json',
+      'm6_anniversary_user_flow_test.dart',
+      'm6_anniversary_reminder_flow_test.dart',
+      'anniversary_performance_test.dart',
+      'cbf716335a5e3aa9793919f91fd219f05f44a04df672303fc9d404e49e2ce0df',
     ]) {
       expect(script, contains(required), reason: 'missing gate: $required');
     }

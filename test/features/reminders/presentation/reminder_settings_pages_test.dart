@@ -340,6 +340,9 @@ void main() {
           ),
           reminderSettingsEnqueueProvider.overrideWithValue((_) async {}),
           todayItemsProvider.overrideWith((ref) async => const []),
+          todayAnniversaryProjectionProvider.overrideWith(
+            (ref) async => const [],
+          ),
           widgetDiagnosticsReaderProvider.overrideWithValue(
             _healthyWidgetDiagnosticsReader(),
           ),

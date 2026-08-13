@@ -326,6 +326,7 @@ Widget _app({
   return ProviderScope(
     overrides: [
       todayItemsProvider.overrideWith((ref) async => const []),
+      todayAnniversaryProjectionProvider.overrideWith((ref) async => const []),
       notificationLaunchSourceProvider.overrideWithValue(
         const _NoPendingNotificationLaunchSource(),
       ),

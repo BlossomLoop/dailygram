@@ -106,8 +106,8 @@ void main() {
       FROM reminder_runtime_state
       WHERE singleton_id = 1
     ''').getSingle();
-    expect(metadata.read<int>('schema_version'), 3);
-    expect(metadata.read<int>('minimum_reader_version'), 3);
+    expect(metadata.read<int>('schema_version'), 4);
+    expect(metadata.read<int>('minimum_reader_version'), 4);
     expect(runtime.read<int>('requested_generation'), 1);
     expect(runtime.read<int>('completed_generation'), 1);
     await database.close();

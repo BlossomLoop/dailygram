@@ -253,6 +253,7 @@ class ReminderSystemEventReceiverTest : InstrumentationTestCase() {
     fun test07BootRestoresAllFutureModesAndDemotesOnlyPlatformFailures() {
         insertProjection("ordinary", scheduledMode = "ordinary")
         insertProjection("exact", scheduledMode = "exact")
+        insertAnniversaryProjection("anniversary", scheduledMode = "ordinary")
         val restored = mutableListOf<Pair<String, String>>()
         val enqueued = mutableListOf<Long>()
         val gateway = ReminderDatabaseGateway(targetContext)
@@ -274,7 +275,15 @@ class ReminderSystemEventReceiverTest : InstrumentationTestCase() {
         )
 
         assertEquals(SystemEventProcessingCode.ENQUEUED, processor.process(SystemEvent.BOOT, NOW))
-        assertEquals(listOf("exact" to "exact", "ordinary" to "ordinary"), restored.sortedBy { it.first })
+        assertEquals(
+            listOf(
+                "anniversary" to "ordinary",
+                "exact" to "exact",
+                "ordinary" to "ordinary",
+            ),
+            restored.sortedBy { it.first },
+        )
+        assertEquals("scheduled", projectionValue("anniversary", "status"))
         assertEquals("scheduled", projectionValue("ordinary", "status"))
         assertEquals("ordinary", projectionValue("ordinary", "scheduled_mode"))
         assertEquals("planned", projectionValue("exact", "status"))
@@ -462,6 +471,33 @@ class ReminderSystemEventReceiverTest : InstrumentationTestCase() {
 
     private fun payload(id: String): String =
         """{"id":"$id","habit_id":"habit-$id","habit_name":"Exercise","kind":"primary","business_date":"2035-08-05","payload_version":1,"schedule_revision":1}"""
+
+    private fun insertAnniversaryProjection(id: String, scheduledMode: String) {
+        SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            val values = ContentValues().apply {
+                put("id", id)
+                put("owner_type", "anniversary")
+                put("owner_id", "anniversary-$id")
+                putNull("source_time_id")
+                put("business_date", "2035-08-05")
+                put("fire_at_utc", NOW + 60_000)
+                put("expires_at_utc", NOW + 120_000)
+                put("kind", "anniversary")
+                put("sequence", 0)
+                put("status", "scheduled")
+                put("schedule_revision", 1)
+                putNull("terminal_reason")
+                put("scheduled_mode", scheduledMode)
+                put("payload_version", 2)
+                put(
+                    "payload",
+                    """{"ownerType":"anniversary","ownerId":"anniversary-$id","name":"Birthday","occurrenceDate":"2035-08-05","payloadVersion":2,"scheduleRevision":1}""",
+                )
+                put("updated_at_utc", NOW)
+            }
+            check(it.insertOrThrow("scheduled_notifications", null, values) != -1L)
+        }
+    }
 
     private fun updateWithoutSchemaChecks(id: String, column: String, value: String) {
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use {

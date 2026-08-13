@@ -22,7 +22,7 @@ import '../features/reminders/application/fake_local_notification_scheduler.dart
 
 void main() {
   test(
-    'v2 file migration closes planning, trigger, restart, undo and owner deletion',
+    'v2 migration to current schema closes planning, trigger, restart, undo and deletion',
     () async {
       final temporaryDirectory = await Directory.systemTemp.createTemp(
         'dailygram-m4-planning-',
@@ -49,7 +49,7 @@ void main() {
             .data
             .values
             .single,
-        3,
+        4,
       );
       await _seedHabit(database, habitId, businessDate, capturedAtUtc);
       final configResult = ReminderConfig.create(

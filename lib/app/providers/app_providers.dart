@@ -9,6 +9,10 @@ import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/core/time/business_date_calculator.dart';
 import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/core/time/method_channel_device_time_context_source.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_management_controller.dart';
+import 'package:dailygram/features/anniversaries/application/anniversary_transaction_service.dart';
+import 'package:dailygram/features/anniversaries/data/drift_anniversary_repository.dart';
+import 'package:dailygram/features/anniversaries/domain/anniversary_repository.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/application/habit_schedule_preview.dart';
@@ -78,6 +82,19 @@ final appPreferencesProvider = StreamProvider<AppPreferences>(
 
 final reminderConfigRepositoryProvider = Provider<ReminderConfigRepository>(
   (ref) => DriftReminderConfigRepository(ref.watch(appDatabaseProvider)),
+);
+
+final anniversaryRepositoryProvider = Provider<AnniversaryRepository>(
+  (ref) => DriftAnniversaryRepository(ref.watch(appDatabaseProvider)),
+);
+
+final allAnniversariesProvider = FutureProvider(
+  (ref) => ref.watch(anniversaryRepositoryProvider).list(),
+);
+
+final anniversaryByIdProvider = FutureProvider.family(
+  (ref, String anniversaryId) =>
+      ref.watch(anniversaryRepositoryProvider).getById(anniversaryId),
 );
 
 final notificationLaunchSourceProvider = Provider<NotificationLaunchSource>((
@@ -362,6 +379,40 @@ final habitTransactionServiceProvider = Provider<HabitTransactionService>((
     nextId: ref.watch(uuidV4Provider),
   );
 });
+
+final anniversaryTransactionServiceProvider =
+    Provider<AnniversaryTransactionService>((ref) {
+      return AnniversaryTransactionService(
+        database: ref.watch(appDatabaseProvider),
+        repository: ref.watch(anniversaryRepositoryProvider),
+        nowUtc: ref.watch(utcNowProvider),
+        nextId: ref.watch(uuidV4Provider),
+        enqueueGeneration: ref.watch(reminderSettingsEnqueueProvider),
+      );
+    });
+
+final anniversaryManagementCommandsProvider =
+    Provider<AnniversaryManagementCommands>(
+      (ref) => ref.watch(anniversaryTransactionServiceProvider),
+    );
+
+final anniversaryManagementRefreshProvider =
+    Provider<AnniversaryManagementRefreshCallback>((ref) {
+      return (anniversaryId) {
+        ref.invalidate(allAnniversariesProvider);
+        if (anniversaryId != null) {
+          ref.invalidate(anniversaryByIdProvider(anniversaryId));
+        }
+      };
+    });
+
+final anniversaryManagementControllerProvider =
+    ChangeNotifierProvider.autoDispose<AnniversaryManagementController>((ref) {
+      return AnniversaryManagementController(
+        ref.watch(anniversaryManagementCommandsProvider),
+        ref.watch(anniversaryManagementRefreshProvider),
+      );
+    });
 
 final todayRecordCommandsProvider = Provider<TodayRecordCommands>(
   (ref) => HabitTransactionTodayRecordCommands(

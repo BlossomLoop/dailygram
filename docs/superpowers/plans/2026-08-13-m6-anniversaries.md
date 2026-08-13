@@ -243,7 +243,7 @@ git commit -m "feat(database): migrate anniversary data to schema v4" -m "Co-aut
 - Create: `test/features/anniversaries/application/anniversary_transaction_service_test.dart`
 - Create: `test/features/anniversaries/application/anniversary_management_controller_test.dart`
 
-- [ ] **Step 1: Write repository/transaction RED tests**
+- [x] **Step 1: Write repository/transaction RED tests**
 
 Freeze sorted immutable reads, exact row mapping, create/edit stable reminder IDs, rollback, active/archived reorder, archive/restore/delete preconditions, generation increment in the same transaction, and post-commit enqueue semantics.
 
@@ -255,27 +255,27 @@ expect(await repository.getById(active.id), isNull);
 expect(enqueuedGenerations, [before + 1, before + 2]);
 ```
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run: `flutter test --no-pub test/features/anniversaries/data test/features/anniversaries/application/anniversary_transaction_service_test.dart`
 
 Expected: repository/service types missing.
 
-- [ ] **Step 3: Implement repository and transaction boundary**
+- [x] **Step 3: Implement repository and transaction boundary**
 
 All commands call one `database.transaction`. Reminder rows are merged by tuple and generation is incremented with the same CAS pattern used by habit management. Return allocated generation from the transaction; enqueue only after commit. Map raw exceptions to `AppFailure` without names or SQL.
 
-- [ ] **Step 4: Implement controller and providers**
+- [x] **Step 4: Implement controller and providers**
 
 Expose `allAnniversariesProvider`, `anniversaryByIdProvider`, and one auto-dispose management controller. On success invalidate anniversary list/detail/Today providers; on enqueue failure preserve success and report a fixed diagnostic.
 
-- [ ] **Step 5: Verify GREEN**
+- [x] **Step 5: Verify GREEN**
 
 Run: `flutter test --no-pub test/features/anniversaries/data test/features/anniversaries/application`
 
 Expected: CRUD, transaction, rollback and controller tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add lib/features/anniversaries lib/app/providers/app_providers.dart test/features/anniversaries

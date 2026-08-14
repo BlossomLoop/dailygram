@@ -46,4 +46,5 @@ app.*.map.json
 
 # Local agent and root Android build artifacts
 /.gstack/
+/.worktrees/
 /android/build/

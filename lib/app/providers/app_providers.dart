@@ -43,6 +43,8 @@ import 'package:dailygram/features/reminders/data/drift_reminder_config_reposito
 import 'package:dailygram/features/reminders/data/drift_reminder_settings_reader.dart';
 import 'package:dailygram/features/reminders/data/method_channel_reminder_settings_gateway.dart';
 import 'package:dailygram/features/reminders/domain/reminder_config_repository.dart';
+import 'package:dailygram/features/statistics/application/habit_projection_invalidator.dart';
+import 'package:dailygram/features/statistics/application/habit_statistics_store.dart';
 import 'package:dailygram/features/statistics/data/drift_statistics_read_repository.dart';
 import 'package:dailygram/features/statistics/data/statistics_read_repository.dart';
 import 'package:dailygram/features/today/application/today_projection_service.dart';
@@ -52,6 +54,7 @@ import 'package:dailygram/features/today/domain/today_habit_item.dart';
 import 'package:dailygram/features/today/domain/today_read_repository.dart';
 import 'package:dailygram/features/widgets/application/widget_refresh_gateway.dart';
 import 'package:dailygram/features/widgets/data/method_channel_widget_refresh_gateway.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:uuid/uuid.dart';
@@ -297,6 +300,34 @@ final statisticsReadRepositoryProvider = Provider<StatisticsReadRepository>(
   (ref) => DriftStatisticsReadRepository(ref.watch(appDatabaseProvider)),
 );
 
+final habitStatisticsStoreProvider = Provider<HabitStatisticsStore>((ref) {
+  return HabitStatisticsStore(
+    readerFactory: () => ref.read(statisticsReadRepositoryProvider),
+  );
+});
+
+final habitProjectionInvalidatorProvider = Provider<HabitProjectionInvalidator>(
+  (ref) => DefaultHabitProjectionInvalidator(
+    target: ref.watch(habitStatisticsStoreProvider),
+    onInvalidate: (_) {},
+  ),
+);
+
+final statisticsExternalResumeProvider = Provider<Future<void> Function()>((
+  ref,
+) {
+  final resolveBusinessDate = ref.watch(businessDateResolverProvider);
+  final invalidator = ref.watch(habitProjectionInvalidatorProvider);
+  return () async {
+    try {
+      final today = await resolveBusinessDate();
+      invalidator.externalCurrentPeriodChanged(today);
+    } catch (error, stackTrace) {
+      _reportStatisticsInvalidationError(error, stackTrace);
+    }
+  };
+});
+
 final todayProjectionServiceProvider = Provider<TodayProjectionService>(
   (ref) => const TodayProjectionService(),
 );
@@ -480,9 +511,19 @@ final todayRecordCommandsProvider = Provider<TodayRecordCommands>(
 
 final todayRecordRefreshProvider = Provider<TodayRecordRefreshCallback>((ref) {
   final widgetRefreshGateway = ref.watch(widgetRefreshGatewayProvider);
+  final projectionInvalidator = ref.watch(habitProjectionInvalidatorProvider);
   return (refresh) {
     ref.invalidate(todayItemsProvider);
     ref.invalidate(habitByIdProvider(refresh.habitId));
+    final businessDate = refresh.businessDate;
+    final scheduleKind = refresh.scheduleKind;
+    if (businessDate != null && scheduleKind != null) {
+      projectionInvalidator.recordCommitted(
+        habitId: refresh.habitId,
+        date: businessDate,
+        scheduleKind: scheduleKind,
+      );
+    }
     refreshWidgetsBestEffort(widgetRefreshGateway);
   };
 });
@@ -506,10 +547,18 @@ final historicalRecordCommandsProvider = Provider<HistoricalRecordCommands>(
 final historicalRecordRefreshProvider =
     Provider<HistoricalRecordRefreshCallback>((ref) {
       final widgetRefreshGateway = ref.watch(widgetRefreshGatewayProvider);
+      final projectionInvalidator = ref.watch(
+        habitProjectionInvalidatorProvider,
+      );
       return (refresh) {
         ref.invalidate(historicalRecordProvider(refresh.key));
         ref.invalidate(todayItemsProvider);
         ref.invalidate(habitByIdProvider(refresh.key.habitId));
+        projectionInvalidator.recordCommitted(
+          habitId: refresh.key.habitId,
+          date: refresh.key.businessDate,
+          scheduleKind: refresh.scheduleKind,
+        );
         refreshWidgetsBestEffort(widgetRefreshGateway);
       };
     });
@@ -530,6 +579,7 @@ final habitManagementCommandsProvider = Provider<HabitManagementCommands>(
 final habitManagementRefreshProvider = Provider<HabitManagementRefreshCallback>(
   (ref) {
     final widgetRefreshGateway = ref.watch(widgetRefreshGatewayProvider);
+    final projectionInvalidator = ref.watch(habitProjectionInvalidatorProvider);
     return (refresh) {
       ref.invalidate(allHabitsProvider);
       for (final habitId in refresh.habitIds) {
@@ -538,10 +588,56 @@ final habitManagementRefreshProvider = Provider<HabitManagementRefreshCallback>(
       if (refresh.affectsToday) {
         ref.invalidate(todayItemsProvider);
       }
+      switch (refresh.projectionChange) {
+        case HabitManagementProjectionChange.none:
+          break;
+        case HabitManagementProjectionChange.schedule:
+          final boundary = refresh.projectionBoundary;
+          if (boundary != null) {
+            for (final habitId in refresh.habitIds) {
+              projectionInvalidator.scheduleCommitted(
+                habitId: habitId,
+                effectiveFrom: boundary,
+              );
+            }
+          }
+        case HabitManagementProjectionChange.pause:
+          final commit = refresh.pauseProjectionCommit;
+          if (commit != null) {
+            projectionInvalidator.pauseCommitted(commit);
+          }
+        case HabitManagementProjectionChange.lifecycle:
+          final boundary = refresh.projectionBoundary;
+          if (boundary != null) {
+            for (final habitId in refresh.habitIds) {
+              projectionInvalidator.lifecycleCommitted(
+                habitId: habitId,
+                from: boundary,
+              );
+            }
+          }
+        case HabitManagementProjectionChange.delete:
+          for (final habitId in refresh.habitIds) {
+            projectionInvalidator.habitDeleted(habitId);
+          }
+      }
       refreshWidgetsBestEffort(widgetRefreshGateway);
     };
   },
 );
+
+void _reportStatisticsInvalidationError(Object _, StackTrace stackTrace) {
+  FlutterError.reportError(
+    FlutterErrorDetails(
+      exception: StateError('Statistics invalidation failed.'),
+      stack: stackTrace,
+      library: 'DailyGram statistics',
+      context: ErrorDescription(
+        'while invalidating committed habit projections',
+      ),
+    ),
+  );
+}
 
 final habitManagementControllerProvider =
     ChangeNotifierProvider<HabitManagementController>((ref) {

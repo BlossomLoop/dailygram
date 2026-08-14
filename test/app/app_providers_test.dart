@@ -16,10 +16,12 @@ import 'package:dailygram/features/habits/data/drift_pause_repository.dart';
 import 'package:dailygram/features/habits/data/drift_record_repository.dart';
 import 'package:dailygram/features/habits/data/drift_schedule_repository.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
+import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/reminders/application/reminder_config_initializer.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
 import 'package:dailygram/features/statistics/data/drift_statistics_read_repository.dart';
+import 'package:dailygram/features/statistics/application/habit_projection_invalidator.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
 import 'package:dailygram/features/widgets/application/widget_refresh_gateway.dart';
 import 'package:flutter/foundation.dart';
@@ -456,13 +458,21 @@ void main() {
 
   test('all durable write refresh callbacks use one widget gateway', () async {
     final gateway = _WidgetRefreshGatewayFake();
+    final invalidator = _HabitProjectionInvalidatorFake();
     final container = ProviderContainer.test(
-      overrides: [widgetRefreshGatewayProvider.overrideWithValue(gateway)],
+      overrides: [
+        widgetRefreshGatewayProvider.overrideWithValue(gateway),
+        habitProjectionInvalidatorProvider.overrideWithValue(invalidator),
+      ],
     );
     addTearDown(container.dispose);
 
     container.read(todayRecordRefreshProvider)(
-      const TodayRecordRefresh(habitId: 'today-habit'),
+      TodayRecordRefresh(
+        habitId: 'today-habit',
+        businessDate: BusinessDate.parse('2026-08-12'),
+        scheduleKind: ScheduleKind.weekdays,
+      ),
     );
     container.read(historicalRecordRefreshProvider)(
       HistoricalRecordRefresh(
@@ -470,15 +480,118 @@ void main() {
           habitId: 'history-habit',
           businessDate: BusinessDate.parse('2026-08-11'),
         ),
+        scheduleKind: ScheduleKind.weekdays,
       ),
     );
     container.read(habitManagementRefreshProvider)(
-      HabitManagementRefresh(habitIds: const {'habit'}, affectsToday: true),
+      HabitManagementRefresh(
+        habitIds: const {'habit'},
+        affectsToday: true,
+        projectionChange: HabitManagementProjectionChange.delete,
+      ),
     );
     await Future<void>.delayed(Duration.zero);
 
     expect(gateway.calls, 3);
+    expect(invalidator.records, [
+      (
+        habitId: 'today-habit',
+        date: BusinessDate.parse('2026-08-12'),
+        scheduleKind: ScheduleKind.weekdays,
+      ),
+      (
+        habitId: 'history-habit',
+        date: BusinessDate.parse('2026-08-11'),
+        scheduleKind: ScheduleKind.weekdays,
+      ),
+    ]);
+    expect(invalidator.deleted, ['habit']);
   });
+
+  test('habit refresh emits exact schedule and lifecycle boundaries', () async {
+    final invalidator = _HabitProjectionInvalidatorFake();
+    final gateway = _WidgetRefreshGatewayFake();
+    final today = BusinessDate.parse('2026-08-14');
+    final effectiveFrom = BusinessDate.parse('2026-08-17');
+    final pause = PauseProjectionCommit(
+      habitId: 'habit',
+      startsOn: today,
+      previousEndsOn: null,
+      currentEndsOn: BusinessDate.parse('2026-08-15'),
+    );
+    var resolverCalls = 0;
+    final container = ProviderContainer.test(
+      overrides: [
+        habitProjectionInvalidatorProvider.overrideWithValue(invalidator),
+        widgetRefreshGatewayProvider.overrideWithValue(gateway),
+        businessDateResolverProvider.overrideWithValue(() async {
+          resolverCalls += 1;
+          throw StateError('post-commit date must not be resolved');
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final refresh = container.read(habitManagementRefreshProvider);
+
+    refresh(
+      HabitManagementRefresh(
+        habitIds: const {'habit'},
+        projectionChange: HabitManagementProjectionChange.pause,
+        pauseProjectionCommit: pause,
+      ),
+    );
+    refresh(
+      HabitManagementRefresh(
+        habitIds: const {'habit'},
+        projectionChange: HabitManagementProjectionChange.schedule,
+        projectionBoundary: effectiveFrom,
+      ),
+    );
+    refresh(
+      HabitManagementRefresh(
+        habitIds: const {'habit'},
+        projectionChange: HabitManagementProjectionChange.lifecycle,
+        projectionBoundary: today,
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+
+    expect(invalidator.schedules, [(habitId: 'habit', from: effectiveFrom)]);
+    expect(invalidator.pauses, [pause]);
+    expect(invalidator.lifecycles, [(habitId: 'habit', from: today)]);
+    expect(resolverCalls, 0);
+    expect(gateway.calls, 3);
+  });
+
+  test(
+    'statistics resume reports a fixed error without escaping lifecycle',
+    () async {
+      final invalidator = _HabitProjectionInvalidatorFake();
+      final container = ProviderContainer.test(
+        overrides: [
+          habitProjectionInvalidatorProvider.overrideWithValue(invalidator),
+          businessDateResolverProvider.overrideWithValue(
+            () async => throw StateError('private timezone'),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final previous = FlutterError.onError;
+      FlutterErrorDetails? reported;
+      FlutterError.onError = (details) => reported = details;
+      addTearDown(() => FlutterError.onError = previous);
+
+      await expectLater(
+        container.read(statisticsExternalResumeProvider)(),
+        completes,
+      );
+
+      expect(invalidator.external, isEmpty);
+      expect(reported?.exception, isA<StateError>());
+      expect(reported?.library, 'DailyGram statistics');
+      expect(reported.toString(), isNot(contains('private timezone')));
+    },
+  );
 
   test(
     'widget refresh failure is reported without escaping durable callback',
@@ -519,6 +632,53 @@ final class _WidgetRefreshGatewayFake implements WidgetRefreshGateway {
     final error = failure;
     if (error != null) throw error;
   }
+}
+
+final class _HabitProjectionInvalidatorFake
+    implements HabitProjectionInvalidator {
+  final records =
+      <({String habitId, BusinessDate date, ScheduleKind? scheduleKind})>[];
+  final deleted = <String>[];
+  final external = <BusinessDate>[];
+  final schedules = <({String habitId, BusinessDate from})>[];
+  final lifecycles = <({String habitId, BusinessDate from})>[];
+  final pauses = <PauseProjectionCommit>[];
+
+  @override
+  void recordCommitted({
+    required String habitId,
+    required BusinessDate date,
+    required ScheduleKind? scheduleKind,
+  }) {
+    records.add((habitId: habitId, date: date, scheduleKind: scheduleKind));
+  }
+
+  @override
+  void habitDeleted(String habitId) => deleted.add(habitId);
+
+  @override
+  void externalCurrentPeriodChanged(BusinessDate today) => external.add(today);
+
+  @override
+  void lifecycleCommitted({
+    required String habitId,
+    required BusinessDate from,
+  }) => lifecycles.add((habitId: habitId, from: from));
+
+  @override
+  void observe(Object key) {}
+
+  @override
+  void pauseCommitted(PauseProjectionCommit commit) => pauses.add(commit);
+
+  @override
+  void scheduleCommitted({
+    required String habitId,
+    required BusinessDate effectiveFrom,
+  }) => schedules.add((habitId: habitId, from: effectiveFrom));
+
+  @override
+  void unobserve(Object key) {}
 }
 
 final class _CountingAppDatabase extends AppDatabase {

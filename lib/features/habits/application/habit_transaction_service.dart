@@ -140,6 +140,8 @@ final class HabitTransactionService {
       return HabitReminderWriteMetadata(
         shouldRequestNotificationPermission: reminder?.enabled ?? false,
         generation: await _requestedGeneration(),
+        habitId: habitId,
+        scheduleEffectiveFrom: schedule.effectiveFrom,
       );
     });
   }
@@ -156,8 +158,8 @@ final class HabitTransactionService {
         throw TransactionFailure.validation(cause: scheduleReplacement);
       }
       await _editHabitDetails(request.details);
-      await switch (scheduleReplacement) {
-        null => Future<void>.value(),
+      final scheduleEffectiveFrom = await switch (scheduleReplacement) {
+        null => Future<BusinessDate?>.value(),
         ReplaceWeekdaysScheduleRequest() => _replaceWeekdaysSchedule(
           scheduleReplacement,
         ),
@@ -181,11 +183,19 @@ final class HabitTransactionService {
         shouldRequestNotificationPermission:
             shouldRequestNotificationPermission,
         generation: await _requestedGeneration(),
+        habitId: request.details.habitId,
+        scheduleEffectiveFrom: scheduleEffectiveFrom,
       );
     });
   }
 
-  Future<void> pauseHabit(PauseHabitRequest request) {
+  Future<void> pauseHabit(PauseHabitRequest request) async {
+    await pauseHabitWithProjection(request);
+  }
+
+  Future<PauseProjectionCommit> pauseHabitWithProjection(
+    PauseHabitRequest request,
+  ) {
     return _runTransaction(() async {
       final current = await _habitRepository.getById(request.habitId);
       if (current == null) {
@@ -216,10 +226,22 @@ final class HabitTransactionService {
         ),
       );
       await _pauseRepository.create(CreatePauseCommand(pause: pause));
+      return PauseProjectionCommit(
+        habitId: current.id,
+        startsOn: startsOn,
+        previousEndsOn: null,
+        currentEndsOn: null,
+      );
     });
   }
 
-  Future<void> resumeHabit(ResumeHabitRequest request) {
+  Future<void> resumeHabit(ResumeHabitRequest request) async {
+    await resumeHabitWithProjection(request);
+  }
+
+  Future<PauseProjectionCommit> resumeHabitWithProjection(
+    ResumeHabitRequest request,
+  ) {
     return _runTransaction(() async {
       final current = await _habitRepository.getById(request.habitId);
       if (current == null) {
@@ -230,11 +252,10 @@ final class HabitTransactionService {
       }
 
       final changedAtUtc = _nowUtc();
+      final openPause = await _pauseRepository.getOpen(habitId: current.id);
+      final endsOn = await _currentBusinessDate();
       await _pauseRepository.closeOpen(
-        CloseOpenPauseCommand(
-          habitId: current.id,
-          endsOn: await _currentBusinessDate(),
-        ),
+        CloseOpenPauseCommand(habitId: current.id, endsOn: endsOn),
       );
       await _habitRepository.update(
         habit_repository.UpdateHabitCommand(
@@ -246,10 +267,22 @@ final class HabitTransactionService {
           ),
         ),
       );
+      return PauseProjectionCommit(
+        habitId: current.id,
+        startsOn: openPause.startsOn,
+        previousEndsOn: openPause.endsOn,
+        currentEndsOn: endsOn,
+      );
     });
   }
 
-  Future<void> archiveHabit(ArchiveHabitRequest request) {
+  Future<void> archiveHabit(ArchiveHabitRequest request) async {
+    await archiveHabitWithProjection(request);
+  }
+
+  Future<LifecycleProjectionCommit> archiveHabitWithProjection(
+    ArchiveHabitRequest request,
+  ) {
     return _runTransaction(() async {
       final current = await _habitRepository.getById(request.habitId);
       if (current == null) {
@@ -262,7 +295,11 @@ final class HabitTransactionService {
         if (openPause.startsOn > businessDate) {
           throw TransactionFailure.conflict(cause: openPause);
         }
-        return;
+        return LifecycleProjectionCommit(
+          habitId: current.id,
+          from: null,
+          didMutate: false,
+        );
       }
       if (current.status == HabitStatus.active) {
         final coveringPause = await _pauseRepository.findOnDate(
@@ -305,10 +342,21 @@ final class HabitTransactionService {
           updatedAtUtc: changedAtUtc,
         ),
       );
+      return LifecycleProjectionCommit(
+        habitId: current.id,
+        from: businessDate,
+        didMutate: true,
+      );
     });
   }
 
-  Future<void> restoreHabit(RestoreHabitRequest request) {
+  Future<void> restoreHabit(RestoreHabitRequest request) async {
+    await restoreHabitWithProjection(request);
+  }
+
+  Future<LifecycleProjectionCommit> restoreHabitWithProjection(
+    RestoreHabitRequest request,
+  ) {
     return _runTransaction(() async {
       final current = await _habitRepository.getById(request.habitId);
       if (current == null) {
@@ -319,18 +367,20 @@ final class HabitTransactionService {
           final openPause = await _pauseRepository.getOpen(habitId: current.id);
           throw TransactionFailure.conflict(cause: openPause);
         } on TransactionNotFoundFailure {
-          return;
+          return LifecycleProjectionCommit(
+            habitId: current.id,
+            from: null,
+            didMutate: false,
+          );
         }
       }
       if (current.status != HabitStatus.archived) {
         throw TransactionFailure.conflict(cause: current.status);
       }
       final changedAtUtc = _nowUtc();
+      final businessDate = await _currentBusinessDate();
       await _pauseRepository.closeOpen(
-        CloseOpenPauseCommand(
-          habitId: current.id,
-          endsOn: await _currentBusinessDate(),
-        ),
+        CloseOpenPauseCommand(habitId: current.id, endsOn: businessDate),
       );
       await _habitRepository.update(
         habit_repository.UpdateHabitCommand(
@@ -341,6 +391,11 @@ final class HabitTransactionService {
             ),
           ),
         ),
+      );
+      return LifecycleProjectionCommit(
+        habitId: current.id,
+        from: businessDate,
+        didMutate: true,
       );
     });
   }
@@ -389,10 +444,12 @@ final class HabitTransactionService {
   }
 
   Future<void> replaceWeekdaysSchedule(ReplaceWeekdaysScheduleRequest request) {
-    return _runTransaction(() => _replaceWeekdaysSchedule(request));
+    return _runTransaction(() async {
+      await _replaceWeekdaysSchedule(request);
+    });
   }
 
-  Future<void> _replaceWeekdaysSchedule(
+  Future<BusinessDate> _replaceWeekdaysSchedule(
     ReplaceWeekdaysScheduleRequest request,
   ) async {
     final today = await _currentBusinessDate();
@@ -441,15 +498,18 @@ final class HabitTransactionService {
         replacement: replacement,
       ),
     );
+    return replacement.effectiveFrom;
   }
 
   Future<void> replaceWeeklyQuotaSchedule(
     ReplaceWeeklyQuotaScheduleRequest request,
   ) {
-    return _runTransaction(() => _replaceWeeklyQuotaSchedule(request));
+    return _runTransaction(() async {
+      await _replaceWeeklyQuotaSchedule(request);
+    });
   }
 
-  Future<void> _replaceWeeklyQuotaSchedule(
+  Future<BusinessDate> _replaceWeeklyQuotaSchedule(
     ReplaceWeeklyQuotaScheduleRequest request,
   ) async {
     final today = await _currentBusinessDate();
@@ -500,6 +560,7 @@ final class HabitTransactionService {
         replacement: replacement,
       ),
     );
+    return replacement.effectiveFrom;
   }
 
   Future<void> _editHabitDetails(EditHabitDetailsRequest request) async {
@@ -522,7 +583,13 @@ final class HabitTransactionService {
     );
   }
 
-  Future<RecordWriteResult> recordToday(TodayRecordRequest request) {
+  Future<RecordWriteResult> recordToday(TodayRecordRequest request) async {
+    return (await recordTodayWithProjection(request)).writeResult!;
+  }
+
+  Future<RecordProjectionCommit> recordTodayWithProjection(
+    TodayRecordRequest request,
+  ) {
     return _runTransaction(() async {
       if (request.writeSource == WriteSource.import) {
         throw TransactionFailure.validation(cause: request.writeSource);
@@ -557,7 +624,7 @@ final class HabitTransactionService {
         writtenAtUtc: _nowUtc(),
         writeSource: request.writeSource,
       );
-      return switch (request.action) {
+      final writeResult = await switch (request.action) {
         TodaySetValue(:final valueMilli) => _recordRepository.setValue(
           SetRecordValueCommand(context: context, valueMilli: valueMilli),
         ),
@@ -574,10 +641,24 @@ final class HabitTransactionService {
           operationId: operationId,
         ),
       };
+      return RecordProjectionCommit(
+        habitId: habit.id,
+        businessDate: businessDate,
+        scheduleKind: schedule.kind,
+        writeResult: writeResult,
+      );
     });
   }
 
-  Future<RecordWriteResult?> recordHistorical(HistoricalRecordRequest request) {
+  Future<RecordWriteResult?> recordHistorical(
+    HistoricalRecordRequest request,
+  ) async {
+    return (await recordHistoricalWithProjection(request)).writeResult;
+  }
+
+  Future<RecordProjectionCommit> recordHistoricalWithProjection(
+    HistoricalRecordRequest request,
+  ) {
     return _runTransaction(() async {
       if (request.writeSource == WriteSource.widget) {
         throw TransactionFailure.validation(
@@ -594,13 +675,27 @@ final class HabitTransactionService {
         throw TransactionFailure.notFound(cause: request.habitId);
       }
       if (request.action case HistoricalDelete()) {
+        ScheduleKind? scheduleKind;
+        try {
+          scheduleKind = (await _scheduleRepository.resolveEffective(
+            habitId: habit.id,
+            onDate: request.businessDate,
+          )).kind;
+        } on TransactionNotFoundFailure {
+          scheduleKind = null;
+        }
         await _recordRepository.delete(
           DeleteRecordCommand(
             habitId: habit.id,
             businessDate: request.businessDate,
           ),
         );
-        return null;
+        return RecordProjectionCommit(
+          habitId: habit.id,
+          businessDate: request.businessDate,
+          scheduleKind: scheduleKind,
+          writeResult: null,
+        );
       }
 
       final schedule = await _scheduleRepository.resolveEffective(
@@ -622,7 +717,7 @@ final class HabitTransactionService {
         writtenAtUtc: _nowUtc(),
         writeSource: request.writeSource,
       );
-      return switch (request.action) {
+      final writeResult = await switch (request.action) {
         HistoricalSetValue(:final valueMilli) => _recordRepository.setValue(
           SetRecordValueCommand(context: context, valueMilli: valueMilli),
         ),
@@ -635,6 +730,12 @@ final class HabitTransactionService {
           ),
         HistoricalDelete() => throw StateError('handled above'),
       };
+      return RecordProjectionCommit(
+        habitId: habit.id,
+        businessDate: request.businessDate,
+        scheduleKind: schedule.kind,
+        writeResult: writeResult,
+      );
     });
   }
 

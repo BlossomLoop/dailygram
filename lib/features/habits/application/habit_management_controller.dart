@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:dailygram/core/errors/app_failure.dart';
+import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/application/habit_form_draft.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
@@ -11,10 +12,10 @@ import 'package:flutter/foundation.dart';
 abstract interface class HabitManagementCommands {
   Future<HabitReminderWriteMetadata> create(CreateHabitRequest request);
   Future<HabitReminderWriteMetadata> edit(EditHabitRequest request);
-  Future<void> pause(PauseHabitRequest request);
-  Future<void> resume(ResumeHabitRequest request);
-  Future<void> archive(ArchiveHabitRequest request);
-  Future<void> restore(RestoreHabitRequest request);
+  Future<PauseProjectionCommit> pause(PauseHabitRequest request);
+  Future<PauseProjectionCommit> resume(ResumeHabitRequest request);
+  Future<LifecycleProjectionCommit> archive(ArchiveHabitRequest request);
+  Future<LifecycleProjectionCommit> restore(RestoreHabitRequest request);
   Future<void> reorder(ReorderHabitsRequest request);
   Future<void> delete(DeleteHabitRequest request);
 }
@@ -33,19 +34,20 @@ final class HabitTransactionCommands implements HabitManagementCommands {
       _service.editHabit(request);
 
   @override
-  Future<void> pause(PauseHabitRequest request) => _service.pauseHabit(request);
+  Future<PauseProjectionCommit> pause(PauseHabitRequest request) =>
+      _service.pauseHabitWithProjection(request);
 
   @override
-  Future<void> resume(ResumeHabitRequest request) =>
-      _service.resumeHabit(request);
+  Future<PauseProjectionCommit> resume(ResumeHabitRequest request) =>
+      _service.resumeHabitWithProjection(request);
 
   @override
-  Future<void> archive(ArchiveHabitRequest request) =>
-      _service.archiveHabit(request);
+  Future<LifecycleProjectionCommit> archive(ArchiveHabitRequest request) =>
+      _service.archiveHabitWithProjection(request);
 
   @override
-  Future<void> restore(RestoreHabitRequest request) =>
-      _service.restoreHabit(request);
+  Future<LifecycleProjectionCommit> restore(RestoreHabitRequest request) =>
+      _service.restoreHabitWithProjection(request);
 
   @override
   Future<void> reorder(ReorderHabitsRequest request) =>
@@ -87,20 +89,43 @@ final class HabitManagementRefresh {
   HabitManagementRefresh({
     Set<String> habitIds = const {},
     this.affectsToday = false,
+    this.projectionChange = HabitManagementProjectionChange.none,
+    this.projectionBoundary,
+    this.pauseProjectionCommit,
   }) : habitIds = UnmodifiableSetView(Set.of(habitIds));
 
   final Set<String> habitIds;
   final bool affectsToday;
+  final HabitManagementProjectionChange projectionChange;
+  final BusinessDate? projectionBoundary;
+  final PauseProjectionCommit? pauseProjectionCommit;
 
   @override
   bool operator ==(Object other) {
     return other is HabitManagementRefresh &&
         affectsToday == other.affectsToday &&
+        projectionChange == other.projectionChange &&
+        projectionBoundary == other.projectionBoundary &&
+        pauseProjectionCommit == other.pauseProjectionCommit &&
         setEquals(habitIds, other.habitIds);
   }
 
   @override
-  int get hashCode => Object.hashAllUnordered([affectsToday, ...habitIds]);
+  int get hashCode => Object.hash(
+    affectsToday,
+    projectionChange,
+    projectionBoundary,
+    pauseProjectionCommit,
+    Object.hashAllUnordered(habitIds),
+  );
+}
+
+enum HabitManagementProjectionChange {
+  none,
+  schedule,
+  pause,
+  lifecycle,
+  delete,
 }
 
 typedef HabitManagementRefreshCallback =
@@ -145,7 +170,12 @@ final class HabitManagementController extends ChangeNotifier {
         final request = draft.toCreateRequest(sortOrder: sortOrder);
         return _commands.create(request);
       },
-      refresh: HabitManagementRefresh(affectsToday: true),
+      refresh: (metadata) => HabitManagementRefresh(
+        habitIds: {?metadata.habitId},
+        affectsToday: true,
+        projectionChange: HabitManagementProjectionChange.schedule,
+        projectionBoundary: metadata.scheduleEffectiveFrom ?? draft.startsOn,
+      ),
     );
   }
 
@@ -201,28 +231,75 @@ final class HabitManagementController extends ChangeNotifier {
         );
         return _commands.edit(request);
       },
-      refresh: HabitManagementRefresh(habitIds: {habitId}, affectsToday: true),
+      refresh: (metadata) => HabitManagementRefresh(
+        habitIds: {habitId},
+        affectsToday: true,
+        projectionChange: replaceSchedule
+            ? HabitManagementProjectionChange.schedule
+            : HabitManagementProjectionChange.none,
+        projectionBoundary: replaceSchedule
+            ? metadata.scheduleEffectiveFrom ?? draft.startsOn
+            : null,
+      ),
     );
   }
 
-  Future<HabitManagementWriteResult> pause(String habitId) => _write(
-    action: () => _commands.pause(PauseHabitRequest(habitId: habitId)),
-    refresh: HabitManagementRefresh(habitIds: {habitId}, affectsToday: true),
+  Future<HabitManagementWriteResult> pause(String habitId) => _writeProjected(
+    action: () async {
+      final commit = await _commands.pause(PauseHabitRequest(habitId: habitId));
+      return HabitManagementRefresh(
+        habitIds: {habitId},
+        affectsToday: true,
+        projectionChange: HabitManagementProjectionChange.pause,
+        pauseProjectionCommit: commit,
+      );
+    },
   );
 
-  Future<HabitManagementWriteResult> resume(String habitId) => _write(
-    action: () => _commands.resume(ResumeHabitRequest(habitId: habitId)),
-    refresh: HabitManagementRefresh(habitIds: {habitId}, affectsToday: true),
+  Future<HabitManagementWriteResult> resume(String habitId) => _writeProjected(
+    action: () async {
+      final commit = await _commands.resume(
+        ResumeHabitRequest(habitId: habitId),
+      );
+      return HabitManagementRefresh(
+        habitIds: {habitId},
+        affectsToday: true,
+        projectionChange: HabitManagementProjectionChange.pause,
+        pauseProjectionCommit: commit,
+      );
+    },
   );
 
-  Future<HabitManagementWriteResult> archive(String habitId) => _write(
-    action: () => _commands.archive(ArchiveHabitRequest(habitId: habitId)),
-    refresh: HabitManagementRefresh(habitIds: {habitId}, affectsToday: true),
+  Future<HabitManagementWriteResult> archive(String habitId) => _writeProjected(
+    action: () async {
+      final commit = await _commands.archive(
+        ArchiveHabitRequest(habitId: habitId),
+      );
+      return HabitManagementRefresh(
+        habitIds: {habitId},
+        affectsToday: true,
+        projectionChange: commit.didMutate
+            ? HabitManagementProjectionChange.lifecycle
+            : HabitManagementProjectionChange.none,
+        projectionBoundary: commit.from,
+      );
+    },
   );
 
-  Future<HabitManagementWriteResult> restore(String habitId) => _write(
-    action: () => _commands.restore(RestoreHabitRequest(habitId: habitId)),
-    refresh: HabitManagementRefresh(habitIds: {habitId}, affectsToday: true),
+  Future<HabitManagementWriteResult> restore(String habitId) => _writeProjected(
+    action: () async {
+      final commit = await _commands.restore(
+        RestoreHabitRequest(habitId: habitId),
+      );
+      return HabitManagementRefresh(
+        habitIds: {habitId},
+        affectsToday: true,
+        projectionChange: commit.didMutate
+            ? HabitManagementProjectionChange.lifecycle
+            : HabitManagementProjectionChange.none,
+        projectionBoundary: commit.from,
+      );
+    },
   );
 
   Future<HabitManagementWriteResult> reorder(
@@ -240,21 +317,36 @@ final class HabitManagementController extends ChangeNotifier {
 
   Future<HabitManagementWriteResult> delete(String habitId) => _write(
     action: () => _commands.delete(DeleteHabitRequest(habitId: habitId)),
-    refresh: HabitManagementRefresh(habitIds: {habitId}, affectsToday: true),
+    refresh: HabitManagementRefresh(
+      habitIds: {habitId},
+      affectsToday: true,
+      projectionChange: HabitManagementProjectionChange.delete,
+    ),
   );
 
   Future<HabitManagementWriteResult> _write({
     required Future<void> Function() action,
     required HabitManagementRefresh refresh,
     HabitFormDraft? draft,
+  }) => _writeProjected(
+    action: () async {
+      await action();
+      return refresh;
+    },
+    draft: draft,
+  );
+
+  Future<HabitManagementWriteResult> _writeProjected({
+    required Future<HabitManagementRefresh> Function() action,
+    HabitFormDraft? draft,
   }) async {
     if (_writing) return HabitManagementWriteResult.busy;
     _writing = true;
     _setState(HabitManagementLoading(draft: draft));
     try {
-      await action();
+      final refresh = await action();
       _setState(const HabitManagementSuccess());
-      _refresh(refresh);
+      _refreshBestEffort(refresh);
       return HabitManagementWriteResult.success;
     } on HabitFormValidationException catch (error) {
       _setState(
@@ -290,7 +382,8 @@ final class HabitManagementController extends ChangeNotifier {
 
   Future<HabitReminderManagementWriteResult> _writeReminder({
     required Future<HabitReminderWriteMetadata> Function() action,
-    required HabitManagementRefresh refresh,
+    required HabitManagementRefresh Function(HabitReminderWriteMetadata)
+    refresh,
     required HabitFormDraft draft,
   }) async {
     if (_writing) {
@@ -303,7 +396,7 @@ final class HabitManagementController extends ChangeNotifier {
     try {
       final metadata = await action();
       _setState(HabitManagementSuccess(reminderWriteMetadata: metadata));
-      _refresh(refresh);
+      _refreshBestEffort(refresh(metadata));
       return HabitReminderManagementWriteResult(
         status: HabitManagementWriteResult.success,
         metadata: metadata,
@@ -343,6 +436,21 @@ final class HabitManagementController extends ChangeNotifier {
       );
     } finally {
       _writing = false;
+    }
+  }
+
+  void _refreshBestEffort(HabitManagementRefresh refresh) {
+    try {
+      _refresh(refresh);
+    } catch (_, stackTrace) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: StateError('Habit projection refresh failed.'),
+          stack: stackTrace,
+          library: 'DailyGram habit management',
+          context: ErrorDescription('while refreshing a committed habit'),
+        ),
+      );
     }
   }
 

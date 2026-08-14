@@ -6,6 +6,7 @@ import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
+import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
 import 'package:dailygram/features/today/domain/today_habit_item.dart';
@@ -190,7 +191,11 @@ void main() {
         await controller.record(_item(RecordType.count));
 
         expect(refreshes, [
-          TodayRecordRefresh(habitId: 'habit', businessDate: _date),
+          TodayRecordRefresh(
+            habitId: 'habit',
+            businessDate: _date,
+            scheduleKind: ScheduleKind.weekdays,
+          ),
         ]);
       },
     );
@@ -228,7 +233,13 @@ void main() {
         await controller.record(_item(RecordType.count)),
         TodayRecordWriteResult.success,
       );
-      expect(refreshes, [const TodayRecordRefresh(habitId: 'habit')]);
+      expect(refreshes, [
+        TodayRecordRefresh(
+          habitId: 'habit',
+          businessDate: _date,
+          scheduleKind: ScheduleKind.weekdays,
+        ),
+      ]);
     });
 
     test(
@@ -246,14 +257,20 @@ void main() {
           },
         );
         final item = _item(RecordType.count, valueMilli: 2000);
-        final controller = _controller(commands: commands);
+        final refreshes = <TodayRecordRefresh>[];
+        final controller = _controller(
+          commands: commands,
+          refresh: refreshes.add,
+        );
 
         expect(await controller.record(item), TodayRecordWriteResult.failure);
+        expect(refreshes, isEmpty);
         expect(controller.failureFor('habit'), same(failure));
         expect(controller.isPending('habit'), isFalse);
         expect(item.valueMilli, 2000);
 
         expect(await controller.record(item), TodayRecordWriteResult.success);
+        expect(refreshes, hasLength(1));
         expect(commands.requests, hasLength(2));
         expect(controller.failureFor('habit'), isNull);
       },
@@ -376,10 +393,17 @@ final class _FakeCommands implements TodayRecordCommands {
   final List<TodayRecordRequest> requests = [];
 
   @override
-  Future<RecordWriteResult> record(TodayRecordRequest request) {
+  Future<RecordProjectionCommit> record(TodayRecordRequest request) async {
     requests.add(request);
-    return onRecord?.call(request) ??
-        Future.value(_writeResult(request.habitId));
+    final result =
+        await (onRecord?.call(request) ??
+            Future.value(_writeResult(request.habitId)));
+    return RecordProjectionCommit(
+      habitId: request.habitId,
+      businessDate: result.record?.businessDate ?? _date,
+      scheduleKind: ScheduleKind.weekdays,
+      writeResult: result,
+    );
   }
 }
 

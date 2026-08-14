@@ -5,6 +5,7 @@ import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
+import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,7 +74,9 @@ void main() {
       );
 
       expect(commands.requests.single.action, isA<HistoricalDelete>());
-      expect(refreshes, [HistoricalRecordRefresh(key: _key)]);
+      expect(refreshes, [
+        HistoricalRecordRefresh(key: _key, scheduleKind: ScheduleKind.weekdays),
+      ]);
     });
 
     test('ignores a duplicate write while the same date is pending', () async {
@@ -106,12 +109,14 @@ void main() {
             return _writeResult();
           },
         );
-        final controller = _controller(commands);
+        final refreshes = <HistoricalRecordRefresh>[];
+        final controller = _controller(commands, refresh: refreshes.add);
 
         expect(
           await controller.setValue(_key, 2000),
           HistoricalRecordWriteResult.failure,
         );
+        expect(refreshes, isEmpty);
         expect(controller.failureFor(_key), same(failure));
         expect(controller.isPending(_key), isFalse);
 
@@ -119,6 +124,7 @@ void main() {
           await controller.setValue(_key, 2000),
           HistoricalRecordWriteResult.success,
         );
+        expect(refreshes, hasLength(1));
         expect(controller.failureFor(_key), isNull);
       },
     );
@@ -185,9 +191,16 @@ final class _CommandsFake implements HistoricalRecordCommands {
   final List<HistoricalRecordRequest> requests = [];
 
   @override
-  Future<RecordWriteResult?> record(HistoricalRecordRequest request) {
+  Future<RecordProjectionCommit> record(HistoricalRecordRequest request) async {
     requests.add(request);
-    return onRecord?.call(request) ?? Future.value(_writeResult());
+    final result =
+        await (onRecord?.call(request) ?? Future.value(_writeResult()));
+    return RecordProjectionCommit(
+      habitId: request.habitId,
+      businessDate: request.businessDate,
+      scheduleKind: ScheduleKind.weekdays,
+      writeResult: result,
+    );
   }
 }
 

@@ -1,16 +1,74 @@
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
+import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
+import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/reminders/application/reminder_form_draft.dart';
 
 final class HabitReminderWriteMetadata {
   const HabitReminderWriteMetadata({
     required this.shouldRequestNotificationPermission,
     required this.generation,
+    this.habitId,
+    this.scheduleEffectiveFrom,
   });
 
   final bool shouldRequestNotificationPermission;
   final int generation;
+  final String? habitId;
+  final BusinessDate? scheduleEffectiveFrom;
+}
+
+final class RecordProjectionCommit {
+  const RecordProjectionCommit({
+    required this.habitId,
+    required this.businessDate,
+    required this.scheduleKind,
+    required this.writeResult,
+  });
+
+  final String habitId;
+  final BusinessDate businessDate;
+  final ScheduleKind? scheduleKind;
+  final RecordWriteResult? writeResult;
+}
+
+final class PauseProjectionCommit {
+  const PauseProjectionCommit({
+    required this.habitId,
+    required this.startsOn,
+    required this.previousEndsOn,
+    required this.currentEndsOn,
+  });
+
+  final String habitId;
+  final BusinessDate startsOn;
+  final BusinessDate? previousEndsOn;
+  final BusinessDate? currentEndsOn;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PauseProjectionCommit &&
+      habitId == other.habitId &&
+      startsOn == other.startsOn &&
+      previousEndsOn == other.previousEndsOn &&
+      currentEndsOn == other.currentEndsOn;
+
+  @override
+  int get hashCode =>
+      Object.hash(habitId, startsOn, previousEndsOn, currentEndsOn);
+}
+
+final class LifecycleProjectionCommit {
+  const LifecycleProjectionCommit({
+    required this.habitId,
+    required this.from,
+    required this.didMutate,
+  });
+
+  final String habitId;
+  final BusinessDate? from;
+  final bool didMutate;
 }
 
 sealed class InitialScheduleDraft {

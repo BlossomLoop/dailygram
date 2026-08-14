@@ -10,6 +10,7 @@ import 'package:dailygram/features/anniversaries/domain/anniversary_occurrence.d
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
+import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
 import 'package:dailygram/features/today/domain/today_habit_item.dart';
@@ -643,10 +644,17 @@ final class _CommandsFake implements TodayRecordCommands {
   final List<TodayRecordRequest> requests = [];
 
   @override
-  Future<RecordWriteResult> record(TodayRecordRequest request) {
+  Future<RecordProjectionCommit> record(TodayRecordRequest request) async {
     requests.add(request);
-    return onRecord?.call(request) ??
-        Future.value(_writeResult(request.habitId));
+    final result =
+        await (onRecord?.call(request) ??
+            Future.value(_writeResult(request.habitId)));
+    return RecordProjectionCommit(
+      habitId: request.habitId,
+      businessDate: result.record?.businessDate ?? BusinessDate(2026, 8, 2),
+      scheduleKind: ScheduleKind.weekdays,
+      writeResult: result,
+    );
   }
 }
 

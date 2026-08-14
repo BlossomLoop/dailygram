@@ -5,12 +5,12 @@ import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
-import 'package:dailygram/features/habits/domain/record_repository.dart';
+import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/today/domain/today_habit_item.dart';
 import 'package:flutter/foundation.dart';
 
 abstract interface class TodayRecordCommands {
-  Future<RecordWriteResult> record(TodayRecordRequest request);
+  Future<RecordProjectionCommit> record(TodayRecordRequest request);
 }
 
 final class HabitTransactionTodayRecordCommands implements TodayRecordCommands {
@@ -19,25 +19,31 @@ final class HabitTransactionTodayRecordCommands implements TodayRecordCommands {
   final HabitTransactionService _service;
 
   @override
-  Future<RecordWriteResult> record(TodayRecordRequest request) =>
-      _service.recordToday(request);
+  Future<RecordProjectionCommit> record(TodayRecordRequest request) =>
+      _service.recordTodayWithProjection(request);
 }
 
 final class TodayRecordRefresh {
-  const TodayRecordRefresh({required this.habitId, this.businessDate});
+  const TodayRecordRefresh({
+    required this.habitId,
+    this.businessDate,
+    this.scheduleKind,
+  });
 
   final String habitId;
   final BusinessDate? businessDate;
+  final ScheduleKind? scheduleKind;
 
   @override
   bool operator ==(Object other) {
     return other is TodayRecordRefresh &&
         habitId == other.habitId &&
-        businessDate == other.businessDate;
+        businessDate == other.businessDate &&
+        scheduleKind == other.scheduleKind;
   }
 
   @override
-  int get hashCode => Object.hash(habitId, businessDate);
+  int get hashCode => Object.hash(habitId, businessDate, scheduleKind);
 }
 
 typedef TodayRecordRefreshCallback = void Function(TodayRecordRefresh refresh);
@@ -149,7 +155,8 @@ final class TodayRecordController extends ChangeNotifier {
         _refresh(
           TodayRecordRefresh(
             habitId: habitId,
-            businessDate: result.record?.businessDate,
+            businessDate: result.businessDate,
+            scheduleKind: result.scheduleKind,
           ),
         );
       } catch (error, stackTrace) {

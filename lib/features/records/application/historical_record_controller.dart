@@ -4,7 +4,7 @@ import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
-import 'package:dailygram/features/habits/domain/record_repository.dart';
+import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:flutter/foundation.dart';
 
 final class HistoricalRecordKey {
@@ -28,7 +28,7 @@ final class HistoricalRecordKey {
 }
 
 abstract interface class HistoricalRecordCommands {
-  Future<RecordWriteResult?> record(HistoricalRecordRequest request);
+  Future<RecordProjectionCommit> record(HistoricalRecordRequest request);
 }
 
 final class HabitTransactionHistoricalRecordCommands
@@ -38,22 +38,25 @@ final class HabitTransactionHistoricalRecordCommands
   final HabitTransactionService _service;
 
   @override
-  Future<RecordWriteResult?> record(HistoricalRecordRequest request) =>
-      _service.recordHistorical(request);
+  Future<RecordProjectionCommit> record(HistoricalRecordRequest request) =>
+      _service.recordHistoricalWithProjection(request);
 }
 
 final class HistoricalRecordRefresh {
-  const HistoricalRecordRefresh({required this.key});
+  const HistoricalRecordRefresh({required this.key, this.scheduleKind});
 
   final HistoricalRecordKey key;
+  final ScheduleKind? scheduleKind;
 
   @override
   bool operator ==(Object other) {
-    return other is HistoricalRecordRefresh && key == other.key;
+    return other is HistoricalRecordRefresh &&
+        key == other.key &&
+        scheduleKind == other.scheduleKind;
   }
 
   @override
-  int get hashCode => key.hashCode;
+  int get hashCode => Object.hash(key, scheduleKind);
 }
 
 typedef HistoricalRecordRefreshCallback =
@@ -122,7 +125,7 @@ final class HistoricalRecordController extends ChangeNotifier {
 
     try {
       final deviceTime = await _deviceTimeContextSource.current();
-      await _commands.record(
+      final commit = await _commands.record(
         HistoricalRecordRequest(
           habitId: key.habitId,
           businessDate: key.businessDate,
@@ -133,7 +136,9 @@ final class HistoricalRecordController extends ChangeNotifier {
         ),
       );
       try {
-        _refresh(HistoricalRecordRefresh(key: key));
+        _refresh(
+          HistoricalRecordRefresh(key: key, scheduleKind: commit.scheduleKind),
+        );
       } catch (error, stackTrace) {
         FlutterError.reportError(
           FlutterErrorDetails(

@@ -657,18 +657,49 @@ final class _CommandsFake implements HabitManagementCommands {
   final List<String> calls = [];
 
   @override
-  Future<void> pause(PauseHabitRequest request) async {
+  Future<PauseProjectionCommit> pause(PauseHabitRequest request) async {
     await _record('pause');
     onPause?.call();
     await (pauseCompleter?.future ?? Future<void>.value());
+    return PauseProjectionCommit(
+      habitId: request.habitId,
+      startsOn: BusinessDate(2026, 8, 1),
+      previousEndsOn: null,
+      currentEndsOn: null,
+    );
   }
 
   @override
-  Future<void> resume(ResumeHabitRequest request) => _record('resume');
+  Future<PauseProjectionCommit> resume(ResumeHabitRequest request) async {
+    await _record('resume');
+    return PauseProjectionCommit(
+      habitId: request.habitId,
+      startsOn: BusinessDate(2026, 8, 1),
+      previousEndsOn: null,
+      currentEndsOn: BusinessDate(2026, 8, 2),
+    );
+  }
+
   @override
-  Future<void> archive(ArchiveHabitRequest request) => _record('archive');
+  Future<LifecycleProjectionCommit> archive(ArchiveHabitRequest request) async {
+    await _record('archive');
+    return LifecycleProjectionCommit(
+      habitId: request.habitId,
+      from: BusinessDate(2026, 8, 1),
+      didMutate: true,
+    );
+  }
+
   @override
-  Future<void> restore(RestoreHabitRequest request) => _record('restore');
+  Future<LifecycleProjectionCommit> restore(RestoreHabitRequest request) async {
+    await _record('restore');
+    return LifecycleProjectionCommit(
+      habitId: request.habitId,
+      from: BusinessDate(2026, 8, 1),
+      didMutate: true,
+    );
+  }
+
   @override
   Future<void> delete(DeleteHabitRequest request) async {
     calls.add('delete');

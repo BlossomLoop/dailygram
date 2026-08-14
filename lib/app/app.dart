@@ -38,6 +38,7 @@ class _DailyGramAppState extends ConsumerState<DailyGramApp>
 
   void _coordinateReminderLifecycle() {
     unawaited(ref.read(reminderLifecycleResumeProvider)());
+    unawaited(ref.read(statisticsExternalResumeProvider)());
     refreshWidgetsBestEffort(ref.read(widgetRefreshGatewayProvider));
   }
 

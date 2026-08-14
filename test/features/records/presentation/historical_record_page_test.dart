@@ -8,6 +8,7 @@ import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/features/habits/application/habit_commands.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
+import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
 import 'package:dailygram/features/records/presentation/historical_record_page.dart';
@@ -382,9 +383,15 @@ final class _CommandsFake implements HistoricalRecordCommands {
   final List<HistoricalRecordRequest> requests = [];
 
   @override
-  Future<RecordWriteResult?> record(HistoricalRecordRequest request) {
+  Future<RecordProjectionCommit> record(HistoricalRecordRequest request) async {
     requests.add(request);
-    return onRecord?.call(request) ?? Future.value(null);
+    final result = await (onRecord?.call(request) ?? Future.value(null));
+    return RecordProjectionCommit(
+      habitId: request.habitId,
+      businessDate: request.businessDate,
+      scheduleKind: ScheduleKind.weekdays,
+      writeResult: result,
+    );
   }
 }
 

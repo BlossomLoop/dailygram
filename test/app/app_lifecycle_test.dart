@@ -13,6 +13,7 @@ void main() {
     tester,
   ) async {
     var resumeCalls = 0;
+    var statisticsResumeCalls = 0;
     final widgetGateway = _WidgetRefreshGatewayFake();
     final router = GoRouter(
       initialLocation: '/',
@@ -29,6 +30,9 @@ void main() {
           reminderLifecycleResumeProvider.overrideWithValue(() async {
             resumeCalls += 1;
           }),
+          statisticsExternalResumeProvider.overrideWithValue(() async {
+            statisticsResumeCalls += 1;
+          }),
           widgetRefreshGatewayProvider.overrideWithValue(widgetGateway),
         ],
         child: DailyGramApp(router: router),
@@ -38,16 +42,19 @@ void main() {
 
     expect(resumeCalls, 1);
     expect(widgetGateway.calls, 1);
+    expect(statisticsResumeCalls, 1);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
     expect(resumeCalls, 1);
     expect(widgetGateway.calls, 1);
+    expect(statisticsResumeCalls, 1);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(resumeCalls, 2);
     expect(widgetGateway.calls, 2);
+    expect(statisticsResumeCalls, 2);
 
     await tester.pumpWidget(const SizedBox.shrink());
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -55,6 +62,7 @@ void main() {
     await tester.pump();
     expect(resumeCalls, 2);
     expect(widgetGateway.calls, 2);
+    expect(statisticsResumeCalls, 2);
   });
 }
 

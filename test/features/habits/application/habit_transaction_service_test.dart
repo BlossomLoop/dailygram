@@ -135,6 +135,8 @@ void main() {
       expect(result.shouldRequestNotificationPermission, isTrue);
       expect(result.generation, await _requestedGeneration(database));
       expect(result.generation, greaterThan(0));
+      expect(result.habitId, 'habit-1');
+      expect(result.scheduleEffectiveFrom, today);
     },
   );
 
@@ -188,6 +190,8 @@ void main() {
       );
       expect(result.shouldRequestNotificationPermission, isTrue);
       expect(result.generation, await _requestedGeneration(database));
+      expect(result.habitId, 'habit-1');
+      expect(result.scheduleEffectiveFrom, isNull);
     },
   );
 
@@ -246,11 +250,14 @@ void main() {
           .map((row) => row.read<int>('requested_generation'))
           .getSingle();
 
-      final result = await service.recordToday(
+      final commit = await service.recordTodayWithProjection(
         _todaySetRequest('habit-1', valueMilli: 10000),
       );
+      final result = commit.writeResult!;
 
       expect(result.record?.isComplete, isTrue);
+      expect(commit.businessDate, today);
+      expect(commit.scheduleKind, ScheduleKind.weekdays);
       expect(
         await database
             .customSelect(
@@ -765,6 +772,35 @@ void main() {
       ),
     );
 
+    expect(await _countRows(database, 'habit_records'), 0);
+  });
+
+  test('historical delete removes an anomalous pre-schedule record', () async {
+    await service.createHabit(_createRequest(startsOn: today));
+    final anomalousDate = today.addDays(-1);
+    await database.customStatement(
+      '''
+        INSERT INTO habit_records
+          (habit_id, business_date, value_milli, is_complete, timezone_id,
+           utc_offset_minutes, created_at_utc, updated_at_utc, write_source)
+        VALUES ('habit-1', ?, 1000, 1, 'Asia/Shanghai', 480, 1, 1, 'import')
+      ''',
+      [anomalousDate.toString()],
+    );
+
+    final commit = await service.recordHistoricalWithProjection(
+      HistoricalRecordRequest(
+        habitId: 'habit-1',
+        businessDate: anomalousDate,
+        timezoneId: 'Asia/Shanghai',
+        utcOffsetMinutes: 480,
+        writeSource: WriteSource.app,
+        action: HistoricalDelete(),
+      ),
+    );
+
+    expect(commit.scheduleKind, isNull);
+    expect(commit.businessDate, anomalousDate);
     expect(await _countRows(database, 'habit_records'), 0);
   });
 
@@ -1926,9 +1962,20 @@ void main() {
       nextId: _IdQueue(['pause-injected']).next,
     );
 
-    await service.pauseHabit(const PauseHabitRequest(habitId: 'habit-pause'));
+    final commit = await service.pauseHabitWithProjection(
+      const PauseHabitRequest(habitId: 'habit-pause'),
+    );
 
     final paused = await habitRepository.getById(active.id);
+    expect(
+      commit,
+      PauseProjectionCommit(
+        habitId: active.id,
+        startsOn: today,
+        previousEndsOn: null,
+        currentEndsOn: null,
+      ),
+    );
     expect(paused?.status, HabitStatus.paused);
     expect(paused?.updatedAtUtc, nowUtc);
     expect(
@@ -2051,11 +2098,20 @@ void main() {
     );
     await pauseRepository.create(CreatePauseCommand(pause: openPause));
 
-    await service.resumeHabit(
+    final commit = await service.resumeHabitWithProjection(
       const ResumeHabitRequest(habitId: 'habit-resume'),
     );
 
     final resumed = await habitRepository.getById(paused.id);
+    expect(
+      commit,
+      PauseProjectionCommit(
+        habitId: paused.id,
+        startsOn: openPause.startsOn,
+        previousEndsOn: null,
+        currentEndsOn: today,
+      ),
+    );
     expect(resumed?.status, HabitStatus.active);
     expect(resumed?.updatedAtUtc, nowUtc);
     expect(
@@ -2439,8 +2495,12 @@ void main() {
   test('archive active habit opens a lifecycle pause on today', () async {
     await service.createHabit(_createRequest(startsOn: today));
 
-    await service.archiveHabit(const ArchiveHabitRequest(habitId: 'habit-1'));
+    final commit = await service.archiveHabitWithProjection(
+      const ArchiveHabitRequest(habitId: 'habit-1'),
+    );
 
+    expect(commit.didMutate, isTrue);
+    expect(commit.from, today);
     expect(
       (await habitRepository.getById('habit-1'))?.status,
       HabitStatus.archived,
@@ -2472,8 +2532,12 @@ void main() {
     );
     await pauseRepository.create(CreatePauseCommand(pause: openPause));
 
-    await service.archiveHabit(ArchiveHabitRequest(habitId: archived.id));
+    final commit = await service.archiveHabitWithProjection(
+      ArchiveHabitRequest(habitId: archived.id),
+    );
 
+    expect(commit.didMutate, isFalse);
+    expect(commit.from, isNull);
     expect(await habitRepository.getById(archived.id), archived);
     expect(await pauseRepository.getOpen(habitId: archived.id), openPause);
   });
@@ -2742,8 +2806,12 @@ void main() {
     );
     await pauseRepository.create(CreatePauseCommand(pause: archivePause));
 
-    await service.restoreHabit(RestoreHabitRequest(habitId: archived.id));
+    final commit = await service.restoreHabitWithProjection(
+      RestoreHabitRequest(habitId: archived.id),
+    );
 
+    expect(commit.didMutate, isTrue);
+    expect(commit.from, today);
     expect(
       await habitRepository.getById(archived.id),
       archived.copyWith(status: HabitStatus.active, updatedAtUtc: nowUtc),
@@ -2769,7 +2837,11 @@ void main() {
       habit_repository.CreateHabitCommand(habit: paused),
     );
 
-    await service.restoreHabit(RestoreHabitRequest(habitId: active.id));
+    final commit = await service.restoreHabitWithProjection(
+      RestoreHabitRequest(habitId: active.id),
+    );
+    expect(commit.didMutate, isFalse);
+    expect(commit.from, isNull);
     expect(await habitRepository.getById(active.id), active);
 
     await expectLater(

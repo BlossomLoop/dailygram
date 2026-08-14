@@ -435,11 +435,11 @@ git commit -m "feat(statistics): add consistent batch snapshots" -m "Co-authored
 - Modify: `lib/features/habits/application/habit_management_controller.dart`
 - Modify: `lib/features/today/application/today_record_controller.dart`
 
-- [ ] **Step 1: Write segment-store RED tests**
+- [x] **Step 1: Write segment-store RED tests**
 
 Build three month segments where a streak crosses both boundaries. Assert segment fold equals full-history projection, a record edit reloads only its month plus an adjacent quota boundary, a schedule edit invalidates from effective month, stale async generation cannot overwrite newer data, and disposing a habit drops its entries.
 
-- [ ] **Step 2: Write invalidation-matrix RED tests**
+- [x] **Step 2: Write invalidation-matrix RED tests**
 
 Freeze `ProjectionMutation.record/schedule/pause/archiveRestore/delete/externalResume` and exact affected keys. Example:
 
@@ -450,11 +450,11 @@ expect(
 );
 ```
 
-- [ ] **Step 3: Verify RED**
+- [x] **Step 3: Verify RED**
 
 Run the two new tests. Expected: store/invalidator missing.
 
-- [ ] **Step 4: Implement immutable segments and one invalidation port**
+- [x] **Step 4: Implement immutable segments and one invalidation port**
 
 Store entries by `(habitId, year, month)` and attach a monotonic generation. Mutation callbacks call the invalidator only after committed writes. App resume calls `invalidateExternalCurrentPeriod` so native Widget writes refresh indexed-stack pages; it must not scan all historical months.
 
@@ -477,11 +477,11 @@ Future<T?> guardedLoad<T>(Future<T> Function() load) async {
 }
 ```
 
-- [ ] **Step 5: Verify controller and lifecycle GREEN**
+- [x] **Step 5: Verify controller and lifecycle GREEN**
 
 Run store/invalidator tests plus Today, historical-record, habit-management and app-lifecycle tests. Assert every successful path emits once, every failed/rolled-back path emits zero times, and resume invalidates current observed keys.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add lib/features/statistics lib/app lib/features/records lib/features/habits lib/features/today test/features/statistics test/app test/features/records test/features/habits test/features/today

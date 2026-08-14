@@ -8,6 +8,7 @@ import 'package:dailygram/features/habits/application/habit_form_draft.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_repository.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -100,7 +101,14 @@ void main() {
       container.read(habitManagementControllerProvider).state,
       isA<HabitManagementSuccess>(),
     );
-    expect(refreshes, [HabitManagementRefresh(affectsToday: true)]);
+    expect(refreshes, [
+      HabitManagementRefresh(
+        habitIds: {'created-habit'},
+        affectsToday: true,
+        projectionChange: HabitManagementProjectionChange.schedule,
+        projectionBoundary: draft.startsOn,
+      ),
+    ]);
   });
 
   test(
@@ -172,7 +180,12 @@ void main() {
 
     expect(service.combinedEditCalls, 1);
     expect(refreshes, [
-      HabitManagementRefresh(habitIds: {'habit-1'}, affectsToday: true),
+      HabitManagementRefresh(
+        habitIds: {'habit-1'},
+        affectsToday: true,
+        projectionChange: HabitManagementProjectionChange.schedule,
+        projectionBoundary: _draft().startsOn,
+      ),
     ]);
   });
 
@@ -205,16 +218,50 @@ void main() {
       expect(service.reorderCalls, 1);
       expect(service.deleteCalls, 1);
       expect(refreshes, [
-        HabitManagementRefresh(habitIds: {'habit-1'}, affectsToday: true),
-        HabitManagementRefresh(habitIds: {'habit-1'}, affectsToday: true),
-        HabitManagementRefresh(habitIds: {'habit-1'}, affectsToday: true),
-        HabitManagementRefresh(habitIds: {'habit-1'}, affectsToday: true),
-        HabitManagementRefresh(habitIds: {'habit-1'}, affectsToday: true),
+        HabitManagementRefresh(
+          habitIds: {'habit-1'},
+          affectsToday: true,
+          projectionChange: HabitManagementProjectionChange.schedule,
+          projectionBoundary: draft.startsOn,
+        ),
+        HabitManagementRefresh(
+          habitIds: {'habit-1'},
+          affectsToday: true,
+          projectionChange: HabitManagementProjectionChange.pause,
+          pauseProjectionCommit: PauseProjectionCommit(
+            habitId: 'habit-1',
+            startsOn: BusinessDate(2026, 8, 14),
+            previousEndsOn: null,
+            currentEndsOn: null,
+          ),
+        ),
+        HabitManagementRefresh(
+          habitIds: {'habit-1'},
+          affectsToday: true,
+          projectionChange: HabitManagementProjectionChange.pause,
+          pauseProjectionCommit: PauseProjectionCommit(
+            habitId: 'habit-1',
+            startsOn: BusinessDate(2026, 8, 14),
+            previousEndsOn: null,
+            currentEndsOn: BusinessDate(2026, 8, 15),
+          ),
+        ),
+        for (var index = 0; index < 2; index += 1)
+          HabitManagementRefresh(
+            habitIds: {'habit-1'},
+            affectsToday: true,
+            projectionChange: HabitManagementProjectionChange.lifecycle,
+            projectionBoundary: BusinessDate(2026, 8, 14),
+          ),
         HabitManagementRefresh(
           habitIds: {'habit-2', 'habit-1'},
           affectsToday: true,
         ),
-        HabitManagementRefresh(habitIds: {'habit-1'}, affectsToday: true),
+        HabitManagementRefresh(
+          habitIds: {'habit-1'},
+          affectsToday: true,
+          projectionChange: HabitManagementProjectionChange.delete,
+        ),
       ]);
     },
   );
@@ -239,6 +286,92 @@ void main() {
       expect(state.failure.userMessage, isNot(contains('database-path')));
     },
   );
+
+  test('refresh failure cannot reclassify a committed write', () async {
+    final service = _HabitManagementCommandsFake();
+    final container = _container(
+      service,
+      (_) => throw StateError('private projection failure'),
+    );
+    final previous = FlutterError.onError;
+    FlutterErrorDetails? reported;
+    FlutterError.onError = (details) => reported = details;
+    addTearDown(() => FlutterError.onError = previous);
+
+    final result = await container
+        .read(habitManagementControllerProvider)
+        .delete('habit-1');
+
+    expect(result, HabitManagementWriteResult.success);
+    expect(service.deleteCalls, 1);
+    expect(
+      container.read(habitManagementControllerProvider).state,
+      isA<HabitManagementSuccess>(),
+    );
+    expect(reported?.exception, isA<StateError>());
+    expect(reported?.library, 'DailyGram habit management');
+    expect(reported.toString(), isNot(contains('private projection failure')));
+  });
+
+  test('a failed projected write emits no refresh', () async {
+    const failure = StorageFailure(
+      code: 'pause_failed',
+      userMessage: 'Unable to pause habit.',
+    );
+    final service = _HabitManagementCommandsFake()..pauseError = failure;
+    final refreshes = <HabitManagementRefresh>[];
+    final container = _container(service, refreshes.add);
+
+    final result = await container
+        .read(habitManagementControllerProvider)
+        .pause('habit-1');
+
+    expect(result, HabitManagementWriteResult.failure);
+    expect(service.pauseCalls, 1);
+    expect(refreshes, isEmpty);
+  });
+
+  test('failed schedule lifecycle and delete writes emit no refresh', () async {
+    const failure = StorageFailure(
+      code: 'write_rolled_back',
+      userMessage: 'Unable to save habit.',
+    );
+
+    Future<void> expectNoRefresh({
+      required _HabitManagementCommandsFake service,
+      required Future<HabitManagementWriteResult> Function(
+        HabitManagementController controller,
+      )
+      action,
+    }) async {
+      final refreshes = <HabitManagementRefresh>[];
+      final container = _container(service, refreshes.add);
+      addTearDown(container.dispose);
+
+      expect(
+        await action(container.read(habitManagementControllerProvider)),
+        HabitManagementWriteResult.failure,
+      );
+      expect(refreshes, isEmpty);
+    }
+
+    await expectNoRefresh(
+      service: _HabitManagementCommandsFake()..editError = failure,
+      action: (controller) => controller.edit(
+        habitId: 'habit-1',
+        draft: _draft(),
+        replaceSchedule: true,
+      ),
+    );
+    await expectNoRefresh(
+      service: _HabitManagementCommandsFake()..archiveError = failure,
+      action: (controller) => controller.archive('habit-1'),
+    );
+    await expectNoRefresh(
+      service: _HabitManagementCommandsFake()..deleteError = failure,
+      action: (controller) => controller.delete('habit-1'),
+    );
+  });
 }
 
 ProviderContainer _container(
@@ -300,6 +433,10 @@ final class _HabitRepositoryFake implements HabitRepository {
 final class _HabitManagementCommandsFake implements HabitManagementCommands {
   Future<void>? createResult;
   Object? createError;
+  Object? editError;
+  Object? pauseError;
+  Object? archiveError;
+  Object? deleteError;
   var createCalls = 0;
   var combinedEditCalls = 0;
   var pauseCalls = 0;
@@ -314,36 +451,76 @@ final class _HabitManagementCommandsFake implements HabitManagementCommands {
     createCalls += 1;
     if (createError case final error?) throw error;
     await createResult;
-    return const HabitReminderWriteMetadata(
+    return HabitReminderWriteMetadata(
       shouldRequestNotificationPermission: false,
       generation: 0,
+      habitId: 'created-habit',
+      scheduleEffectiveFrom: BusinessDate(2026, 8, 3),
     );
   }
 
   @override
   Future<HabitReminderWriteMetadata> edit(EditHabitRequest request) async {
     combinedEditCalls += 1;
-    return const HabitReminderWriteMetadata(
+    if (editError case final error?) throw error;
+    return HabitReminderWriteMetadata(
       shouldRequestNotificationPermission: false,
       generation: 0,
+      habitId: 'habit-1',
+      scheduleEffectiveFrom: BusinessDate(2026, 8, 3),
     );
   }
 
   @override
-  Future<void> pause(PauseHabitRequest request) async => pauseCalls += 1;
+  Future<PauseProjectionCommit> pause(PauseHabitRequest request) async {
+    pauseCalls += 1;
+    if (pauseError case final error?) throw error;
+    return PauseProjectionCommit(
+      habitId: request.habitId,
+      startsOn: BusinessDate(2026, 8, 14),
+      previousEndsOn: null,
+      currentEndsOn: null,
+    );
+  }
 
   @override
-  Future<void> resume(ResumeHabitRequest request) async => resumeCalls += 1;
+  Future<PauseProjectionCommit> resume(ResumeHabitRequest request) async {
+    resumeCalls += 1;
+    return PauseProjectionCommit(
+      habitId: request.habitId,
+      startsOn: BusinessDate(2026, 8, 14),
+      previousEndsOn: null,
+      currentEndsOn: BusinessDate(2026, 8, 15),
+    );
+  }
 
   @override
-  Future<void> archive(ArchiveHabitRequest request) async => archiveCalls += 1;
+  Future<LifecycleProjectionCommit> archive(ArchiveHabitRequest request) async {
+    archiveCalls += 1;
+    if (archiveError case final error?) throw error;
+    return LifecycleProjectionCommit(
+      habitId: request.habitId,
+      from: BusinessDate(2026, 8, 14),
+      didMutate: true,
+    );
+  }
 
   @override
-  Future<void> restore(RestoreHabitRequest request) async => restoreCalls += 1;
+  Future<LifecycleProjectionCommit> restore(RestoreHabitRequest request) async {
+    restoreCalls += 1;
+    return LifecycleProjectionCommit(
+      habitId: request.habitId,
+      from: BusinessDate(2026, 8, 14),
+      didMutate: true,
+    );
+  }
 
   @override
   Future<void> reorder(ReorderHabitsRequest request) async => reorderCalls += 1;
 
   @override
-  Future<void> delete(DeleteHabitRequest request) async => deleteCalls += 1;
+  Future<void> delete(DeleteHabitRequest request) async {
+    deleteCalls += 1;
+    if (deleteError case final error?) throw error;
+  }
 }

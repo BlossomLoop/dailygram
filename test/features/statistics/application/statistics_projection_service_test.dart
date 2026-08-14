@@ -1,5 +1,6 @@
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/statistics/application/statistics_projection_service.dart';
+import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/statistics/domain/statistics_projection.dart';
 import 'package:dailygram/features/statistics/domain/statistics_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -238,6 +239,100 @@ void main() {
     expect(point.rawValueMilli, 2500);
     expect(point.effectiveTargetValueMilli, 1000);
   });
+
+  test('trend closes future points without marking them missed', () {
+    final fixtureCase = cases.first;
+    final point = service
+        .projectTrend(
+          snapshot: fixtureCase.snapshot,
+          habitId: 'boolean',
+          key: StatisticsPeriodKey(
+            period: StatisticsPeriod.week,
+            anchorBusinessDate: BusinessDate.parse('2026-08-10'),
+          ),
+          asOf: BusinessDate.parse('2026-08-12'),
+        )
+        .singleWhere(
+          (value) => value.businessDate == BusinessDate.parse('2026-08-13'),
+        );
+
+    expect(point.future, isTrue);
+    expect(point.eligible, isFalse);
+    expect(point.effectiveTargetValueMilli, isNull);
+    expect(point.complete, isFalse);
+  });
+
+  test(
+    'overview keeps aggregate active-only and projects every habit once',
+    () {
+      final fixtureCase = cases.first;
+      final habits = fixtureCase.snapshot.habits.indexed
+          .map(
+            (entry) => entry.$2.copyWith(
+              status: entry.$1 == 0
+                  ? HabitStatus.active
+                  : entry.$1 == 1
+                  ? HabitStatus.paused
+                  : HabitStatus.archived,
+            ),
+          )
+          .toList(growable: false);
+      final snapshot = StatisticsSnapshot(
+        coveredFromInclusive: fixtureCase.snapshot.coveredFromInclusive,
+        coveredToInclusive: fixtureCase.snapshot.coveredToInclusive,
+        habits: habits,
+        schedules: fixtureCase.snapshot.schedules,
+        pauses: fixtureCase.snapshot.pauses,
+        records: fixtureCase.snapshot.records,
+      );
+      final key = StatisticsPeriodKey(
+        period: StatisticsPeriod.month,
+        anchorBusinessDate: fixtureCase.expected.anchor,
+      );
+      final overview = service.projectOverview(
+        snapshot: snapshot,
+        key: key,
+        asOf: fixtureCase.asOf,
+      );
+      final activeIds = habits
+          .where((habit) => habit.status == HabitStatus.active)
+          .map((habit) => habit.id)
+          .toSet();
+      final activeSnapshot = StatisticsSnapshot(
+        coveredFromInclusive: snapshot.coveredFromInclusive,
+        coveredToInclusive: snapshot.coveredToInclusive,
+        habits: snapshot.habits
+            .where((habit) => activeIds.contains(habit.id))
+            .toList(),
+        schedules: snapshot.schedules
+            .where((value) => activeIds.contains(value.habitId))
+            .toList(),
+        pauses: snapshot.pauses
+            .where((value) => activeIds.contains(value.habitId))
+            .toList(),
+        records: snapshot.records
+            .where((value) => activeIds.contains(value.habitId))
+            .toList(),
+      );
+      final expectedAggregate = service.projectPeriod(
+        snapshot: activeSnapshot,
+        key: key,
+        asOf: fixtureCase.asOf,
+      );
+
+      expect(
+        overview.aggregate.completedUnits,
+        expectedAggregate.completedUnits,
+      );
+      expect(overview.aggregate.targetUnits, expectedAggregate.targetUnits);
+      expect(
+        overview.aggregate.eligibleHabitCount,
+        expectedAggregate.eligibleHabitCount,
+      );
+      expect(overview.byHabit.keys, habits.map((habit) => habit.id).toSet());
+      expect(() => overview.byHabit.clear(), throwsUnsupportedError);
+    },
+  );
 
   test('lifetime counts quota habit-days but measures continuity in weeks', () {
     final quota = cases.singleWhere(

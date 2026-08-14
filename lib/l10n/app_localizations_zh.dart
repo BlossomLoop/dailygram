@@ -1023,4 +1023,121 @@ class AppLocalizationsZh extends AppLocalizations {
   String calendarNoRecordWithTarget(String target) {
     return '无记录，目标 $target';
   }
+
+  @override
+  String get statisticsWeekPeriod => '周';
+
+  @override
+  String get statisticsMonthPeriod => '月';
+
+  @override
+  String get statisticsReadFailed => '无法读取统计，请重试';
+
+  @override
+  String get statisticsDataInsufficient => '数据不足';
+
+  @override
+  String get statisticsTrendInsufficient => '趋势数据不足';
+
+  @override
+  String get statisticsNotApplicable => '不适用';
+
+  @override
+  String get statisticsNoHabits => '还没有可查看的习惯';
+
+  @override
+  String get statisticsCompletionRate => '完成率';
+
+  @override
+  String statisticsCompletedUnits(int completed, int target) {
+    return '$completed/$target 个目标单位';
+  }
+
+  @override
+  String statisticsEligibleHabits(int count) {
+    return '$count 个有效习惯';
+  }
+
+  @override
+  String get statisticsProvisional => '当前周期仍在进行';
+
+  @override
+  String get statisticsProvisionalShort => '暂定';
+
+  @override
+  String get statisticsHabitListTitle => '选择习惯查看趋势';
+
+  @override
+  String statisticsHabitSubtitle(String status, String recordType) {
+    return '$status · $recordType';
+  }
+
+  @override
+  String get statisticsCumulativeHabitDays => '累计达标习惯日';
+
+  @override
+  String get statisticsCurrentContinuity => '当前连续';
+
+  @override
+  String get statisticsLongestContinuity => '最长连续';
+
+  @override
+  String statisticsDays(int count) {
+    return '$count 天';
+  }
+
+  @override
+  String statisticsWeeks(int count) {
+    return '$count 周';
+  }
+
+  @override
+  String get statisticsTrendTitle => '趋势';
+
+  @override
+  String statisticsTrendSummary(int count, int completed) {
+    return '趋势图，$count 个数据点，$completed 个已达标';
+  }
+
+  @override
+  String statisticsPointValue(
+    int month,
+    int day,
+    String actual,
+    String target,
+    String status,
+  ) {
+    return '$month月$day日，实际 $actual，目标 $target，$status';
+  }
+
+  @override
+  String statisticsPointBoolean(int month, int day, String status) {
+    return '$month月$day日，$status';
+  }
+
+  @override
+  String statisticsPointNoRecord(
+    int month,
+    int day,
+    String target,
+    String status,
+  ) {
+    return '$month月$day日，无记录，目标 $target，$status';
+  }
+
+  @override
+  String statisticsPointNotApplicable(int month, int day) {
+    return '$month月$day日，不适用';
+  }
+
+  @override
+  String statisticsPointFuture(int month, int day) {
+    return '$month月$day日，未来日期';
+  }
+
+  @override
+  String get statisticsAchieved => '已达标';
+
+  @override
+  String get statisticsNotAchieved => '未达标';
 }

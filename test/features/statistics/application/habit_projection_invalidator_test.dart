@@ -136,6 +136,31 @@ void main() {
     expect(target.from, [(habitId: 'h1', from: boundary)]);
   });
 
+  test('shared observation remains active until its last owner leaves', () {
+    final target = _InvalidationTargetFake();
+    final emitted = <Object>[];
+    final invalidator = DefaultHabitProjectionInvalidator(
+      target: target,
+      onInvalidate: emitted.add,
+    );
+    final october = StatisticsPeriodKey(
+      period: StatisticsPeriod.month,
+      anchorBusinessDate: BusinessDate.parse('2026-10-01'),
+    );
+    final boundary = BusinessDate.parse('2026-09-01');
+
+    invalidator.observe(october);
+    invalidator.observe(october);
+    invalidator.unobserve(october);
+    invalidator.scheduleCommitted(habitId: 'h1', effectiveFrom: boundary);
+    expect(emitted, contains(october));
+
+    emitted.clear();
+    invalidator.unobserve(october);
+    invalidator.scheduleCommitted(habitId: 'h1', effectiveFrom: boundary);
+    expect(emitted, isNot(contains(october)));
+  });
+
   test('closing an open pause invalidates the exact future observed set', () {
     final target = _InvalidationTargetFake();
     final emitted = <Object>[];

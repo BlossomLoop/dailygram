@@ -1977,6 +1977,185 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'无记录，目标 {target}'**
   String calendarNoRecordWithTarget(String target);
+
+  /// No description provided for @statisticsWeekPeriod.
+  ///
+  /// In zh, this message translates to:
+  /// **'周'**
+  String get statisticsWeekPeriod;
+
+  /// No description provided for @statisticsMonthPeriod.
+  ///
+  /// In zh, this message translates to:
+  /// **'月'**
+  String get statisticsMonthPeriod;
+
+  /// No description provided for @statisticsReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取统计，请重试'**
+  String get statisticsReadFailed;
+
+  /// No description provided for @statisticsDataInsufficient.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据不足'**
+  String get statisticsDataInsufficient;
+
+  /// No description provided for @statisticsTrendInsufficient.
+  ///
+  /// In zh, this message translates to:
+  /// **'趋势数据不足'**
+  String get statisticsTrendInsufficient;
+
+  /// No description provided for @statisticsNotApplicable.
+  ///
+  /// In zh, this message translates to:
+  /// **'不适用'**
+  String get statisticsNotApplicable;
+
+  /// No description provided for @statisticsNoHabits.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有可查看的习惯'**
+  String get statisticsNoHabits;
+
+  /// No description provided for @statisticsCompletionRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成率'**
+  String get statisticsCompletionRate;
+
+  /// No description provided for @statisticsCompletedUnits.
+  ///
+  /// In zh, this message translates to:
+  /// **'{completed}/{target} 个目标单位'**
+  String statisticsCompletedUnits(int completed, int target);
+
+  /// No description provided for @statisticsEligibleHabits.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 个有效习惯'**
+  String statisticsEligibleHabits(int count);
+
+  /// No description provided for @statisticsProvisional.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前周期仍在进行'**
+  String get statisticsProvisional;
+
+  /// No description provided for @statisticsProvisionalShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂定'**
+  String get statisticsProvisionalShort;
+
+  /// No description provided for @statisticsHabitListTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择习惯查看趋势'**
+  String get statisticsHabitListTitle;
+
+  /// No description provided for @statisticsHabitSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{status} · {recordType}'**
+  String statisticsHabitSubtitle(String status, String recordType);
+
+  /// No description provided for @statisticsCumulativeHabitDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计达标习惯日'**
+  String get statisticsCumulativeHabitDays;
+
+  /// No description provided for @statisticsCurrentContinuity.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前连续'**
+  String get statisticsCurrentContinuity;
+
+  /// No description provided for @statisticsLongestContinuity.
+  ///
+  /// In zh, this message translates to:
+  /// **'最长连续'**
+  String get statisticsLongestContinuity;
+
+  /// No description provided for @statisticsDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 天'**
+  String statisticsDays(int count);
+
+  /// No description provided for @statisticsWeeks.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 周'**
+  String statisticsWeeks(int count);
+
+  /// No description provided for @statisticsTrendTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'趋势'**
+  String get statisticsTrendTitle;
+
+  /// No description provided for @statisticsTrendSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'趋势图，{count} 个数据点，{completed} 个已达标'**
+  String statisticsTrendSummary(int count, int completed);
+
+  /// No description provided for @statisticsPointValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{month}月{day}日，实际 {actual}，目标 {target}，{status}'**
+  String statisticsPointValue(
+    int month,
+    int day,
+    String actual,
+    String target,
+    String status,
+  );
+
+  /// No description provided for @statisticsPointBoolean.
+  ///
+  /// In zh, this message translates to:
+  /// **'{month}月{day}日，{status}'**
+  String statisticsPointBoolean(int month, int day, String status);
+
+  /// No description provided for @statisticsPointNoRecord.
+  ///
+  /// In zh, this message translates to:
+  /// **'{month}月{day}日，无记录，目标 {target}，{status}'**
+  String statisticsPointNoRecord(
+    int month,
+    int day,
+    String target,
+    String status,
+  );
+
+  /// No description provided for @statisticsPointNotApplicable.
+  ///
+  /// In zh, this message translates to:
+  /// **'{month}月{day}日，不适用'**
+  String statisticsPointNotApplicable(int month, int day);
+
+  /// No description provided for @statisticsPointFuture.
+  ///
+  /// In zh, this message translates to:
+  /// **'{month}月{day}日，未来日期'**
+  String statisticsPointFuture(int month, int day);
+
+  /// No description provided for @statisticsAchieved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已达标'**
+  String get statisticsAchieved;
+
+  /// No description provided for @statisticsNotAchieved.
+  ///
+  /// In zh, this message translates to:
+  /// **'未达标'**
+  String get statisticsNotAchieved;
 }
 
 class _AppLocalizationsDelegate

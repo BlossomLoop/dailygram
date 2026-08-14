@@ -334,6 +334,7 @@ final habitProjectionInvalidatorProvider = Provider<HabitProjectionInvalidator>(
             ref.invalidate(calendarMonthProvider(value));
           case StatisticsPeriodKey value:
             ref.invalidate(statisticsPeriodProvider(value));
+            ref.invalidate(statisticsOverviewProvider(value));
           case HabitTrendKey value:
             ref.invalidate(habitTrendProvider(value));
           case HabitLifetimeKey value:
@@ -364,6 +365,24 @@ final statisticsPeriodProvider = FutureProvider.autoDispose
             .watch(statisticsProjectionServiceProvider)
             .projectPeriod(snapshot: snapshot, key: key, asOf: today);
       });
+    }, retry: (_, _) => null);
+
+final statisticsOverviewProvider = FutureProvider.autoDispose
+    .family<StatisticsOverview, StatisticsPeriodKey>((ref, key) async {
+      return _loadStatisticsProjection(ref, key, () async {
+        final today = await ref.watch(currentBusinessDateProvider.future);
+        final habits = await ref.watch(allHabitsProvider.future);
+        final snapshot = await ref
+            .watch(statisticsReadRepositoryProvider)
+            .loadPeriod(
+              habitIds: habits.map((habit) => habit.id).toSet(),
+              fromInclusive: key.projectionFromInclusive,
+              toInclusive: key.projectionToInclusive,
+            );
+        return ref
+            .watch(statisticsProjectionServiceProvider)
+            .projectOverview(snapshot: snapshot, key: key, asOf: today);
+      }, generationKey: (_StatisticsProjectionFamily.overview, key));
     }, retry: (_, _) => null);
 
 final calendarMonthProvider = FutureProvider.autoDispose
@@ -447,19 +466,21 @@ final statisticsExternalResumeProvider = Provider<Future<void> Function()>((
 Future<T> _loadStatisticsProjection<T>(
   Ref ref,
   Object key,
-  Future<T> Function() load,
-) async {
+  Future<T> Function() load, {
+  Object? generationKey,
+}) async {
   final invalidator = ref.read(habitProjectionInvalidatorProvider);
   final generations = ref.read(_statisticsRequestGenerationProvider);
+  final effectiveGenerationKey = generationKey ?? key;
   invalidator.observe(key);
-  final generation = generations.begin(key);
+  final generation = generations.begin(effectiveGenerationKey);
   ref.onDispose(() {
     invalidator.unobserve(key);
-    generations.cancel(key, generation);
+    generations.cancel(effectiveGenerationKey, generation);
   });
   try {
     final result = await load();
-    if (!generations.isCurrent(key, generation)) {
+    if (!generations.isCurrent(effectiveGenerationKey, generation)) {
       throw StateError('Statistics projection request was superseded.');
     }
     return result;
@@ -473,6 +494,8 @@ Future<T> _loadStatisticsProjection<T>(
     );
   }
 }
+
+enum _StatisticsProjectionFamily { overview }
 
 @visibleForTesting
 final class StatisticsRequestGeneration {

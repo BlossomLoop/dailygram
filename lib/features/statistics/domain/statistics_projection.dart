@@ -93,6 +93,16 @@ final class PeriodStatistics {
       targetUnits == 0 ? null : completedUnits / targetUnits;
 }
 
+final class StatisticsOverview {
+  StatisticsOverview({
+    required this.aggregate,
+    required Map<String, PeriodStatistics> byHabit,
+  }) : byHabit = Map<String, PeriodStatistics>.unmodifiable(byHabit);
+
+  final PeriodStatistics aggregate;
+  final Map<String, PeriodStatistics> byHabit;
+}
+
 enum CalendarHardGoalStatus { future, noGoal, complete, partial, missed }
 
 final class CalendarDayProjection {
@@ -150,6 +160,7 @@ final class TrendPoint {
     required this.effectiveTargetValueMilli,
     required this.eligible,
     required this.complete,
+    this.future = false,
   });
 
   const TrendPoint.empty()
@@ -157,11 +168,13 @@ final class TrendPoint {
       rawValueMilli = null,
       effectiveTargetValueMilli = null,
       eligible = false,
-      complete = false;
+      complete = false,
+      future = false;
 
   final BusinessDate? businessDate;
   final int? rawValueMilli;
   final int? effectiveTargetValueMilli;
   final bool eligible;
   final bool complete;
+  final bool future;
 }

@@ -30,60 +30,120 @@ final class StatisticsProjectionService {
       key.projectionToInclusive,
     );
     final index = _SnapshotIndex(snapshot);
+    return _combinePeriodStatistics(
+      snapshot.habits.map(
+        (habit) => _projectHabitPeriod(
+          requirements: _requirementsForHabit(index, habit, key),
+          key: key,
+          asOf: asOf,
+        ),
+      ),
+    );
+  }
+
+  StatisticsOverview projectOverview({
+    required StatisticsSnapshot snapshot,
+    required StatisticsPeriodKey key,
+    required BusinessDate asOf,
+  }) {
+    snapshot.requireCoverage(
+      key.projectionFromInclusive,
+      key.projectionToInclusive,
+    );
+    final index = _SnapshotIndex(snapshot);
+    final byHabit = <String, PeriodStatistics>{};
+    final active = <PeriodStatistics>[];
+    for (final habit in snapshot.habits) {
+      final value = _projectHabitPeriod(
+        requirements: _requirementsForHabit(index, habit, key),
+        key: key,
+        asOf: asOf,
+      );
+      byHabit[habit.id] = value;
+      if (habit.status == HabitStatus.active) active.add(value);
+    }
+    return StatisticsOverview(
+      aggregate: _combinePeriodStatistics(active),
+      byHabit: byHabit,
+    );
+  }
+
+  PeriodStatistics _projectHabitPeriod({
+    required List<DailyRequirement> requirements,
+    required StatisticsPeriodKey key,
+    required BusinessDate asOf,
+  }) {
+    if (requirements.isEmpty) {
+      return const PeriodStatistics(
+        completedUnits: 0,
+        targetUnits: 0,
+        eligibleHabitCount: 0,
+        provisional: false,
+      );
+    }
     var completedUnits = 0;
     var targetUnits = 0;
     var provisional = false;
-    final eligibleHabitIds = <String>{};
 
-    for (final habit in snapshot.habits) {
-      final requirements = _requirementsForHabit(index, habit, key);
-      if (requirements.isEmpty) continue;
-
-      final weekdayDays = requirements.where(
-        (requirement) =>
-            requirement.businessDate >= key.naturalFromInclusive &&
-            requirement.businessDate <= key.naturalToInclusive &&
-            requirement.businessDate <= asOf &&
-            requirement.scheduleKind == ScheduleKind.weekdays &&
-            requirement.required,
-      );
-      final weekdayTarget = weekdayDays.length;
-      final weekdayCompleted = weekdayDays
-          .where((day) => day.record?.isComplete == true)
-          .length;
-      if (weekdayTarget > 0) {
-        eligibleHabitIds.add(habit.id);
-        targetUnits += weekdayTarget;
-        completedUnits += weekdayCompleted;
-        if (key.naturalFromInclusive <= asOf &&
-            key.naturalToInclusive >= asOf) {
-          provisional = true;
-        }
-      }
-
-      final quotaWeeks = weeklyQuotaCalculator.calculate(
-        requirements: requirements,
-        asOf: asOf,
-      );
-      for (final week in quotaWeeks) {
-        if (!_ownsQuotaWeek(key, week.weekStartsOn) ||
-            week.weekStartsOn > asOf ||
-            week.effectiveTargetDays == 0) {
-          continue;
-        }
-        eligibleHabitIds.add(habit.id);
-        targetUnits += week.effectiveTargetDays;
-        completedUnits += week.completedDays < week.effectiveTargetDays
-            ? week.completedDays
-            : week.effectiveTargetDays;
-        provisional = provisional || week.provisional;
+    final weekdayDays = requirements.where(
+      (requirement) =>
+          requirement.businessDate >= key.naturalFromInclusive &&
+          requirement.businessDate <= key.naturalToInclusive &&
+          requirement.businessDate <= asOf &&
+          requirement.scheduleKind == ScheduleKind.weekdays &&
+          requirement.required,
+    );
+    final weekdayTarget = weekdayDays.length;
+    final weekdayCompleted = weekdayDays
+        .where((day) => day.record?.isComplete == true)
+        .length;
+    if (weekdayTarget > 0) {
+      targetUnits += weekdayTarget;
+      completedUnits += weekdayCompleted;
+      if (key.naturalFromInclusive <= asOf && key.naturalToInclusive >= asOf) {
+        provisional = true;
       }
     }
 
+    final quotaWeeks = weeklyQuotaCalculator.calculate(
+      requirements: requirements,
+      asOf: asOf,
+    );
+    for (final week in quotaWeeks) {
+      if (!_ownsQuotaWeek(key, week.weekStartsOn) ||
+          week.weekStartsOn > asOf ||
+          week.effectiveTargetDays == 0) {
+        continue;
+      }
+      targetUnits += week.effectiveTargetDays;
+      completedUnits += week.completedDays < week.effectiveTargetDays
+          ? week.completedDays
+          : week.effectiveTargetDays;
+      provisional = provisional || week.provisional;
+    }
     return PeriodStatistics(
       completedUnits: completedUnits,
       targetUnits: targetUnits,
-      eligibleHabitCount: eligibleHabitIds.length,
+      eligibleHabitCount: targetUnits == 0 ? 0 : 1,
+      provisional: provisional,
+    );
+  }
+
+  PeriodStatistics _combinePeriodStatistics(Iterable<PeriodStatistics> values) {
+    var completedUnits = 0;
+    var targetUnits = 0;
+    var eligibleHabitCount = 0;
+    var provisional = false;
+    for (final value in values) {
+      completedUnits += value.completedUnits;
+      targetUnits += value.targetUnits;
+      eligibleHabitCount += value.eligibleHabitCount;
+      provisional = provisional || value.provisional;
+    }
+    return PeriodStatistics(
+      completedUnits: completedUnits,
+      targetUnits: targetUnits,
+      eligibleHabitCount: eligibleHabitCount,
       provisional: provisional,
     );
   }
@@ -128,20 +188,20 @@ final class StatisticsProjectionService {
               value.businessDate >= key.naturalFromInclusive &&
               value.businessDate <= key.naturalToInclusive,
         )
-        .map(
-          (value) => TrendPoint(
+        .map((value) {
+          final future = value.businessDate > asOf;
+          final eligible = !future && value.eligibleForProgress;
+          return TrendPoint(
             businessDate: value.businessDate,
             rawValueMilli: value.record?.valueMilli,
-            effectiveTargetValueMilli: value.eligibleForProgress
+            effectiveTargetValueMilli: eligible
                 ? value.dailyTargetValueMilli
                 : null,
-            eligible: value.eligibleForProgress,
-            complete:
-                value.businessDate <= asOf &&
-                value.eligibleForProgress &&
-                value.record?.isComplete == true,
-          ),
-        )
+            eligible: eligible,
+            complete: eligible && value.record?.isComplete == true,
+            future: future,
+          );
+        })
         .toList(growable: false);
     return List<TrendPoint>.unmodifiable(result);
   }

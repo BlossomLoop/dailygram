@@ -145,13 +145,25 @@ final class DefaultHabitProjectionInvalidator
 
   final HabitSegmentInvalidationTarget target;
   final void Function(Object key) onInvalidate;
-  final Set<Object> _observed = <Object>{};
+  final Map<Object, int> _observationCounts = <Object, int>{};
+
+  Iterable<Object> get _observed => _observationCounts.keys;
 
   @override
-  void observe(Object key) => _observed.add(key);
+  void observe(Object key) {
+    _observationCounts.update(key, (count) => count + 1, ifAbsent: () => 1);
+  }
 
   @override
-  void unobserve(Object key) => _observed.remove(key);
+  void unobserve(Object key) {
+    final count = _observationCounts[key];
+    if (count == null) return;
+    if (count == 1) {
+      _observationCounts.remove(key);
+    } else {
+      _observationCounts[key] = count - 1;
+    }
+  }
 
   @override
   void recordCommitted({

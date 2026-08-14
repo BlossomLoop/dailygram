@@ -73,8 +73,8 @@ cleanup_environment() {
   "${ADB}" -s "${SERIAL}" uninstall "${TEST_PACKAGE}" >/dev/null 2>&1 || true
   "${ADB}" -s "${SERIAL}" uninstall "${APP_PACKAGE}" >/dev/null 2>&1 || true
 
-  test_path="$("${ADB}" -s "${SERIAL}" shell pm path "${TEST_PACKAGE}" 2>/dev/null | tr -d '\r')" || failed=1
-  app_path="$("${ADB}" -s "${SERIAL}" shell pm path "${APP_PACKAGE}" 2>/dev/null | tr -d '\r')" || failed=1
+  test_path="$("${ADB}" -s "${SERIAL}" shell pm list packages --user 0 "${TEST_PACKAGE}" 2>/dev/null | tr -d '\r')" || failed=1
+  app_path="$("${ADB}" -s "${SERIAL}" shell pm list packages --user 0 "${APP_PACKAGE}" 2>/dev/null | tr -d '\r')" || failed=1
   restored_font="$("${ADB}" -s "${SERIAL}" shell settings get system font_scale 2>/dev/null | tr -d '\r')" || failed=1
   restored_night="$("${ADB}" -s "${SERIAL}" shell cmd uimode night 2>/dev/null | tr -d '\r')" || failed=1
   restored_size="$("${ADB}" -s "${SERIAL}" shell wm size 2>/dev/null | tr -d '\r')" || failed=1
@@ -127,17 +127,17 @@ trap cleanup_on_exit EXIT
 
 dump_ui() {
   local destination="$1"
-  "${ADB}" -s "${SERIAL}" shell uiautomator dump "${REMOTE_XML}" >/dev/null
-  "${ADB}" -s "${SERIAL}" pull "${REMOTE_XML}" "${destination}" >/dev/null
-  [[ -s "${destination}" ]] || fail "UI dump is empty: ${destination}"
+  rm -f "${destination}"
+  "${ADB}" -s "${SERIAL}" shell uiautomator dump "${REMOTE_XML}" >/dev/null || return 1
+  "${ADB}" -s "${SERIAL}" pull "${REMOTE_XML}" "${destination}" >/dev/null || return 1
+  [[ -s "${destination}" ]] || return 1
 }
 
 wait_for_semantics() {
   local token="$1"
   local current="${TMP_DIR}/current.xml"
   for _ in {1..30}; do
-    dump_ui "${current}" || true
-    if rg -Fq "${token}" "${current}"; then
+    if dump_ui "${current}" && rg -Fq "${token}" "${current}"; then
       return 0
     fi
     sleep 1

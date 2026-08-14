@@ -47,6 +47,25 @@ void main() {
     }
 
     expect(
+      script,
+      contains('[[ -s "\${destination}" ]] || return 1'),
+      reason: 'a transient empty UI dump must remain retryable',
+    );
+    expect(
+      script,
+      contains(
+        'shell pm list packages --user 0 "\${TEST_PACKAGE}" 2>/dev/null',
+      ),
+      reason: 'test-package absence must use a strict inventory query',
+    );
+    expect(
+      script,
+      contains('shell pm list packages --user 0 "\${APP_PACKAGE}" 2>/dev/null'),
+      reason: 'app-package absence must use a strict inventory query',
+    );
+    expect(script, isNot(contains('shell pm path')));
+
+    expect(
       script.indexOf("wait_for_semantics '趋势图，7 个数据点，4 个已达标'"),
       greaterThanOrEqualTo(0),
       reason: 'the stale four-point projection must be preheated',

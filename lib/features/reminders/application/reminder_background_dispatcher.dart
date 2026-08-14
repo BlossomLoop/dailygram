@@ -1,8 +1,12 @@
 import 'dart:ui';
 
+import 'package:dailygram/core/database/app_database.dart';
+import 'package:dailygram/core/database/production_database_opener.dart';
+import 'package:dailygram/features/reminders/application/local_notification_scheduler.dart';
 import 'package:dailygram/features/reminders/application/reminder_generation.dart';
 import 'package:dailygram/features/reminders/application/reminder_headless_composition_root.dart';
 import 'package:dailygram/features/reminders/application/reminder_work_request_service.dart';
+import 'package:dailygram/features/reminders/data/method_channel_notification_scheduler.dart';
 import 'package:dailygram/features/widgets/data/method_channel_widget_refresh_gateway.dart';
 import 'package:workmanager/workmanager.dart';
 
@@ -79,12 +83,34 @@ final class ReminderBackgroundPermanentFailure implements Exception {
   const ReminderBackgroundPermanentFailure();
 }
 
-@pragma('vm:entry-point')
-void reminderBackgroundDispatcher() {
-  DartPluginRegistrant.ensureInitialized();
-  final root = ReminderHeadlessCompositionRoot.production();
-  final workRequests = ReminderWorkRequestService.production();
-  final runner = ReminderBackgroundTaskRunner(
+ReminderBackgroundTaskRunner createReminderBackgroundTaskRunner({
+  ReminderHeadlessPlatform platform = const DailygramReminderHeadlessPlatform(),
+  AppDatabaseMigrationFactory? migrationDatabaseFactory,
+  DateTime Function()? nowUtc,
+  LocalNotificationScheduler scheduler =
+      const MethodChannelNotificationScheduler(),
+  ReminderOneOffWorkRegistrar? registerOneOff,
+  ReminderPeriodicWorkRegistrar? registerPeriodic,
+}) {
+  final effectiveMigrationDatabaseFactory =
+      migrationDatabaseFactory ??
+      (context) => AppDatabase.production(migrationContext: context);
+  final root = ReminderHeadlessCompositionRoot(
+    migrationDatabaseFactory: effectiveMigrationDatabaseFactory,
+    platform: platform,
+    scheduler: scheduler,
+    nowUtc: nowUtc,
+  );
+  final workRequests = ReminderWorkRequestService.production(
+    productionDatabaseOpener: createReminderHeadlessDatabaseOpener(
+      platform: platform,
+      nowUtc: nowUtc,
+      databaseFactory: effectiveMigrationDatabaseFactory,
+    ),
+    registerOneOff: registerOneOff,
+    registerPeriodic: registerPeriodic,
+  );
+  return ReminderBackgroundTaskRunner(
     run: (generation) => workRequests.runOneOff(
       generation: generation,
       reconcile: (value) => root.run(generation: value),
@@ -92,6 +118,12 @@ void reminderBackgroundDispatcher() {
     runPeriodic: workRequests.runPeriodic,
     onReconciled: const MethodChannelWidgetRefreshGateway().refresh,
   );
+}
+
+@pragma('vm:entry-point')
+void reminderBackgroundDispatcher() {
+  DartPluginRegistrant.ensureInitialized();
+  final runner = createReminderBackgroundTaskRunner();
   Workmanager().executeTask((taskName, inputData) async {
     final result = await runner.run(taskName, inputData);
     return switch (result) {

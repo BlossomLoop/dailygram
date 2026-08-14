@@ -67,21 +67,21 @@ void main() {
     expect(source, isNot(contains('PRAGMA ignore_check_constraints')));
   });
 
-  test('generated future fixture is an internally consistent v5 database', () {
+  test('generated future fixture is an internally consistent v6 database', () {
     fixture_tool.main(const []);
 
     final fixture = sqlite.sqlite3.open(
       'test/fixtures/database/future_schema.sqlite',
     );
     try {
-      expect(fixture.select('PRAGMA user_version').single.values.single, 5);
+      expect(fixture.select('PRAGMA user_version').single.values.single, 6);
       expect(
         fixture.select('''
           SELECT schema_version, minimum_reader_version
           FROM schema_metadata
           WHERE singleton_id = 1
         ''').single,
-        containsPair('schema_version', 5),
+        containsPair('schema_version', 6),
       );
       expect(
         fixture.select('''
@@ -89,7 +89,7 @@ void main() {
           FROM schema_metadata
           WHERE singleton_id = 1
         ''').single,
-        containsPair('minimum_reader_version', 5),
+        containsPair('minimum_reader_version', 6),
       );
       expect(
         fixture
@@ -125,7 +125,7 @@ void main() {
     }
   });
 
-  for (var failurePosition = 1; failurePosition <= 5; failurePosition++) {
+  for (var failurePosition = 1; failurePosition <= 6; failurePosition++) {
     test(
       'replacement failure at position $failurePosition restores fixture set',
       () {
@@ -180,7 +180,7 @@ void main() {
     );
   }
 
-  for (var failurePosition = 1; failurePosition <= 5; failurePosition++) {
+  for (var failurePosition = 1; failurePosition <= 6; failurePosition++) {
     test(
       'backup rename failure at position $failurePosition preserves fixture set',
       () {
@@ -234,6 +234,7 @@ const _fixtureNames = [
   'schema_v2.sqlite',
   'schema_v3.sqlite',
   'schema_v4.sqlite',
+  'schema_v5.sqlite',
   'future_schema.sqlite',
 ];
 
@@ -248,6 +249,7 @@ void _copySnapshots(Directory destination) {
     'drift_schema_v2.json',
     'drift_schema_v3.json',
     'drift_schema_v4.json',
+    'drift_schema_v5.json',
   ]) {
     File('test/drift/$name').copySync('${driftDirectory.path}/$name');
   }

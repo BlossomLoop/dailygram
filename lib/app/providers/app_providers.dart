@@ -66,7 +66,10 @@ typedef BusinessTimeSnapshot = ({
 });
 
 final appDatabaseFactoryProvider = Provider<AppDatabaseFactory>(
-  (ref) => AppDatabase.production,
+  (ref) =>
+      () => throw StateError(
+        'The production database must be opened before ProviderScope starts.',
+      ),
 );
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {

@@ -17,8 +17,8 @@ void main() {
     await database.close();
   });
 
-  test('creates the complete schema v4 contract', () async {
-    expect(database.schemaVersion, 4);
+  test('creates the complete schema v5 contract', () async {
+    expect(database.schemaVersion, 5);
 
     final tableRows = await database
         .customSelect(
@@ -1393,15 +1393,15 @@ void main() {
   });
 
   test(
-    'initializes v4 metadata and reminder defaults without overwriting values',
+    'initializes v5 metadata and reminder defaults without overwriting values',
     () async {
       expect(await _rowCount(database, 'schema_metadata'), 1);
       final metadata = await database
           .customSelect('SELECT * FROM schema_metadata')
           .getSingle();
       expect(metadata.read<int>('singleton_id'), 1);
-      expect(metadata.read<int>('schema_version'), 4);
-      expect(metadata.read<int>('minimum_reader_version'), 4);
+      expect(metadata.read<int>('schema_version'), 5);
+      expect(metadata.read<int>('minimum_reader_version'), 5);
       expect(metadata.read<int>('migrated_at_utc'), greaterThan(0));
 
       final settings = await database
@@ -1447,7 +1447,7 @@ void main() {
         INSERT INTO schema_metadata
           (singleton_id, schema_version, minimum_reader_version,
            migrated_at_utc)
-        VALUES (2, 4, 4, 1)
+        VALUES (2, 5, 5, 1)
       '''),
         throwsA(anything),
       );
@@ -1456,7 +1456,7 @@ void main() {
         INSERT INTO schema_metadata
           (singleton_id, schema_version, minimum_reader_version,
            migrated_at_utc)
-        VALUES (1, 4, 4, 1)
+        VALUES (1, 5, 5, 1)
       '''),
         throwsA(anything),
       );
@@ -1484,8 +1484,8 @@ void main() {
     );
   });
 
-  test('schema v4 metadata rejects every non-v4 schema version', () async {
-    for (final version in [1, 2, 3, 5]) {
+  test('schema v5 metadata rejects every non-v5 schema version', () async {
+    for (final version in [1, 2, 3, 4, 6]) {
       await expectLater(
         database.customStatement(
           'UPDATE schema_metadata SET schema_version = ? '

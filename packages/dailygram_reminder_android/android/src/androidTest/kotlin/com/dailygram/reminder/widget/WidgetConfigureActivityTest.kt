@@ -732,7 +732,7 @@ class WidgetConfigureActivityTest : InstrumentationTestCase() {
     }
 
     private fun installConfigurationFixture() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("DELETE FROM widget_bindings")
             it.execSQL("DELETE FROM habit_reminder_times")

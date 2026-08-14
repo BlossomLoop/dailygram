@@ -26,6 +26,7 @@ void main() {
   );
 
   testWidgets('list renders groups and opens active detail', (tester) async {
+    final commands = _Commands();
     final router = GoRouter(
       initialLocation: '/anniversaries',
       routes: [
@@ -50,6 +51,9 @@ void main() {
       overrides: [
         anniversaryListProjectionProvider.overrideWith(
           (ref) async => [_projection(active, 2), _projection(archived, 10)],
+        ),
+        anniversaryManagementControllerProvider.overrideWith(
+          (ref) => AnniversaryManagementController(commands, (_) {}),
         ),
       ],
     );

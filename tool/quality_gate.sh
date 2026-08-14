@@ -271,6 +271,15 @@ check_m6_v4_contract() {
     "1dce120bce1a118a1d7d6e5a09d889738356a613ef3f8357a1652917e3412fbd"
 }
 
+check_m7_v5_contract() {
+  check_sha256 \
+    "docs/contracts/database-contract-v5.json" \
+    "1b932648d3ce25e3db0aee55ceb8e2fd31e5496f543da685e86be62e6be13944"
+  check_sha256 \
+    "test/fixtures/database/schema_v5.sqlite" \
+    "d27581c070294cc604aa14e95f86e3347797ada5fe102d8d681bd9e30d28d8e5"
+}
+
 check_m6_test_inventory() {
   local actual
   local expected
@@ -323,6 +332,7 @@ check_m6_test_inventory
 "${FLUTTER_BIN}" gen-l10n
 "${DART_BIN}" run "tool/generate_database_fixtures.dart" --check
 check_m6_v4_contract
+check_m7_v5_contract
 "${DART_BIN}" format --output=none --set-exit-if-changed \
   "lib" "test" "tool" "packages/dailygram_reminder_android/lib"
 "${FLUTTER_BIN}" analyze --no-pub

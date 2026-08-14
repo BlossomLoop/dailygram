@@ -1,9 +1,14 @@
 import 'dart:io';
 
+import 'package:dailygram/core/database/app_database.dart';
+import 'package:dailygram/core/database/database_connection.dart';
 import 'package:dailygram_reminder_android/dailygram_reminder_android.dart';
 import 'package:dailygram/features/reminders/application/reminder_background_dispatcher.dart';
+import 'package:dailygram/features/reminders/application/reminder_headless_composition_root.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -31,6 +36,104 @@ void main() {
       expect(source, contains("@pragma('vm:entry-point')"));
       expect(source, contains('DartPluginRegistrant.ensureInitialized()'));
     });
+
+    test(
+      'production composition migrates periodic work with the headless timezone',
+      () async {
+        final temporaryDirectory = await Directory.systemTemp.createTemp(
+          'dailygram-headless-periodic-',
+        );
+        addTearDown(() => temporaryDirectory.delete(recursive: true));
+        final fixture = File('${temporaryDirectory.path}/schema_v4.sqlite');
+        await File(
+          'test/fixtures/database/schema_v4.sqlite',
+        ).copy(fixture.path);
+        final raw = sqlite.sqlite3.open(fixture.path);
+        try {
+          raw.execute('''
+            UPDATE app_settings
+            SET value_json = '240'
+            WHERE "key" = 'rollover_minute'
+          ''');
+          raw.execute(
+            '''
+            UPDATE habits
+            SET status = 'archived', updated_at_utc = ?
+            WHERE id = 'fixture-habit'
+          ''',
+            [DateTime.utc(2026, 8, 12, 20).millisecondsSinceEpoch],
+          );
+        } finally {
+          raw.close();
+        }
+        final platform = _FixedHeadlessPlatform('Asia/Shanghai');
+        final requests = <ReminderBackgroundWorkRequest>[];
+        final runner = createReminderBackgroundTaskRunner(
+          platform: platform,
+          nowUtc: () => DateTime.utc(2026, 8, 14),
+          migrationDatabaseFactory: (context) => AppDatabase(
+            NativeDatabase(fixture, setup: configureNativeDatabase),
+            migrationContext: context,
+          ),
+          registerOneOff: (request) async => requests.add(request),
+          registerPeriodic: (_) async {},
+        );
+
+        expect(
+          await runner.run(reminderBackgroundPeriodicTaskName, const {}),
+          ReminderHeadlessRunResult.success,
+        );
+        expect(platform.probeCalls, 1);
+        expect(requests, hasLength(1));
+        final migrated = sqlite.sqlite3.open(fixture.path);
+        try {
+          expect(migrated.userVersion, 5);
+          expect(
+            migrated.select('''
+              SELECT schema_version, minimum_reader_version
+              FROM schema_metadata
+              WHERE singleton_id = 1
+            ''').single,
+            {'schema_version': 5, 'minimum_reader_version': 5},
+          );
+          expect(
+            migrated.select('''
+              SELECT starts_on, ends_on
+              FROM habit_pauses
+              WHERE habit_id = 'fixture-habit'
+                AND ends_on IS NULL
+            ''').single,
+            {'starts_on': '2026-08-13', 'ends_on': null},
+          );
+        } finally {
+          migrated.close();
+        }
+      },
+    );
+
+    test(
+      'invalid headless timezone cannot open or enqueue periodic work',
+      () async {
+        var databaseOpens = 0;
+        final requests = <ReminderBackgroundWorkRequest>[];
+        final runner = createReminderBackgroundTaskRunner(
+          platform: _FixedHeadlessPlatform('Mars/Olympus_Mons'),
+          migrationDatabaseFactory: (_) {
+            databaseOpens++;
+            throw StateError('Database must not open for an invalid timezone.');
+          },
+          registerOneOff: (request) async => requests.add(request),
+          registerPeriodic: (_) async {},
+        );
+
+        expect(
+          await runner.run(reminderBackgroundPeriodicTaskName, const {}),
+          ReminderHeadlessRunResult.failure,
+        );
+        expect(databaseOpens, 0);
+        expect(requests, isEmpty);
+      },
+    );
 
     test(
       'headless composition root cannot import Riverpod UI providers',
@@ -306,4 +409,23 @@ void main() {
       expect(calls, 0);
     });
   });
+}
+
+final class _FixedHeadlessPlatform implements ReminderHeadlessPlatform {
+  _FixedHeadlessPlatform(this.timezoneId);
+
+  final String timezoneId;
+  int probeCalls = 0;
+
+  @override
+  Future<int> capacity() async => 128;
+
+  @override
+  Future<ReminderHeadlessPlatformProbe> probe() async {
+    probeCalls++;
+    return ReminderHeadlessPlatformProbe(timezoneId: timezoneId);
+  }
+
+  @override
+  Future<void> runCanary({required int generation}) async {}
 }

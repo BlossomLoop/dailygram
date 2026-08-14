@@ -1,5 +1,6 @@
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/database/database_connection.dart';
+import 'package:dailygram/core/database/production_database_opener.dart';
 import 'package:dailygram/features/reminders/application/reminder_generation.dart';
 import 'package:dailygram/features/reminders/application/reminder_headless_composition_root.dart';
 import 'package:dailygram/features/reminders/application/reminder_reconciler.dart';
@@ -60,7 +61,6 @@ typedef ReminderRuntimeReader = Future<ReminderRuntimeSnapshot> Function();
 typedef ReminderGenerationAdvancer = Future<int> Function();
 typedef ReminderOneOffReconcile =
     Future<ReminderHeadlessRunResult> Function(int generation);
-
 Future<void> enqueueReminderBackgroundWork({
   required int generation,
   ReminderOneOffWorkRegistrar? register,
@@ -101,22 +101,33 @@ final class ReminderWorkRequestService {
     registerPeriodic,
   );
 
-  factory ReminderWorkRequestService.production({AppDatabase? database}) {
+  factory ReminderWorkRequestService.production({
+    AppDatabase? database,
+    ProductionDatabaseOpener? productionDatabaseOpener,
+    ReminderOneOffWorkRegistrar? registerOneOff,
+    ReminderPeriodicWorkRegistrar? registerPeriodic,
+  }) {
+    if (database != null && productionDatabaseOpener != null) {
+      throw ArgumentError(
+        'A fixed database and a production opener are mutually exclusive.',
+      );
+    }
+    final opener = productionDatabaseOpener ?? openProductionDatabaseForDevice;
     return ReminderWorkRequestService(
       readRuntime: database == null
-          ? _readProductionRuntime
+          ? () => _readProductionRuntime(opener)
           : () => _withOpenDatabase(
               database,
               (repository) => repository.readRuntimeState(),
             ),
       advanceGeneration: database == null
-          ? _advanceProductionGeneration
+          ? () => _advanceProductionGeneration(opener)
           : () => _withOpenDatabase(
               database,
               (repository) => repository.advanceSystemGeneration(),
             ),
-      registerOneOff: _registerReminderOneOffWork,
-      registerPeriodic: _registerReminderPeriodicWork,
+      registerOneOff: registerOneOff ?? _registerReminderOneOffWork,
+      registerPeriodic: registerPeriodic ?? _registerReminderPeriodicWork,
     );
   }
 
@@ -210,17 +221,25 @@ Future<void> _registerReminderPeriodicWork(
   existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
 );
 
-Future<ReminderRuntimeSnapshot> _readProductionRuntime() =>
-    _withProductionRepository((repository) => repository.readRuntimeState());
+Future<ReminderRuntimeSnapshot> _readProductionRuntime(
+  ProductionDatabaseOpener databaseOpener,
+) => _withProductionRepository(
+  databaseOpener,
+  (repository) => repository.readRuntimeState(),
+);
 
-Future<int> _advanceProductionGeneration() => _withProductionRepository(
+Future<int> _advanceProductionGeneration(
+  ProductionDatabaseOpener databaseOpener,
+) => _withProductionRepository(
+  databaseOpener,
   (repository) => repository.advanceSystemGeneration(),
 );
 
 Future<T> _withProductionRepository<T>(
+  ProductionDatabaseOpener databaseOpener,
   Future<T> Function(DriftReminderPlanningRepository repository) operation,
 ) async {
-  final database = AppDatabase.production();
+  final database = await databaseOpener();
   try {
     return await _withOpenDatabase(database, operation);
   } finally {

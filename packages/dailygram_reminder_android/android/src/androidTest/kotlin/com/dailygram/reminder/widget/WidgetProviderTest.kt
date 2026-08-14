@@ -997,7 +997,7 @@ class WidgetProviderTest : InstrumentationTestCase() {
     }
 
     private fun installProviderFixture() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         assertEquals(
             WidgetBindingMutationResult.APPLIED,
             WidgetDatabaseGateway(targetContext).deleteBinding(

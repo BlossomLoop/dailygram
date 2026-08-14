@@ -32,7 +32,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testSmallTodayReturnsOnlyCounts() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
         gateway.upsertBinding(101, WidgetKind.TODAY_LIST, null, WidgetSizeClass.SMALL, NOW_UTC)
@@ -49,7 +49,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testMediumAndLargeAreBoundedAndUseFrozenOrderingAndEligibility() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
         gateway.upsertBinding(102, WidgetKind.TODAY_LIST, null, WidgetSizeClass.MEDIUM, NOW_UTC)
@@ -69,7 +69,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testSingleProjectionKeepsLongValuesAndUsesOneBoundedWeekReadPerTable() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val operations = mutableListOf<String>()
         val gateway = WidgetDatabaseGateway(targetContext) { operation, _ -> operations += operation }
@@ -98,7 +98,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testSingleProjectionExplicitlyDisablesRecordingWhenPausedOrOffWeekday() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
         gateway.upsertBinding(104, WidgetKind.SINGLE_HABIT, "alpha", WidgetSizeClass.MEDIUM, NOW_UTC)
@@ -120,7 +120,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testBindingsValidateShapeAndNeverPartiallySave() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
 
@@ -153,7 +153,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testReconcileBindingUsesFullSnapshotCasAndNeverOverwritesReusedId() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val operations = mutableListOf<String>()
         val gateway = WidgetDatabaseGateway(targetContext) { operation, _ ->
@@ -219,7 +219,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testConfigurationListsAllAndOnlyActiveHabitsAndPreservesExistingSelection() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
         gateway.upsertBinding(
@@ -253,7 +253,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testConfigurationSaveUsesExpectedEpochAndCannotOverwriteAReusedId() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
         gateway.upsertBinding(
@@ -303,7 +303,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testConfigurationSaveReturnsAllocatedEpochAndRollbackIsSingleCasMutation() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
 
@@ -382,7 +382,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testConditionalDeleteCannotRemoveAReusedWidgetBinding() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
         gateway.upsertBinding(
@@ -415,7 +415,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testBindingUpsertAtMaximumTimestampFailsClosedWithoutPartialWrite() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
         exec(
@@ -461,7 +461,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testEpochCommitFailureAndMaximumPreventEveryDatabaseWrite() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val operations = mutableListOf<String>()
         val failingStore = WidgetBindingEpochStore(
@@ -501,7 +501,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testMissingOrStaleBindingsAndUnsafeDatabasesReturnClosedResults() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val gateway = WidgetDatabaseGateway(targetContext)
         assertEquals(WidgetProjectionResult.NeedsConfiguration, gateway.readProjection(999, NOW_UTC, "UTC"))
@@ -538,7 +538,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testBusyProjectionReturnsClosedResultWithoutChangingDatabase() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         WidgetDatabaseGateway(targetContext).upsertBinding(112, WidgetKind.TODAY_LIST, null, WidgetSizeClass.MEDIUM, NOW_UTC)
         val before = databaseFile.readBytes()
@@ -581,7 +581,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
         )
 
         deleteDatabaseAndSidecars()
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         WidgetDatabaseGateway(targetContext).upsertBinding(
             116,
@@ -602,7 +602,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testReadBindingsUsesOneFrozenQueryAndReturnsValidatedImmutableSnapshots() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val operations = mutableListOf<String>()
         val gateway = WidgetDatabaseGateway(targetContext) { operation, _ -> operations += operation }
@@ -632,7 +632,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testSingleBindingValidatesActiveHabitInsideExactWriteTransactionBeforeUpsert() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val observations = mutableListOf<Pair<String, Boolean>>()
         val gateway = WidgetDatabaseGateway(targetContext) { operation, database ->
@@ -661,7 +661,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
     fun testIndependentProcessArchiveIsLockedBetweenActiveValidationAndBindingUpsert() {
         val testStartedAt = SystemClock.elapsedRealtime()
         val testDeadline = testStartedAt + 5_000L
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         val controlAttempt = runIndependentArchiveAttempt(testDeadline)
 
@@ -670,7 +670,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
         assertEquals("archived", queryString("SELECT status FROM habits WHERE id = 'alpha'"))
 
         deleteDatabaseAndSidecars()
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         replaceProjectionFixture()
         var lockedAttempt: Pair<String, Long>? = null
         val gateway = WidgetDatabaseGateway(targetContext) { operation, _ ->
@@ -708,7 +708,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
         )
         corruptions.forEach { corruption ->
             deleteDatabaseAndSidecars()
-            installFixture("schema_v4.sqlite")
+            installFixture("schema_v5.sqlite")
             replaceProjectionFixture()
             WidgetDatabaseGateway(targetContext).upsertBinding(
                 113,
@@ -736,7 +736,7 @@ class WidgetDatabaseGatewayTest : InstrumentationTestCase() {
 
         for (index in 0 until projectionCases.length()) {
             deleteDatabaseAndSidecars()
-            installFixture("schema_v4.sqlite")
+            installFixture("schema_v5.sqlite")
             val case = projectionCases.getJSONObject(index)
             installSharedProjectionCase(case)
             val sizeClass = WidgetSizeClass.entries.single {

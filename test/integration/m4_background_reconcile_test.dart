@@ -106,8 +106,8 @@ void main() {
       FROM reminder_runtime_state
       WHERE singleton_id = 1
     ''').getSingle();
-    expect(metadata.read<int>('schema_version'), 4);
-    expect(metadata.read<int>('minimum_reader_version'), 4);
+    expect(metadata.read<int>('schema_version'), 5);
+    expect(metadata.read<int>('minimum_reader_version'), 5);
     expect(runtime.read<int>('requested_generation'), 1);
     expect(runtime.read<int>('completed_generation'), 1);
     await database.close();
@@ -506,7 +506,7 @@ void main() {
 
   test('unknown platform timezone is a permanent headless failure', () async {
     final database = AppDatabase(NativeDatabase.memory());
-    final platform = _FakeHeadlessPlatform(timezoneId: 'GMT+8');
+    final platform = _FakeHeadlessPlatform(timezoneId: 'Mars/Olympus_Mons');
     addTearDown(database.close);
     await database.customSelect('SELECT 1').getSingle();
     await database.customUpdate('''

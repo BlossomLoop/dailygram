@@ -9,6 +9,7 @@ const _v1SnapshotPath = 'test/drift/drift_schema_v1.json';
 const _v2SnapshotPath = 'test/drift/drift_schema_v2.json';
 const _v3SnapshotPath = 'test/drift/drift_schema_v3.json';
 const _v4SnapshotPath = 'test/drift/drift_schema_v4.json';
+const _v5SnapshotPath = 'test/drift/drift_schema_v5.json';
 const _fixtureDirectory = 'test/fixtures/database';
 const _fixtureTimestamp = 1767225600000;
 const _fixtureNames = <String>[
@@ -16,6 +17,7 @@ const _fixtureNames = <String>[
   'schema_v2.sqlite',
   'schema_v3.sqlite',
   'schema_v4.sqlite',
+  'schema_v5.sqlite',
   'future_schema.sqlite',
 ];
 
@@ -44,6 +46,7 @@ void generateDatabaseFixtures(
   final v2CreateStatements = _readCreateStatements(_v2SnapshotPath);
   final v3CreateStatements = _readCreateStatements(_v3SnapshotPath);
   final v4CreateStatements = _readCreateStatements(_v4SnapshotPath);
+  final v5CreateStatements = _readCreateStatements(_v5SnapshotPath);
 
   if (arguments.isNotEmpty) {
     _checkFixtures(
@@ -51,6 +54,7 @@ void generateDatabaseFixtures(
       v2CreateStatements,
       v3CreateStatements,
       v4CreateStatements,
+      v5CreateStatements,
       replaceFixtureFile: replaceFixtureFile,
       backupFixtureFile: backupFixtureFile,
     );
@@ -66,6 +70,7 @@ void generateDatabaseFixtures(
     v2CreateStatements: v2CreateStatements,
     v3CreateStatements: v3CreateStatements,
     v4CreateStatements: v4CreateStatements,
+    v5CreateStatements: v5CreateStatements,
     replaceFixtureFile: replaceFixtureFile,
     backupFixtureFile: backupFixtureFile,
   );
@@ -92,6 +97,7 @@ void _generateFixtures({
   required List<String> v2CreateStatements,
   required List<String> v3CreateStatements,
   required List<String> v4CreateStatements,
+  required List<String> v5CreateStatements,
   required FixtureFileReplacer replaceFixtureFile,
   required FixtureBackupFileMover backupFixtureFile,
 }) {
@@ -124,8 +130,14 @@ void _generateFixtures({
       ),
       (
         name: _fixtureNames[4],
-        createStatements: v4CreateStatements,
-        schemaVersion: 4,
+        createStatements: v5CreateStatements,
+        schemaVersion: 5,
+        futureSchema: false,
+      ),
+      (
+        name: _fixtureNames[5],
+        createStatements: v5CreateStatements,
+        schemaVersion: 5,
         futureSchema: true,
       ),
     ];
@@ -232,7 +244,8 @@ void _checkFixtures(
   List<String> v1CreateStatements,
   List<String> v2CreateStatements,
   List<String> v3CreateStatements,
-  List<String> v4CreateStatements, {
+  List<String> v4CreateStatements,
+  List<String> v5CreateStatements, {
   required FixtureFileReplacer replaceFixtureFile,
   required FixtureBackupFileMover backupFixtureFile,
 }) {
@@ -246,6 +259,7 @@ void _checkFixtures(
       v2CreateStatements: v2CreateStatements,
       v3CreateStatements: v3CreateStatements,
       v4CreateStatements: v4CreateStatements,
+      v5CreateStatements: v5CreateStatements,
       replaceFixtureFile: replaceFixtureFile,
       backupFixtureFile: backupFixtureFile,
     );
@@ -266,7 +280,8 @@ void _checkFixtures(
     if (mismatches.isNotEmpty) {
       stderr.writeln(
         'Database fixtures do not match $_v1SnapshotPath and '
-        '$_v2SnapshotPath and $_v3SnapshotPath and $_v4SnapshotPath: '
+        '$_v2SnapshotPath and $_v3SnapshotPath and $_v4SnapshotPath and '
+        '$_v5SnapshotPath: '
         '${mismatches.join(', ')}',
       );
       stderr.writeln(
@@ -279,7 +294,7 @@ void _checkFixtures(
 
     stdout.writeln(
       'Database fixtures match $_v1SnapshotPath, $_v2SnapshotPath, '
-      '$_v3SnapshotPath, and $_v4SnapshotPath.',
+      '$_v3SnapshotPath, $_v4SnapshotPath, and $_v5SnapshotPath.',
     );
   } finally {
     temporaryDirectory.deleteSync(recursive: true);
@@ -331,7 +346,7 @@ void _generateFixture({
         }
         database.execute('PRAGMA user_version = $schemaVersion');
         if (futureSchema) {
-          _rebuildSchemaMetadataAsFutureV5(database);
+          _rebuildSchemaMetadataAsFutureV6(database);
           database.execute('''
           CREATE TABLE future_schema_canary (
             id INTEGER NOT NULL PRIMARY KEY,
@@ -340,9 +355,9 @@ void _generateFixture({
         ''');
           database.execute(
             "INSERT INTO future_schema_canary (id, marker) "
-            "VALUES (1, 'future-v5')",
+            "VALUES (1, 'future-v6')",
           );
-          database.execute('PRAGMA user_version = 5');
+          database.execute('PRAGMA user_version = 6');
         }
         database.execute('COMMIT');
       } on Object {
@@ -363,9 +378,9 @@ void _generateFixture({
   }
 }
 
-void _rebuildSchemaMetadataAsFutureV5(sqlite.Database database) {
+void _rebuildSchemaMetadataAsFutureV6(sqlite.Database database) {
   database.execute(
-    'ALTER TABLE schema_metadata RENAME TO schema_metadata_v4_backup',
+    'ALTER TABLE schema_metadata RENAME TO schema_metadata_v5_backup',
   );
   database.execute('''
     CREATE TABLE schema_metadata (
@@ -374,18 +389,18 @@ void _rebuildSchemaMetadataAsFutureV5(sqlite.Database database) {
       minimum_reader_version INTEGER NOT NULL,
       migrated_at_utc INTEGER NOT NULL,
       CHECK (singleton_id = 1),
-      CHECK (schema_version = 5),
-      CHECK (minimum_reader_version = 5),
+      CHECK (schema_version = 6),
+      CHECK (minimum_reader_version = 6),
       CHECK (migrated_at_utc >= 0)
     )
   ''');
   database.execute('''
     INSERT INTO schema_metadata
       (singleton_id, schema_version, minimum_reader_version, migrated_at_utc)
-    SELECT singleton_id, 5, 5, migrated_at_utc
-    FROM schema_metadata_v4_backup
+    SELECT singleton_id, 6, 6, migrated_at_utc
+    FROM schema_metadata_v5_backup
   ''');
-  database.execute('DROP TABLE schema_metadata_v4_backup');
+  database.execute('DROP TABLE schema_metadata_v5_backup');
 }
 
 void _replaceFixtureWithBackup({
@@ -556,7 +571,7 @@ void _insertCanaryData(sqlite.Database database, {required int schemaVersion}) {
   database.execute('''
     INSERT INTO schema_metadata
       (singleton_id, schema_version, minimum_reader_version, migrated_at_utc)
-    VALUES (1, $schemaVersion, ${schemaVersion >= 4 ? 4 : (schemaVersion >= 3 ? 3 : 1)},
+    VALUES (1, $schemaVersion, ${schemaVersion >= 5 ? 5 : (schemaVersion >= 4 ? 4 : (schemaVersion >= 3 ? 3 : 1))},
             $_fixtureTimestamp)
   ''');
 }

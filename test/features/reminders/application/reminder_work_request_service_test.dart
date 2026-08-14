@@ -1,11 +1,37 @@
+import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/database/database_connection.dart';
+import 'package:dailygram/core/database/production_database_opener.dart';
+import 'package:dailygram/core/time/device_time_context.dart';
 import 'package:dailygram/features/reminders/application/reminder_background_dispatcher.dart';
 import 'package:dailygram/features/reminders/application/reminder_generation.dart';
 import 'package:dailygram/features/reminders/application/reminder_reconciler.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/native.dart';
 import 'package:workmanager/workmanager.dart';
 
 void main() {
+  test('periodic first open captures the device timezone', () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    DatabaseMigrationContext? capturedContext;
+    final service = ReminderWorkRequestService.production(
+      productionDatabaseOpener: () => openProductionDatabaseForDevice(
+        deviceTimeSource: const _ShanghaiDeviceTimeSource(),
+        nowUtc: () => DateTime.utc(2026, 8, 12, 1),
+        databaseFactory: (context) {
+          capturedContext = context;
+          return database;
+        },
+      ),
+      registerOneOff: (_) async {},
+      registerPeriodic: (_) async {},
+    );
+
+    expect(await service.runPeriodic(), ReminderHeadlessRunResult.success);
+    expect(capturedContext?.timezoneId, 'Asia/Shanghai');
+    expect(capturedContext?.migratedAtUtc, DateTime.utc(2026, 8, 12, 1));
+  });
+
   test('periodic safety net is fixed at 12 hours with no network', () async {
     final requests = <ReminderPeriodicWorkRequest>[];
     final service = ReminderWorkRequestService(
@@ -206,4 +232,14 @@ void main() {
       );
     }
   });
+}
+
+final class _ShanghaiDeviceTimeSource implements DeviceTimeContextSource {
+  const _ShanghaiDeviceTimeSource();
+
+  @override
+  Future<DeviceTimeContext> current() async => const DeviceTimeContext(
+    timezoneId: 'Asia/Shanghai',
+    utcOffsetMinutes: 480,
+  );
 }

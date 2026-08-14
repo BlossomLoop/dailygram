@@ -15,9 +15,32 @@ import 'package:dailygram/core/database/tables/reminder_runtime_state_table.dart
 import 'package:dailygram/core/database/tables/scheduled_notifications_table.dart';
 import 'package:dailygram/core/database/tables/schema_metadata_table.dart';
 import 'package:dailygram/core/database/tables/widget_bindings_table.dart';
+import 'package:dailygram/core/time/business_date_calculator.dart';
 import 'package:drift/drift.dart';
 
 part 'app_database.g.dart';
+
+final class DatabaseMigrationContext {
+  DatabaseMigrationContext({
+    required String timezoneId,
+    required this.migratedAtUtc,
+  }) : timezoneId = timezoneId.trim() {
+    if (this.timezoneId.isEmpty) {
+      throw ArgumentError.value(timezoneId, 'timezoneId');
+    }
+    if (!migratedAtUtc.isUtc) {
+      throw ArgumentError.value(migratedAtUtc, 'migratedAtUtc');
+    }
+  }
+
+  factory DatabaseMigrationContext.systemUtc() => DatabaseMigrationContext(
+    timezoneId: 'Etc/UTC',
+    migratedAtUtc: DateTime.now().toUtc(),
+  );
+
+  final String timezoneId;
+  final DateTime migratedAtUtc;
+}
 
 @DriftDatabase(
   tables: [
@@ -39,12 +62,17 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase(super.executor);
+  AppDatabase(super.executor, {DatabaseMigrationContext? migrationContext})
+    : migrationContext =
+          migrationContext ?? DatabaseMigrationContext.systemUtc();
 
-  AppDatabase.production() : super(openProductionDatabaseConnection());
+  AppDatabase.production({required this.migrationContext})
+    : super(openProductionDatabaseConnection());
+
+  final DatabaseMigrationContext migrationContext;
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -64,7 +92,8 @@ class AppDatabase extends _$AppDatabase {
           '$schemaVersion.',
         );
       }
-      if (to != schemaVersion || (from != 1 && from != 2 && from != 3)) {
+      if (to != schemaVersion ||
+          (from != 1 && from != 2 && from != 3 && from != 4)) {
         throw UnsupportedDatabaseVersionException(
           'No migration path exists from schema version $from to $to.',
         );
@@ -76,7 +105,10 @@ class AppDatabase extends _$AppDatabase {
         if (from <= 2) {
           await _migrateV2ToV3(migrator);
         }
-        await _migrateV3ToV4(migrator);
+        if (from <= 3) {
+          await _migrateV3ToV4(migrator);
+        }
+        await _migrateV4ToV5();
       });
     },
     beforeOpen: (details) async {
@@ -153,23 +185,176 @@ class AppDatabase extends _$AppDatabase {
     }
     await migrator.createTable(anniversaries);
     await migrator.createTable(anniversaryReminders);
-    await migrator.alterTable(
-      TableMigration(
-        schemaMetadata,
-        columnTransformer: {
-          schemaMetadata.schemaVersion: const Constant(4),
-          schemaMetadata.minimumReaderVersion: const Constant(4),
-        },
-      ),
-    );
-    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    await customStatement(
-      'UPDATE schema_metadata SET schema_version = 4, '
-      'minimum_reader_version = 4, migrated_at_utc = ? '
-      'WHERE singleton_id = 1',
-      [now],
+    await _rebuildSchemaMetadata(
+      createStatement: _schemaMetadataV4CreateStatement,
+      schemaVersion: 4,
+      minimumReaderVersion: 4,
+      migratedAtUtc: migrationContext.migratedAtUtc.millisecondsSinceEpoch,
     );
     await _installAnniversaryTriggers();
+  }
+
+  Future<void> _migrateV4ToV5() async {
+    final metadataRows = await _readMetadataRows();
+    _validateMetadataRows(metadataRows);
+    final metadata = metadataRows.single;
+    if (metadata.read<int>('schema_version') != 4 ||
+        metadata.read<int>('minimum_reader_version') != 4) {
+      throw UnsupportedDatabaseVersionException(
+        'Expected schema v4 metadata before the v4 to v5 migration.',
+      );
+    }
+    final rolloverRow = await customSelect('''
+      SELECT value_json
+      FROM app_settings
+      WHERE "key" = 'rollover_minute'
+    ''').getSingle();
+    final rolloverMinute = int.parse(rolloverRow.read<String>('value_json'));
+    final duplicateOpenPause = await customSelect('''
+      SELECT habit_id
+      FROM habit_pauses
+      WHERE ends_on IS NULL
+      GROUP BY habit_id
+      HAVING COUNT(*) > 1
+      LIMIT 1
+    ''').getSingleOrNull();
+    if (duplicateOpenPause != null) {
+      throw UnsupportedDatabaseVersionException(
+        'Schema v4 contains multiple open pauses for one habit.',
+      );
+    }
+    final archived = await customSelect('''
+      SELECT h.id, h.updated_at_utc
+      FROM habits AS h
+      WHERE h.status = 'archived'
+        AND NOT EXISTS (
+          SELECT 1
+          FROM habit_pauses AS p
+          WHERE p.habit_id = h.id AND p.ends_on IS NULL
+        )
+      ORDER BY h.id
+    ''').get();
+    final scheduledArchivedProjection = await customSelect('''
+      SELECT n.id
+      FROM scheduled_notifications AS n
+      INNER JOIN habits AS h ON h.id = n.owner_id
+      WHERE n.owner_type = 'habit'
+        AND n.status = 'scheduled'
+        AND h.status = 'archived'
+      LIMIT 1
+    ''').getSingleOrNull();
+    if (scheduledArchivedProjection != null) {
+      throw UnsupportedDatabaseVersionException(
+        'Schema v4 contains a scheduled notification for an archived habit.',
+      );
+    }
+    const calculator = BusinessDateCalculator();
+    final migratedAtUtc = migrationContext.migratedAtUtc.millisecondsSinceEpoch;
+    await _dropPauseInvalidationTriggers();
+    for (final row in archived) {
+      final habitId = row.read<String>('id');
+      final archiveDate = calculator.fromUtc(
+        utc: DateTime.fromMillisecondsSinceEpoch(
+          row.read<int>('updated_at_utc'),
+          isUtc: true,
+        ),
+        timezoneId: migrationContext.timezoneId,
+        rolloverMinute: rolloverMinute,
+      );
+      final covering = await customSelect(
+        '''
+          SELECT id
+          FROM habit_pauses
+          WHERE habit_id = ?
+            AND starts_on <= ?
+            AND ends_on >= ?
+          ORDER BY starts_on DESC, id
+        ''',
+        variables: [
+          Variable.withString(habitId),
+          Variable.withString('$archiveDate'),
+          Variable.withString('$archiveDate'),
+        ],
+      ).get();
+      if (covering.length > 1) {
+        throw UnsupportedDatabaseVersionException(
+          'Schema v4 contains overlapping pauses for archived habit $habitId.',
+        );
+      }
+      if (covering.isNotEmpty) {
+        await customStatement(
+          'UPDATE habit_pauses SET ends_on = NULL WHERE id = ?',
+          [covering.single.read<String>('id')],
+        );
+      } else {
+        await customStatement(
+          '''
+          INSERT INTO habit_pauses
+            (id, habit_id, starts_on, ends_on, created_at_utc)
+          VALUES (?, ?, ?, NULL, ?)
+        ''',
+          [
+            await _nextLegacyArchivePauseId(habitId),
+            habitId,
+            '$archiveDate',
+            migratedAtUtc,
+          ],
+        );
+      }
+    }
+    await _installReminderTriggers();
+    await _rebuildSchemaMetadata(
+      createStatement: _schemaMetadataV5CreateStatement,
+      schemaVersion: 5,
+      minimumReaderVersion: 5,
+      migratedAtUtc: migratedAtUtc,
+    );
+  }
+
+  Future<String> _nextLegacyArchivePauseId(String habitId) async {
+    final prefix = 'v5-legacy-archive-$habitId';
+    var suffix = 0;
+    while (true) {
+      final candidate = suffix == 0 ? prefix : '$prefix-$suffix';
+      final occupied = await customSelect(
+        'SELECT 1 FROM habit_pauses WHERE id = ?',
+        variables: [Variable.withString(candidate)],
+      ).getSingleOrNull();
+      if (occupied == null) return candidate;
+      suffix++;
+    }
+  }
+
+  Future<void> _dropPauseInvalidationTriggers() async {
+    for (final name in const [
+      'trg_habit_pauses_reminders_insert',
+      'trg_habit_pauses_reminders_update',
+    ]) {
+      await customStatement('DROP TRIGGER IF EXISTS $name');
+    }
+  }
+
+  Future<void> _rebuildSchemaMetadata({
+    required String createStatement,
+    required int schemaVersion,
+    required int minimumReaderVersion,
+    required int migratedAtUtc,
+  }) async {
+    await customStatement(
+      'ALTER TABLE schema_metadata RENAME TO schema_metadata_migration_backup',
+    );
+    await customStatement(createStatement);
+    await customStatement(
+      '''
+      INSERT INTO schema_metadata
+        (singleton_id, schema_version, minimum_reader_version,
+         migrated_at_utc)
+      SELECT singleton_id, ?, ?, ?
+      FROM schema_metadata_migration_backup
+    ''',
+      [schemaVersion, minimumReaderVersion, migratedAtUtc],
+    );
+    await customStatement('DROP TABLE schema_metadata_migration_backup');
   }
 
   Future<void> _rebuildAppSettingsAsV2() async {
@@ -237,7 +422,7 @@ class AppDatabase extends _$AppDatabase {
         INSERT OR IGNORE INTO schema_metadata
           (singleton_id, schema_version, minimum_reader_version,
            migrated_at_utc)
-        VALUES (1, 4, 4, ?)
+        VALUES (1, 5, 5, ?)
       ''',
       [now],
     );
@@ -382,6 +567,32 @@ const _schemaMetadataV3CreateStatement = '''
     CHECK (singleton_id = 1),
     CHECK (schema_version = 3),
     CHECK (minimum_reader_version = 3),
+    CHECK (migrated_at_utc >= 0)
+  )
+''';
+
+const _schemaMetadataV4CreateStatement = '''
+  CREATE TABLE schema_metadata (
+    singleton_id INTEGER NOT NULL PRIMARY KEY,
+    schema_version INTEGER NOT NULL,
+    minimum_reader_version INTEGER NOT NULL,
+    migrated_at_utc INTEGER NOT NULL,
+    CHECK (singleton_id = 1),
+    CHECK (schema_version = 4),
+    CHECK (minimum_reader_version = 4),
+    CHECK (migrated_at_utc >= 0)
+  )
+''';
+
+const _schemaMetadataV5CreateStatement = '''
+  CREATE TABLE schema_metadata (
+    singleton_id INTEGER NOT NULL PRIMARY KEY,
+    schema_version INTEGER NOT NULL,
+    minimum_reader_version INTEGER NOT NULL,
+    migrated_at_utc INTEGER NOT NULL,
+    CHECK (singleton_id = 1),
+    CHECK (schema_version = 5),
+    CHECK (minimum_reader_version = 5),
     CHECK (migrated_at_utc >= 0)
   )
 ''';

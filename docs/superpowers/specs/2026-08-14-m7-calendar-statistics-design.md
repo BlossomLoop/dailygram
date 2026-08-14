@@ -58,7 +58,7 @@ M7 新增窄接口 `StatisticsReadRepository` 和 `HabitStatisticsStore`。Repos
 - 重复归档/恢复保持幂等，多个开放 pause 视为契约错误并 fail closed；
 - 归档日已有记录仍保留，但因 pause 排除而不贡献统计。
 
-schema 从 v4 升到 v5，执行一次数据兼容迁移。既有 archived 习惯若没有开放 pause，使用其 `updated_at_utc` 按迁移时设备时区和换日设置推导业务日并补开放 pause。该推导是旧数据缺少归档业务日时唯一可重放的兼容口径；新写入始终使用当时精确业务日。迁移必须同步 Flutter schema、Android reader contract、metadata、fixture 和双端验证器，不能只在读路径临时修补。
+schema 从 v4 升到 v5，执行一次数据兼容迁移。既有 archived 习惯保留唯一开放 pause；若没有开放 pause，则使用其 `updated_at_utc` 按迁移时设备时区和换日设置推导归档业务日：优先重新开放唯一覆盖该日期的已关闭 pause，否则插入确定性 ID 的新开放 pause。多个开放 pause、多个覆盖 pause，或仍存在 `scheduled` 通知投影的 archived 习惯均视为无法无损迁移并 fail closed。迁移期间暂停 pause 触发的提醒失效副作用，除 metadata 与上述 pause 兼容变更外不得修改其他业务行；任一步失败必须连同触发器变更一起回滚。该推导是旧数据缺少归档业务日时唯一可重放的兼容口径；新写入始终使用当时精确业务日。迁移必须同步 Flutter schema、Android reader contract、metadata、fixture 和双端验证器，不能只在读路径临时修补。
 
 ### 3.3 排期类型切换
 

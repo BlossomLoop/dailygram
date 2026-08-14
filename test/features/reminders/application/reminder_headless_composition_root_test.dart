@@ -7,6 +7,52 @@ import 'fake_local_notification_scheduler.dart';
 
 void main() {
   test(
+    'headless database opener uses the reminder plugin platform probe',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      DatabaseMigrationContext? capturedContext;
+      final platform = _CountingFixedPlatform('Asia/Shanghai');
+      final opener = createReminderHeadlessDatabaseOpener(
+        platform: platform,
+        nowUtc: () => DateTime.utc(2026, 8, 12, 1),
+        databaseFactory: (context) {
+          capturedContext = context;
+          return database;
+        },
+      );
+
+      expect(await opener(), same(database));
+      expect(platform.probeCalls, 1);
+      expect(capturedContext?.timezoneId, 'Asia/Shanghai');
+      expect(capturedContext?.migratedAtUtc, DateTime.utc(2026, 8, 12, 1));
+    },
+  );
+
+  test(
+    'migration-aware database factory receives the platform timezone',
+    () async {
+      final database = AppDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      DatabaseMigrationContext? capturedContext;
+      final root = ReminderHeadlessCompositionRoot(
+        migrationDatabaseFactory: (context) {
+          capturedContext = context;
+          return database;
+        },
+        platform: const _FixedPlatform('Asia/Shanghai'),
+        scheduler: FakeLocalNotificationScheduler(),
+        nowUtc: () => DateTime.utc(2026, 8, 14, 3),
+        closeDatabase: false,
+      );
+
+      expect(await root.run(generation: 0), ReminderHeadlessRunResult.success);
+      expect(capturedContext?.timezoneId, 'Asia/Shanghai');
+      expect(capturedContext?.migratedAtUtc, DateTime.utc(2026, 8, 14, 3));
+    },
+  );
+
+  test(
     'worker converges a generation that advances while it is running',
     () async {
       final database = AppDatabase(NativeDatabase.memory());
@@ -64,6 +110,41 @@ void main() {
       expect(runtime.completedGeneration, 0);
     },
   );
+}
+
+final class _CountingFixedPlatform implements ReminderHeadlessPlatform {
+  _CountingFixedPlatform(this.timezoneId);
+
+  final String timezoneId;
+  int probeCalls = 0;
+
+  @override
+  Future<int> capacity() async => 128;
+
+  @override
+  Future<ReminderHeadlessPlatformProbe> probe() async {
+    probeCalls++;
+    return ReminderHeadlessPlatformProbe(timezoneId: timezoneId);
+  }
+
+  @override
+  Future<void> runCanary({required int generation}) async {}
+}
+
+final class _FixedPlatform implements ReminderHeadlessPlatform {
+  const _FixedPlatform(this.timezoneId);
+
+  final String timezoneId;
+
+  @override
+  Future<int> capacity() async => 128;
+
+  @override
+  Future<ReminderHeadlessPlatformProbe> probe() async =>
+      ReminderHeadlessPlatformProbe(timezoneId: timezoneId);
+
+  @override
+  Future<void> runCanary({required int generation}) async {}
 }
 
 final class _AdvancingPlatform implements ReminderHeadlessPlatform {

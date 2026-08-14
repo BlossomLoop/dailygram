@@ -1,5 +1,6 @@
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/database/database_connection.dart';
+import 'package:dailygram/core/database/production_database_opener.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/drift_app_settings_repository.dart';
 import 'package:dailygram/core/time/business_date_calculator.dart';
@@ -31,37 +32,66 @@ abstract interface class ReminderHeadlessPlatform {
   Future<void> runCanary({required int generation});
 }
 
+ProductionDatabaseOpener createReminderHeadlessDatabaseOpener({
+  required ReminderHeadlessPlatform platform,
+  DateTime Function()? nowUtc,
+  AppDatabaseMigrationFactory? databaseFactory,
+}) {
+  return () async {
+    final probe = await platform.probe();
+    return openProductionDatabaseForTimezone(
+      timezoneId: probe.timezoneId,
+      nowUtc: nowUtc,
+      databaseFactory: databaseFactory,
+    );
+  };
+}
+
 final class ReminderHeadlessCompositionRoot {
   factory ReminderHeadlessCompositionRoot({
-    required AppDatabase Function() databaseFactory,
+    AppDatabase Function()? databaseFactory,
+    AppDatabase Function(DatabaseMigrationContext context)?
+    migrationDatabaseFactory,
     required ReminderHeadlessPlatform platform,
     required LocalNotificationScheduler scheduler,
     DateTime Function()? nowUtc,
     bool closeDatabase = true,
-  }) => ReminderHeadlessCompositionRoot._(
-    databaseFactory,
-    platform,
-    scheduler,
-    nowUtc ?? _systemNowUtc,
-    closeDatabase,
-  );
+  }) {
+    if ((databaseFactory == null) == (migrationDatabaseFactory == null)) {
+      throw ArgumentError('Provide exactly one database factory.');
+    }
+    return ReminderHeadlessCompositionRoot._(
+      databaseFactory,
+      migrationDatabaseFactory,
+      platform,
+      scheduler,
+      nowUtc ?? _systemNowUtc,
+      closeDatabase,
+    );
+  }
 
   const ReminderHeadlessCompositionRoot._(
     this._databaseFactory,
+    this._migrationDatabaseFactory,
     this._platform,
     this._scheduler,
     this._nowUtc,
     this.closeDatabase,
   );
 
-  factory ReminderHeadlessCompositionRoot.production() =>
-      ReminderHeadlessCompositionRoot(
-        databaseFactory: AppDatabase.production,
-        platform: const _DailygramReminderHeadlessPlatform(),
-        scheduler: const MethodChannelNotificationScheduler(),
-      );
+  factory ReminderHeadlessCompositionRoot.production({
+    ReminderHeadlessPlatform platform =
+        const DailygramReminderHeadlessPlatform(),
+  }) => ReminderHeadlessCompositionRoot(
+    migrationDatabaseFactory: (context) =>
+        AppDatabase.production(migrationContext: context),
+    platform: platform,
+    scheduler: const MethodChannelNotificationScheduler(),
+  );
 
-  final AppDatabase Function() _databaseFactory;
+  final AppDatabase Function()? _databaseFactory;
+  final AppDatabase Function(DatabaseMigrationContext context)?
+  _migrationDatabaseFactory;
   final ReminderHeadlessPlatform _platform;
   final LocalNotificationScheduler _scheduler;
   final DateTime Function() _nowUtc;
@@ -73,7 +103,20 @@ final class ReminderHeadlessCompositionRoot {
   Future<ReminderHeadlessRunResult> run({required int generation}) async {
     AppDatabase? database;
     try {
-      database = _databaseFactory();
+      ReminderHeadlessPlatformProbe? openingProbe;
+      DateTime? openingNow;
+      final migrationFactory = _migrationDatabaseFactory;
+      if (migrationFactory == null) {
+        database = _databaseFactory!();
+      } else {
+        openingProbe = await _platform.probe();
+        openingNow = _nowUtc();
+        database = await openProductionDatabaseForTimezone(
+          timezoneId: openingProbe.timezoneId,
+          nowUtc: () => openingNow!,
+          databaseFactory: migrationFactory,
+        );
+      }
       await database.customSelect('SELECT 1').getSingle();
       final repository = DriftReminderPlanningRepository(database);
       var admitted = false;
@@ -113,16 +156,13 @@ final class ReminderHeadlessCompositionRoot {
         }
 
         final processedGeneration = runtime.requestedGeneration;
-        final probe = await _platform.probe();
-        initializeTimezoneData();
-        final timezoneId = probe.timezoneId.trim();
-        timezone.getLocation(timezoneId == 'UTC' ? 'Etc/UTC' : timezoneId);
+        final probe = openingProbe ?? await _platform.probe();
+        openingProbe = null;
+        final now = openingNow ?? _nowUtc();
+        openingNow = null;
+        _validatePlatformTime(probe, now);
         final reportedCapacity = await _platform.capacity();
         if (reportedCapacity < 0) {
-          return ReminderHeadlessRunResult.failure;
-        }
-        final now = _nowUtc();
-        if (!now.isUtc) {
           return ReminderHeadlessRunResult.failure;
         }
         final snapshot = await DriftReminderPlanningSnapshotRepository(database)
@@ -175,11 +215,23 @@ final class ReminderHeadlessCompositionRoot {
       }
     }
   }
+
+  static void _validatePlatformTime(
+    ReminderHeadlessPlatformProbe probe,
+    DateTime nowUtc,
+  ) {
+    if (!nowUtc.isUtc) {
+      throw ArgumentError.value(nowUtc, 'nowUtc');
+    }
+    initializeTimezoneData();
+    final timezoneId = probe.timezoneId.trim();
+    timezone.getLocation(timezoneId == 'UTC' ? 'Etc/UTC' : timezoneId);
+  }
 }
 
-final class _DailygramReminderHeadlessPlatform
+final class DailygramReminderHeadlessPlatform
     implements ReminderHeadlessPlatform {
-  const _DailygramReminderHeadlessPlatform();
+  const DailygramReminderHeadlessPlatform();
 
   static const DailygramReminderAndroid _plugin = DailygramReminderAndroid();
 

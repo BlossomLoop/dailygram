@@ -1,7 +1,7 @@
 /// Version and capability constants shared with the database contract fixture.
-const databaseContractVersion = 4;
-const databaseContractSchemaVersion = 4;
-const databaseContractMinimumReaderVersion = 4;
+const databaseContractVersion = 5;
+const databaseContractSchemaVersion = 5;
+const databaseContractMinimumReaderVersion = 5;
 const databaseContractV1Version = 1;
 const databaseContractV1SchemaVersion = 1;
 const databaseContractV1MinimumReaderVersion = 1;

@@ -62,7 +62,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testCompatibleDatabaseCompletesReadOnlyPreflightBeforeOpeningReadWriteWal() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         val beforeHash = sha256(databaseFile)
         assertEquals("delete", journalMode())
         assertNoSidecars()
@@ -74,7 +74,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testRealCurrentSchemaEnablesRequiredConnectionSettings() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
 
         val diagnostics = ReminderDatabaseGateway(targetContext).verifyReady()
 
@@ -152,7 +152,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testSnapshotBeginsBeforeValidationAndConcurrentSchemaWriteFailsClosed() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         var operationRan = false
         val access = ValidatedDatabaseAccess(
             targetContext,
@@ -260,7 +260,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
         corruptions.forEach { (corruptionName, corrupt) ->
             operations.forEach { (operationName, operation) ->
                 deleteDatabaseAndSidecars()
-                installFixture("schema_v4.sqlite")
+                installFixture("schema_v5.sqlite")
                 corrupt()
                 val preservedFiles = listOf(
                     databaseFile to databaseFile.readBytes(),
@@ -310,7 +310,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testRealSchemaFiredCasOnlyWritesAuthorizedColumns() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "fires", revision = 2, terminalReason = null)
         insertProjection(id = "revision", revision = 2)
         insertProjection(id = "status", revision = 2, status = "cancel_pending")
@@ -342,7 +342,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testSuppressionAllowlistAndExistingTerminalRowsStayClosedNoOps() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "permission", revision = 1)
         insertProjection(id = "channel", revision = 1)
         insertProjection(id = "stale", revision = 1, status = "suppressed", terminalReason = "stale")
@@ -378,7 +378,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testDueAndFutureUseTheirExactProjectionShapes() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "valid", revision = 1)
 
         val gateway = ReminderDatabaseGateway(targetContext)
@@ -395,7 +395,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testSystemRecoveryFutureExcludesNowAndParsesEveryPayloadBeforeReturning() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "at-now", revision = 1, fireAtUtc = 2070000000000)
         insertProjection(id = "future", revision = 2, fireAtUtc = 2070000000001)
         insertProjection(id = "planned", revision = 1, status = "planned", fireAtUtc = 2070000000002)
@@ -416,7 +416,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testRecoveryRecordDemotesFailuresAndAdvancesGenerationAtomically() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "failed", revision = 3, fireAtUtc = 2070000000001)
 
         val gateway = ReminderDatabaseGateway(targetContext)
@@ -436,7 +436,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testRecoveryAcceptsZeroFailedItemsAndAdvancesGeneration() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
 
         val generation = ReminderDatabaseGateway(targetContext).recordSystemRecovery(
             event = SystemRecoveryEvent.TIME_CHANGED,
@@ -452,7 +452,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testRecoveryAcceptsExactlyOneHundredTwentyEightFailedItems() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         val failed = List(128) { index ->
             val id = "boundary-$index"
             insertProjection(id = id, revision = 1)
@@ -474,7 +474,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testGenericAdvanceDoesNotRecordPackageRecoveryEvent() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         setRuntimeRecovery("boot", 2070000000100, generation = 4)
 
         val generation = ReminderDatabaseGateway(targetContext).advanceSystemGeneration()
@@ -484,7 +484,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testRecoveryRejectsFailedResetAndCasConflictWithoutPartialWrites() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "first", revision = 1)
         insertProjection(id = "conflict", revision = 1)
         val firstBefore = projectionSnapshot("first")
@@ -526,7 +526,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testRecoveryRejectsDuplicateCapacityAndOverflowWithoutWriting() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "duplicate", revision = 1)
         val before = projectionSnapshot("duplicate")
         val duplicate = ReminderProjectionIdentity("duplicate", 1)
@@ -564,7 +564,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testRecoveryBusyIsDistinctAndDoesNotWrite() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         val marker = File(targetContext.filesDir, "database-lock-ready")
         marker.delete()
         targetContext.startService(lockServiceIntent(DatabaseLockService.ACTION_ACQUIRE))
@@ -590,7 +590,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testReadDueRejectsCorruptProjectionWithoutWriting() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "valid", revision = 1)
         updateWithoutSchemaChecks("valid", "owner_type", "anniversary")
         val before = projectionSnapshot("valid")
@@ -605,7 +605,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testReadDueRejectsOutOfRangeIntegersWithoutWriting() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "overflow", revision = 1)
         updateLongWithoutSchemaChecks("overflow", "sequence", 4294967296L)
         updateLongWithoutSchemaChecks("overflow", "payload_version", 4294967297L)
@@ -636,7 +636,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
             }),
         ).forEach { (id, expectedWireCode, corrupt) ->
             deleteDatabaseAndSidecars()
-            installFixture("schema_v4.sqlite")
+            installFixture("schema_v5.sqlite")
             insertProjection(id = id, revision = 1)
             corrupt(id)
             val error = runCatching {
@@ -649,7 +649,7 @@ class ReminderDatabaseGatewayTest : InstrumentationTestCase() {
     }
 
     fun testRealBusyLockMapsToDatabaseBusyWithoutBusinessWrite() {
-        installFixture("schema_v4.sqlite")
+        installFixture("schema_v5.sqlite")
         insertProjection(id = "busy", revision = 1)
         ReminderDatabaseGateway(targetContext).verifyReady()
         val before = projectionSnapshot("busy")

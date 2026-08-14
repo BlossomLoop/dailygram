@@ -137,7 +137,7 @@ void main() {
         databaseFile,
         setup: (sqlite) {
           configureNativeDatabase(sqlite);
-          sqlite.execute('PRAGMA user_version = 5');
+          sqlite.execute('PRAGMA user_version = 6');
         },
       ),
     );
@@ -155,7 +155,7 @@ void main() {
     );
   });
 
-  test('rejects an existing v4 database with missing metadata', () async {
+  test('rejects an existing v5 database with missing metadata', () async {
     final current = AppDatabase(
       NativeDatabase(databaseFile, setup: configureNativeDatabase),
     );
@@ -190,7 +190,7 @@ void main() {
     );
     await current.customStatement('PRAGMA ignore_check_constraints = ON');
     await current.customStatement(
-      'UPDATE schema_metadata SET schema_version = 5 '
+      'UPDATE schema_metadata SET schema_version = 6 '
       'WHERE singleton_id = 1',
     );
     await current.customStatement('PRAGMA ignore_check_constraints = OFF');
@@ -222,7 +222,7 @@ void main() {
             'SELECT schema_version FROM schema_metadata WHERE singleton_id = 1',
           )
           .single['schema_version'],
-      5,
+      6,
     );
   });
 
@@ -241,7 +241,7 @@ void main() {
             configureNativeDatabase(sqlite);
             sqlite.execute('PRAGMA ignore_check_constraints = ON');
             sqlite.execute(
-              'UPDATE schema_metadata SET $metadataColumn = 5 '
+              'UPDATE schema_metadata SET $metadataColumn = 6 '
               'WHERE singleton_id = 1',
             );
             sqlite.execute('PRAGMA ignore_check_constraints = OFF');
@@ -256,7 +256,7 @@ void main() {
           isA<UnsupportedDatabaseVersionException>().having(
             (error) => error.message,
             'message',
-            contains('supports version 4'),
+            contains('supports version 5'),
           ),
         ),
       );

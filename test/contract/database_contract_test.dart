@@ -18,7 +18,7 @@ void main() {
       File('docs/contracts/database-contract-v1.json').readAsStringSync(),
     );
     contract = _decodeStrictJson(
-      File('docs/contracts/database-contract-v4.json').readAsStringSync(),
+      File('docs/contracts/database-contract-v5.json').readAsStringSync(),
     );
     _validateContractShape(v1Contract);
     _validateContractShape(contract);
@@ -80,47 +80,46 @@ void main() {
     },
   );
 
-  test(
-    'v4 preserves v3 operations except the closed receiver owner upgrade',
-    () {
-      final v3 = _decodeStrictJson(
-        File('docs/contracts/database-contract-v3.json').readAsStringSync(),
+  test('current authority version triplet is closed', () {
+    for (final field in <String>[
+      'contractVersion',
+      'schemaVersion',
+      'minimumReaderVersion',
+    ]) {
+      final mutated = _clone(contract)..[field] = 4;
+      expect(
+        () => _validateContractShape(mutated),
+        throwsStateError,
+        reason: field,
       );
-      final v3Operations = _objects(
-        _object(v3['kotlinGateway'], 'v3.kotlinGateway')['allowedOperations'],
-        'v3.allowedOperations',
-      );
-      final v4Operations = _objects(
-        _object(
-          contract['kotlinGateway'],
-          'v4.kotlinGateway',
-        )['allowedOperations'],
-        'v4.allowedOperations',
-      );
-      final v4ById = {
-        for (final operation in v4Operations)
-          operation['id']! as String: operation,
-      };
-      for (final operation in v3Operations) {
-        final operationId = operation['id']! as String;
-        expect(v4ById, contains(operationId));
-        if (operationId == 'read_receiver_delivery_candidates') {
-          final expectedUpgrade = _clone(operation);
-          final ownerPredicate = _objects(
-            expectedUpgrade['predicates'],
-            'receiverCandidates.predicates',
-          ).singleWhere((predicate) => predicate['column'] == 'owner_type');
-          ownerPredicate['operand'] = {
-            'source': 'parameter',
-            'parameter': 'owner_type',
-          };
-          expect(v4ById[operationId], expectedUpgrade);
-        } else {
-          expect(v4ById[operationId], operation);
-        }
-      }
-    },
-  );
+    }
+  });
+
+  test('v5 preserves the frozen v4 Kotlin gateway authority', () {
+    final v4 = _decodeStrictJson(
+      File('docs/contracts/database-contract-v4.json').readAsStringSync(),
+    );
+    final v4Operations = _objects(
+      _object(v4['kotlinGateway'], 'v4.kotlinGateway')['allowedOperations'],
+      'v4.allowedOperations',
+    );
+    final v5Operations = _objects(
+      _object(
+        contract['kotlinGateway'],
+        'v5.kotlinGateway',
+      )['allowedOperations'],
+      'v5.allowedOperations',
+    );
+    final v5ById = {
+      for (final operation in v5Operations)
+        operation['id']! as String: operation,
+    };
+    expect(v5Operations, hasLength(v4Operations.length));
+    for (final operation in v4Operations) {
+      final operationId = operation['id']! as String;
+      expect(v5ById[operationId], operation);
+    }
+  });
 
   test(
     'anniversary reminder snapshot authority is exact and mutation resistant',
@@ -410,9 +409,9 @@ void main() {
     },
   );
 
-  test('v4 fixture PRAGMA and defaults match the current contract', () {
+  test('v5 fixture PRAGMA and defaults match the current contract', () {
     final fixture = sqlite.sqlite3.open(
-      'test/fixtures/database/schema_v4.sqlite',
+      'test/fixtures/database/schema_v5.sqlite',
     );
     try {
       expect(
@@ -482,8 +481,8 @@ void main() {
         }
         expect(after['app_settings'], containsAll(before['app_settings']!));
         expect(after['schema_metadata']!.single['singleton_id'], 1);
-        expect(after['schema_metadata']!.single['schema_version'], 4);
-        expect(after['schema_metadata']!.single['minimum_reader_version'], 4);
+        expect(after['schema_metadata']!.single['schema_version'], 5);
+        expect(after['schema_metadata']!.single['minimum_reader_version'], 5);
       } finally {
         temporaryDirectory.deleteSync(recursive: true);
       }
@@ -503,14 +502,14 @@ void main() {
         ).copySync('${temporaryDirectory.path}/future_schema.sqlite');
         final direct = sqlite.sqlite3.open(fixture.path);
         try {
-          expect(direct.select('PRAGMA user_version').single.values.single, 5);
+          expect(direct.select('PRAGMA user_version').single.values.single, 6);
           expect(
             direct.select('''
               SELECT schema_version, minimum_reader_version
               FROM schema_metadata
               WHERE singleton_id = 1
             ''').single,
-            containsPair('schema_version', 5),
+            containsPair('schema_version', 6),
           );
           expect(
             direct.select('''
@@ -518,7 +517,7 @@ void main() {
               FROM schema_metadata
               WHERE singleton_id = 1
             ''').single,
-            containsPair('minimum_reader_version', 5),
+            containsPair('minimum_reader_version', 6),
           );
           expect(
             direct
@@ -4676,6 +4675,15 @@ void _validateContractShape(Map<String, Object?> value) {
     'kotlinGateway',
   }, 'root');
 
+  final versionTriplet = (
+    value['contractVersion'],
+    value['schemaVersion'],
+    value['minimumReaderVersion'],
+  );
+  if (versionTriplet != (1, 1, 1) && versionTriplet != (5, 5, 5)) {
+    throw StateError('Database contract version triplet is not closed.');
+  }
+
   final tableNames = <String>{};
   final tableColumnsByName = <String, Map<String, Map<String, Object?>>>{};
   for (final table in _objects(value['tables'], 'tables')) {
@@ -4892,7 +4900,7 @@ void _validateContractShape(Map<String, Object?> value) {
           _widgetBindingRollbackTransactionId,
           _widgetBindingReconcileTransactionId,
           _widgetRefreshSnapshotTransactionId,
-          if (value['contractVersion'] == 4)
+          if ((value['contractVersion']! as int) >= 4)
             databaseContractAnniversaryReminderSnapshotTransactionId,
         }
       : {databaseContractRecordWriteTransactionId};

@@ -49,7 +49,7 @@ void main() {
             .data
             .values
             .single,
-        4,
+        5,
       );
       await _seedHabit(database, habitId, businessDate, capturedAtUtc);
       final configResult = ReminderConfig.create(

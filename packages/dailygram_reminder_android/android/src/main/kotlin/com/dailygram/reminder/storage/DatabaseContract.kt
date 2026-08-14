@@ -43,8 +43,8 @@ internal enum class ReceiverSuppressionReason(val databaseValue: String) {
 
 object DatabaseContract {
     const val DATABASE_FILE_NAME = "dailygram.sqlite"
-    const val SCHEMA_VERSION = 4
-    const val MINIMUM_READER_VERSION = 4
+    const val SCHEMA_VERSION = 5
+    const val MINIMUM_READER_VERSION = 5
     const val METADATA_SINGLETON_ID = 1
     const val BUSY_TIMEOUT_MILLIS = 3000
 
@@ -169,7 +169,7 @@ object DatabaseContract {
         "assignments",
     )
     private const val AUTHORITY_SHA256 =
-        "cbf716335a5e3aa9793919f91fd219f05f44a04df672303fc9d404e49e2ce0df"
+        "1b932648d3ce25e3db0aee55ceb8e2fd31e5496f543da685e86be62e6be13944"
     private val fixedTableShapes = mapOf(
         SCHEMA_METADATA_TABLE to listOf(
             ColumnShape("singleton_id", "INTEGER", nullable = false, primaryKeyPosition = 1),
@@ -229,7 +229,7 @@ object DatabaseContract {
     internal fun verifyStructure(json: String) {
         val root = StrictJson.parseObject(json)
         root.requireExactFields(rootFields)
-        requireContract(root.requiredLong("contractVersion") == 4L)
+        requireContract(root.requiredLong("contractVersion") == 5L)
         requireContract(root.requiredLong("schemaVersion") == SCHEMA_VERSION.toLong())
         requireContract(
             root.requiredLong("minimumReaderVersion") == MINIMUM_READER_VERSION.toLong(),

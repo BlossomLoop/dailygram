@@ -56,9 +56,9 @@
 - Modify: `packages/dailygram_reminder_android/android/src/test/kotlin/com/dailygram/reminder/storage/DatabaseContractTest.kt`
 - Modify: `tool/quality_gate.sh`
 
-- [ ] **Step 1: Write schema and migration RED tests**
+- [x] **Step 1: Write schema and migration RED tests**
 
-Freeze `schemaVersion == 5`, `minimumReaderVersion == 5`, v1/v2/v3/v4→v5, and one compatibility archive pause:
+Freeze `schemaVersion == 5`, `minimumReaderVersion == 5`, v1/v2/v3/v4→v5, and the closed compatibility rules for archived-habit pauses:
 
 ```dart
 test('v4 archived habit gains one deterministic open lifecycle pause', () async {
@@ -77,9 +77,9 @@ test('v4 archived habit gains one deterministic open lifecycle pause', () async 
 });
 ```
 
-Also assert an existing open pause is preserved, active habits gain none, re-open is deterministic, invalid metadata rolls back, and every pre-v5 business row remains byte-for-byte equal except metadata and the intentional pause insert.
+Also assert an existing open pause is preserved, the unique closed pause covering the derived archive business date is reopened, otherwise a deterministic open pause is inserted, active habits gain none, duplicate/overlapping pauses and stale scheduled projections fail closed, invalid metadata rolls back, trigger changes roll back on failure, and every pre-v5 business row remains byte-for-byte equal except metadata and the intentional pause compatibility change.
 
-- [ ] **Step 2: Write Dart/Kotlin authority RED tests**
+- [x] **Step 2: Write Dart/Kotlin authority RED tests**
 
 Expect contract/root version 5, schema 5, minimum reader 5, exact table shapes unchanged, and exact v5 authority bytes. Mutate each version and require fail-closed rejection.
 
@@ -92,9 +92,9 @@ cd android && ./gradlew :dailygram_reminder_android:databaseContractJvmTest --re
 
 Expected: RED because schema/authority remain v4.
 
-- [ ] **Step 3: Implement the single v5 migration**
+- [x] **Step 3: Implement the single v5 migration**
 
-Set `schemaVersion => 5`. `_migrateV4ToV5` validates metadata `4/4`, resolves the configured timezone/rollover, inserts one open pause for each archived habit without one, and finally updates metadata to `5/5` in the same transaction:
+Set `schemaVersion => 5`. `_migrateV4ToV5` validates metadata `4/4`, resolves the configured timezone/rollover, preserves an existing unique open pause, otherwise reopens the unique closed pause covering the derived archive business date or inserts one deterministic open pause, and finally updates metadata to `5/5` in the same transaction. Multiple open/covering pauses and archived habits with a still-scheduled notification projection fail closed. Pause-trigger reminder invalidation is suppressed only inside the migration transaction and restored before commit, so no unrelated business rows change:
 
 ```dart
 Future<void> _migrateV4ToV5() async {
@@ -117,7 +117,7 @@ Future<void> _migrateV4ToV5() async {
 
 Use the project `BusinessDateCalculator`; do not derive the date with UTC substring or local `DateTime` arithmetic.
 
-- [ ] **Step 4: Generate v5 schema, fixtures and synchronized authority**
+- [x] **Step 4: Generate v5 schema, fixtures and synchronized authority**
 
 Run:
 
@@ -130,7 +130,7 @@ shasum -a 256 docs/contracts/database-contract-v5.json test/fixtures/database/sc
 
 Copy only the intentional v4 authority shape changes into v5, update Dart/Kotlin pinned SHA from exact bytes, and make Android assets consume `database-contract-v5.json` plus `schema_v5.sqlite`.
 
-- [ ] **Step 5: Verify GREEN and commit**
+- [x] **Step 5: Verify GREEN and commit**
 
 Run the two RED commands plus `flutter test --no-pub test/tool/generate_database_fixtures_test.dart`. Expected: all pass; schema v4 fixture remains readable and v5 is the only current fixture.
 

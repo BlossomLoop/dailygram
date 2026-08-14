@@ -257,7 +257,7 @@ class WidgetPerformanceAcceptanceTest : InstrumentationTestCase() {
     private fun installFixture(habitCount: Int, widgetCount: Int) {
         deleteDatabaseAndSidecars()
         databaseFile.parentFile?.mkdirs()
-        instrumentation.context.assets.open("schema_v4.sqlite").use { input ->
+        instrumentation.context.assets.open("schema_v5.sqlite").use { input ->
             databaseFile.outputStream().use(input::copyTo)
         }
         SQLiteDatabase.openDatabase(

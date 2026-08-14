@@ -53,7 +53,7 @@ void main() {
   });
 
   test(
-    'schema snapshots retain v1 through v3 and add current v4 schema',
+    'schema snapshots retain v1 through v4 and add current v5 schema',
     () async {
       final snapshot =
           jsonDecode(
@@ -61,7 +61,7 @@ void main() {
               )
               as Map<String, Object?>;
 
-      expect(GeneratedHelper.versions, [1, 2, 3, 4]);
+      expect(GeneratedHelper.versions, [1, 2, 3, 4, 5]);
       expect((snapshot['_meta']! as Map<String, Object?>)['version'], '1.3.0');
       final entities = snapshot['entities']! as List<Object?>;
       final names = entities
@@ -150,7 +150,7 @@ void main() {
   });
 
   test(
-    'v1 fixture upgrades sequentially to v4 and retains all canary values',
+    'v1 fixture upgrades sequentially to v5 and retains all canary values',
     () async {
       final fixture = await _copyFixture(
         temporaryDirectory,
@@ -196,21 +196,21 @@ void main() {
           before['schema_metadata']!.single['singleton_id'],
         ),
       );
-      expect(after['schema_metadata']!.single['schema_version'], 4);
-      expect(after['schema_metadata']!.single['minimum_reader_version'], 4);
+      expect(after['schema_metadata']!.single['schema_version'], 5);
+      expect(after['schema_metadata']!.single['minimum_reader_version'], 5);
       expect(
         after['schema_metadata']!.single['migrated_at_utc'],
         greaterThanOrEqualTo(migrationStartedAt),
       );
-      expect(_readUserVersion(fixture), 4);
+      expect(_readUserVersion(fixture), 5);
       expect(
         _readTableSql(fixture, 'schema_metadata'),
-        contains('CHECK (schema_version = 4)'),
+        contains('CHECK (schema_version = 5)'),
       );
     },
   );
 
-  test('v2 fixture migrates to v4 with normalized reminder defaults', () async {
+  test('v2 fixture migrates to v5 with normalized reminder defaults', () async {
     final fixture = await _copyFixture(temporaryDirectory, 'schema_v2.sqlite');
     final raw = sqlite.sqlite3.open(fixture.path);
     try {
@@ -273,13 +273,13 @@ void main() {
           reason: code,
         );
       }
-      expect(migrated.select('PRAGMA user_version').single.values.single, 4);
+      expect(migrated.select('PRAGMA user_version').single.values.single, 5);
     } finally {
       migrated.close();
     }
   });
 
-  test('v3 fixture migrates to v4 and reopening is idempotent', () async {
+  test('v3 fixture migrates to v5 and reopening is idempotent', () async {
     final fixture = await _copyFixture(temporaryDirectory, 'schema_v3.sqlite');
     final first = AppDatabase(
       NativeDatabase(fixture, setup: configureNativeDatabase),
@@ -289,13 +289,291 @@ void main() {
     final afterFirst = _readAllFixtureRows(fixture);
     expect(afterFirst['anniversaries'], isEmpty);
     expect(afterFirst['anniversary_reminders'], isEmpty);
-    expect(afterFirst['schema_metadata']!.single['schema_version'], 4);
+    expect(afterFirst['schema_metadata']!.single['schema_version'], 5);
     final second = AppDatabase(
       NativeDatabase(fixture, setup: configureNativeDatabase),
     );
     await second.customSelect('SELECT 1').getSingle();
     await second.close();
     expect(_readAllFixtureRows(fixture), afterFirst);
+  });
+
+  test(
+    'v4 archived habits gain one deterministic open lifecycle pause',
+    () async {
+      final fixture = await _copyFixture(
+        temporaryDirectory,
+        'schema_v4.sqlite',
+      );
+      final archivedAtUtc = DateTime.utc(2026, 8, 12, 1).millisecondsSinceEpoch;
+      final raw = sqlite.sqlite3.open(fixture.path);
+      try {
+        raw.execute('''
+          UPDATE app_settings
+          SET value_json = '240'
+          WHERE "key" = 'rollover_minute'
+        ''');
+        for (final id in ['legacy-archived', 'legacy-closed', 'legacy-open']) {
+          raw.execute(
+            '''
+            INSERT INTO habits
+              (id, name, record_type, unit, target_value_milli,
+               widget_step_milli, color_token, sort_order, status, starts_on,
+               created_at_utc, updated_at_utc)
+            SELECT ?, name, record_type, unit, target_value_milli,
+                   widget_step_milli, color_token, sort_order, 'archived',
+                   starts_on, created_at_utc, ?
+            FROM habits WHERE id = 'fixture-habit'
+          ''',
+            [id, archivedAtUtc],
+          );
+        }
+        raw.execute('''
+          INSERT INTO habit_pauses
+            (id, habit_id, starts_on, ends_on, created_at_utc)
+          VALUES
+            ('legacy-open-pause', 'legacy-open', '2026-08-10', NULL, 1),
+            ('legacy-closed-pause', 'legacy-closed',
+             '2026-08-10', '2026-08-12', 1),
+            ('v5-legacy-archive-legacy-archived', 'fixture-habit',
+             '2026-01-02', '2026-01-02', 1)
+        ''');
+      } finally {
+        raw.close();
+      }
+      final before = _readAllFixtureRows(fixture);
+
+      Future<List<Map<String, Object?>>> migrateAndRead() async {
+        final database = AppDatabase(
+          NativeDatabase(fixture, setup: configureNativeDatabase),
+          migrationContext: DatabaseMigrationContext(
+            timezoneId: 'Asia/Shanghai',
+            migratedAtUtc: DateTime.utc(2026, 8, 14),
+          ),
+        );
+        try {
+          await database.customSelect('SELECT 1').getSingle();
+        } finally {
+          await database.close();
+        }
+        final migrated = sqlite.sqlite3.open(fixture.path);
+        try {
+          return migrated
+              .select('''
+                SELECT habit_id, starts_on, ends_on
+                FROM habit_pauses
+                WHERE ends_on IS NULL
+                ORDER BY habit_id, starts_on
+              ''')
+              .map(Map<String, Object?>.from)
+              .toList(growable: false);
+        } finally {
+          migrated.close();
+        }
+      }
+
+      final afterFirst = await migrateAndRead();
+      expect(afterFirst, [
+        {
+          'habit_id': 'legacy-archived',
+          'starts_on': '2026-08-12',
+          'ends_on': null,
+        },
+        {
+          'habit_id': 'legacy-closed',
+          'starts_on': '2026-08-10',
+          'ends_on': null,
+        },
+        {'habit_id': 'legacy-open', 'starts_on': '2026-08-10', 'ends_on': null},
+      ]);
+      final afterRows = _readAllFixtureRows(fixture);
+      for (final table in before.keys.where(
+        (name) => name != 'habit_pauses' && name != 'schema_metadata',
+      )) {
+        expect(afterRows[table], before[table], reason: table);
+      }
+      expect(
+        afterRows['habit_pauses']!.where(
+          (row) =>
+              row['habit_id'] != 'legacy-archived' &&
+              row['habit_id'] != 'legacy-closed',
+        ),
+        before['habit_pauses']!.where(
+          (row) => row['habit_id'] != 'legacy-closed',
+        ),
+      );
+      expect(
+        afterRows['habit_pauses']!
+            .where((row) => row['habit_id'] == 'legacy-archived')
+            .single['id'],
+        'v5-legacy-archive-legacy-archived-1',
+      );
+      expect(await migrateAndRead(), afterFirst);
+      expect(_readUserVersion(fixture), 5);
+    },
+  );
+
+  test('v4 migration rejects duplicate open pauses without writing', () async {
+    final fixture = await _copyFixture(temporaryDirectory, 'schema_v4.sqlite');
+    final raw = sqlite.sqlite3.open(fixture.path);
+    try {
+      raw.execute('''
+        UPDATE habits SET status = 'archived' WHERE id = 'fixture-habit'
+      ''');
+      raw.execute('''
+        INSERT INTO habit_pauses
+          (id, habit_id, starts_on, ends_on, created_at_utc)
+        VALUES
+          ('duplicate-open-1', 'fixture-habit', '2026-01-02', NULL, 1),
+          ('duplicate-open-2', 'fixture-habit', '2026-01-03', NULL, 2)
+      ''');
+    } finally {
+      raw.close();
+    }
+    final beforeRows = _readAllFixtureRows(fixture);
+    final beforeSchema = _readSchemaObjects(fixture);
+
+    await _expectOpenFailure(fixture, contains('multiple open pauses'));
+
+    expect(_readAllFixtureRows(fixture), beforeRows);
+    expect(_readSchemaObjects(fixture), beforeSchema);
+    expect(_readUserVersion(fixture), 4);
+  });
+
+  test(
+    'v4 migration rejects scheduled projections for archived habits',
+    () async {
+      final fixture = await _copyFixture(
+        temporaryDirectory,
+        'schema_v4.sqlite',
+      );
+      final raw = sqlite.sqlite3.open(fixture.path);
+      try {
+        raw.execute('''
+          UPDATE habits
+          SET status = 'archived', updated_at_utc = 1767225600000
+          WHERE id = 'fixture-habit'
+        ''');
+        raw.execute('''
+          UPDATE scheduled_notifications
+          SET status = 'scheduled', fire_at_utc = 2051222400000,
+              expires_at_utc = 2051229600000, scheduled_mode = 'ordinary'
+          WHERE id = 'fixture-notification'
+        ''');
+      } finally {
+        raw.close();
+      }
+      final beforeRows = _readAllFixtureRows(fixture);
+      final beforeSchema = _readSchemaObjects(fixture);
+
+      await _expectOpenFailure(
+        fixture,
+        contains('scheduled notification for an archived habit'),
+      );
+
+      expect(_readAllFixtureRows(fixture), beforeRows);
+      expect(_readSchemaObjects(fixture), beforeSchema);
+      expect(_readUserVersion(fixture), 4);
+    },
+  );
+
+  test('failure after trigger removal restores the v4 schema', () async {
+    final fixture = await _copyFixture(temporaryDirectory, 'schema_v4.sqlite');
+    final raw = sqlite.sqlite3.open(fixture.path);
+    try {
+      raw.execute('''
+        UPDATE habits
+        SET status = 'archived', updated_at_utc = 1767225600000
+        WHERE id = 'fixture-habit'
+      ''');
+      raw.execute('''
+        INSERT INTO habit_pauses
+          (id, habit_id, starts_on, ends_on, created_at_utc)
+        VALUES
+          ('overlap-1', 'fixture-habit', '2025-12-30', '2026-01-01', 1),
+          ('overlap-2', 'fixture-habit', '2025-12-31', '2026-01-02', 2)
+      ''');
+    } finally {
+      raw.close();
+    }
+    final beforeRows = _readAllFixtureRows(fixture);
+    final beforeSchema = _readSchemaObjects(fixture);
+
+    await _expectOpenFailure(fixture, contains('overlapping pauses'));
+
+    expect(_readAllFixtureRows(fixture), beforeRows);
+    expect(_readSchemaObjects(fixture), beforeSchema);
+    expect(_readUserVersion(fixture), 4);
+  });
+
+  test('concurrent first opens retry safely after one v4 migration', () async {
+    final fixture = await _copyFixture(temporaryDirectory, 'schema_v4.sqlite');
+    final context = DatabaseMigrationContext(
+      timezoneId: 'Asia/Shanghai',
+      migratedAtUtc: DateTime.utc(2026, 8, 14),
+    );
+    final first = AppDatabase(
+      NativeDatabase(fixture, setup: configureNativeDatabase),
+      migrationContext: context,
+    );
+    final second = AppDatabase(
+      NativeDatabase(fixture, setup: configureNativeDatabase),
+      migrationContext: context,
+    );
+    Future<Object?> open(AppDatabase database) async {
+      try {
+        return await database.customSelect('SELECT 1').getSingle();
+      } on Object catch (error) {
+        return error;
+      }
+    }
+
+    final outcomes = await Future.wait([open(first), open(second)]);
+    final failures = outcomes.whereType<sqlite.SqliteException>().toList();
+    expect(outcomes.length - failures.length, greaterThanOrEqualTo(1));
+    for (final outcome in outcomes) {
+      if (outcome is sqlite.SqliteException) {
+        expect(outcome.message, contains('database is locked'));
+      } else {
+        expect(outcome, isNot(isA<Exception>()));
+      }
+    }
+    await first.close();
+    await second.close();
+
+    final retry = AppDatabase(
+      NativeDatabase(fixture, setup: configureNativeDatabase),
+      migrationContext: context,
+    );
+    try {
+      await retry.customSelect('SELECT 1').getSingle();
+    } finally {
+      await retry.close();
+    }
+
+    expect(_readUserVersion(fixture), 5);
+    expect(
+      _readAllFixtureRows(fixture)['schema_metadata']!.single,
+      containsPair('schema_version', 5),
+    );
+  });
+
+  test('invalid v4 metadata rolls back the entire v5 migration', () async {
+    final fixture = await _copyFixture(temporaryDirectory, 'schema_v4.sqlite');
+    _mutateMetadata(
+      fixture,
+      'UPDATE schema_metadata SET schema_version = 3, '
+      'minimum_reader_version = 3',
+    );
+    final beforeRows = _readAllFixtureRows(fixture);
+    final beforeSchema = _readSchemaObjects(fixture);
+    final beforeUserVersion = _readUserVersion(fixture);
+
+    await _expectOpenFailure(fixture, contains('Expected schema v4 metadata'));
+
+    expect(_readAllFixtureRows(fixture), beforeRows);
+    expect(_readSchemaObjects(fixture), beforeSchema);
+    expect(_readUserVersion(fixture), beforeUserVersion);
   });
 
   test('v1 migration installs strict onboarding setting constraints', () async {
@@ -397,7 +675,7 @@ void main() {
       _mutateMetadata(
         fixture,
         'UPDATE schema_metadata '
-        'SET schema_version = 5, minimum_reader_version = 5',
+        'SET schema_version = 6, minimum_reader_version = 6',
       );
 
       await _expectRejectedWriteWithoutPersistence(fixture);

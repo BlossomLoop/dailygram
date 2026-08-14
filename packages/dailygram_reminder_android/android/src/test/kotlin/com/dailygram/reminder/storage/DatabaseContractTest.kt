@@ -6,7 +6,7 @@ import java.io.ByteArrayInputStream
 object DatabaseContractTest {
     @JvmStatic
     fun main(args: Array<String>) {
-        val databaseAuthority = resource("database-contract-v4.json")
+        val databaseAuthority = resource("database-contract-v5.json")
         val reminderAuthority = resource("reminder_contract_v1.json")
         val widgetRules = resource("widget_rules_v1.json")
 
@@ -863,8 +863,8 @@ object DatabaseContractTest {
         check(acceptedMutations.isEmpty()) { "Accepted mutations: $acceptedMutations" }
         check(wrongFailures.isEmpty()) { "Non-contract failures: $wrongFailures" }
         check(DatabaseContract.DATABASE_FILE_NAME == "dailygram.sqlite")
-        check(DatabaseContract.SCHEMA_VERSION == 4)
-        check(DatabaseContract.MINIMUM_READER_VERSION == 4)
+        check(DatabaseContract.SCHEMA_VERSION == 5)
+        check(DatabaseContract.MINIMUM_READER_VERSION == 5)
         check(DatabaseContract.BUSY_TIMEOUT_MILLIS == 3000)
         val overflowingPrimaryKey = replaceWithinTable(
             databaseAuthority,

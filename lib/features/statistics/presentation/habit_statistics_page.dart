@@ -9,11 +9,17 @@ import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class HabitStatisticsPage extends ConsumerStatefulWidget {
-  const HabitStatisticsPage({required this.habitId, super.key});
+  const HabitStatisticsPage({
+    required this.habitId,
+    this.initialPeriod = StatisticsPeriod.week,
+    super.key,
+  });
 
   final String habitId;
+  final StatisticsPeriod initialPeriod;
 
   @override
   ConsumerState<HabitStatisticsPage> createState() =>
@@ -21,7 +27,21 @@ class HabitStatisticsPage extends ConsumerStatefulWidget {
 }
 
 class _HabitStatisticsPageState extends ConsumerState<HabitStatisticsPage> {
-  StatisticsPeriod _period = StatisticsPeriod.week;
+  late StatisticsPeriod _period;
+
+  @override
+  void initState() {
+    super.initState();
+    _period = widget.initialPeriod;
+  }
+
+  @override
+  void didUpdateWidget(covariant HabitStatisticsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialPeriod != oldWidget.initialPeriod) {
+      _period = widget.initialPeriod;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,8 +113,7 @@ class _HabitStatisticsPageState extends ConsumerState<HabitStatisticsPage> {
             ),
           ],
           selected: {_period},
-          onSelectionChanged: (values) =>
-              setState(() => _period = values.single),
+          onSelectionChanged: _selectPeriod,
         ),
         const SizedBox(height: 12),
         Text(
@@ -130,6 +149,17 @@ class _HabitStatisticsPageState extends ConsumerState<HabitStatisticsPage> {
           ),
         ),
       ],
+    );
+  }
+
+  void _selectPeriod(Set<StatisticsPeriod> values) {
+    final selected = values.single;
+    setState(() => _period = selected);
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    final current = GoRouterState.of(context).uri;
+    router.replace(
+      current.replace(queryParameters: {'period': selected.name}).toString(),
     );
   }
 }

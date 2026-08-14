@@ -90,6 +90,74 @@ void main() {
     expect(find.text('4 周'), findsOneWidget);
   });
 
+  testWidgets('route period changes replace the reused page state', (
+    tester,
+  ) async {
+    final requests = <HabitTrendKey>[];
+    const scopeKey = ValueKey('reused-statistics-detail-scope');
+    await tester.pumpWidget(
+      _detailApp(
+        habit: _habit(RecordType.count, id: 'habit-a'),
+        lifetime: const HabitLifetimeStatistics(
+          habitId: 'habit',
+          cumulativeAchievedHabitDays: 5,
+          currentContinuity: 2,
+          longestContinuity: 4,
+          continuityUnit: ContinuityUnit.day,
+        ),
+        loadTrend: (key) async {
+          requests.add(key);
+          return _points(key.periodKey);
+        },
+        habitId: 'habit-a',
+        initialPeriod: StatisticsPeriod.month,
+        scopeKey: scopeKey,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<SegmentedButton<StatisticsPeriod>>(
+            find.byType(SegmentedButton<StatisticsPeriod>),
+          )
+          .selected,
+      {StatisticsPeriod.month},
+    );
+    expect(requests.last.period, StatisticsPeriod.month);
+
+    await tester.pumpWidget(
+      _detailApp(
+        habit: _habit(RecordType.count, id: 'habit-b'),
+        lifetime: const HabitLifetimeStatistics(
+          habitId: 'habit-b',
+          cumulativeAchievedHabitDays: 5,
+          currentContinuity: 2,
+          longestContinuity: 4,
+          continuityUnit: ContinuityUnit.day,
+        ),
+        loadTrend: (key) async {
+          requests.add(key);
+          return _points(key.periodKey);
+        },
+        habitId: 'habit-b',
+        initialPeriod: StatisticsPeriod.week,
+        scopeKey: scopeKey,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<SegmentedButton<StatisticsPeriod>>(
+            find.byType(SegmentedButton<StatisticsPeriod>),
+          )
+          .selected,
+      {StatisticsPeriod.week},
+    );
+    expect(requests.last.period, StatisticsPeriod.week);
+    expect(requests.last.habitId, 'habit-b');
+  });
+
   testWidgets('closes missing and data-insufficient states', (tester) async {
     await tester.pumpWidget(
       _detailApp(habit: null, lifetime: null, loadTrend: (_) async => null),
@@ -198,9 +266,13 @@ Widget _detailApp({
   required Future<List<TrendPoint>?> Function(HabitTrendKey key) loadTrend,
   ThemeMode themeMode = ThemeMode.light,
   TextScaler textScaler = TextScaler.noScaling,
+  String? restorationScopeId,
+  String habitId = 'habit',
+  StatisticsPeriod initialPeriod = StatisticsPeriod.week,
+  Key? scopeKey,
 }) {
   return ProviderScope(
-    key: UniqueKey(),
+    key: scopeKey ?? UniqueKey(),
     overrides: [
       currentBusinessDateProvider.overrideWith(
         (ref) async => BusinessDate.parse('2026-08-13'),
@@ -210,6 +282,7 @@ Widget _detailApp({
       habitTrendProvider.overrideWith((ref, key) => loadTrend(key)),
     ],
     child: MaterialApp(
+      restorationScopeId: restorationScopeId,
       locale: const Locale('zh'),
       theme: ThemeData.light(),
       darkTheme: ThemeData.dark(),
@@ -220,7 +293,7 @@ Widget _detailApp({
         data: MediaQuery.of(context).copyWith(textScaler: textScaler),
         child: child!,
       ),
-      home: const HabitStatisticsPage(habitId: 'habit'),
+      home: HabitStatisticsPage(habitId: habitId, initialPeriod: initialPeriod),
     ),
   );
 }
@@ -258,21 +331,24 @@ void _expectSemanticOrder(List<String> values, List<String> needles) {
   }
 }
 
-Habit _habit(RecordType type, {HabitStatus status = HabitStatus.active}) =>
-    Habit(
-      id: 'habit',
-      name: 'Test habit',
-      recordType: type,
-      unit: type == RecordType.duration ? '分钟' : '次',
-      targetValueMilli: type == RecordType.boolean ? 1000 : 10000,
-      widgetStepMilli: 1000,
-      colorToken: 'blue',
-      sortOrder: 0,
-      status: status,
-      startsOn: BusinessDate.parse('2026-08-01'),
-      createdAtUtc: DateTime.utc(2026, 8, 1),
-      updatedAtUtc: DateTime.utc(2026, 8, 1),
-    );
+Habit _habit(
+  RecordType type, {
+  HabitStatus status = HabitStatus.active,
+  String id = 'habit',
+}) => Habit(
+  id: id,
+  name: 'Test habit',
+  recordType: type,
+  unit: type == RecordType.duration ? '分钟' : '次',
+  targetValueMilli: type == RecordType.boolean ? 1000 : 10000,
+  widgetStepMilli: 1000,
+  colorToken: 'blue',
+  sortOrder: 0,
+  status: status,
+  startsOn: BusinessDate.parse('2026-08-01'),
+  createdAtUtc: DateTime.utc(2026, 8, 1),
+  updatedAtUtc: DateTime.utc(2026, 8, 1),
+);
 
 List<TrendPoint> _points(StatisticsPeriodKey key) {
   final result = <TrendPoint>[];

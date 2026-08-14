@@ -21,6 +21,7 @@ import 'package:dailygram/features/records/presentation/historical_record_page.d
 import 'package:dailygram/features/settings/presentation/appearance_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/rollover_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/settings_page.dart';
+import 'package:dailygram/features/statistics/domain/statistics_projection.dart';
 import 'package:dailygram/features/statistics/presentation/habit_statistics_page.dart';
 import 'package:dailygram/features/statistics/presentation/statistics_page.dart';
 import 'package:dailygram/features/today/presentation/today_page.dart';
@@ -36,9 +37,11 @@ const _todayRouteName = 'today';
 
 GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
   return GoRouter(
+    restorationScopeId: 'dailygram-router',
     initialLocation: initialLocation,
     routes: [
       ShellRoute(
+        restorationScopeId: 'dailygram-launch-shell',
         builder: (context, state, child) =>
             _AppLaunchCoordinator(currentPath: state.uri.path, child: child),
         routes: [
@@ -109,15 +112,36 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
           ),
           GoRoute(
             path: '/statistics/:habitId',
-            builder: (context, state) =>
-                HabitStatisticsPage(habitId: state.pathParameters['habitId']!),
+            redirect: (context, state) {
+              final period = state.uri.queryParameters['period'];
+              if (period == null || period == 'week' || period == 'month') {
+                return null;
+              }
+              return state.uri
+                  .replace(
+                    queryParameters: {
+                      ...state.uri.queryParameters,
+                      'period': 'week',
+                    },
+                  )
+                  .toString();
+            },
+            builder: (context, state) => HabitStatisticsPage(
+              habitId: state.pathParameters['habitId']!,
+              initialPeriod: switch (state.uri.queryParameters['period']) {
+                'month' => StatisticsPeriod.month,
+                _ => StatisticsPeriod.week,
+              },
+            ),
           ),
           StatefulShellRoute.indexedStack(
+            restorationScopeId: 'dailygram-primary-shell',
             builder: (context, state, navigationShell) {
               return AppShell(navigationShell: navigationShell);
             },
             branches: [
               StatefulShellBranch(
+                restorationScopeId: 'dailygram-today-branch',
                 routes: [
                   GoRoute(
                     name: _todayRouteName,
@@ -127,6 +151,7 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
                 ],
               ),
               StatefulShellBranch(
+                restorationScopeId: 'dailygram-calendar-branch',
                 routes: [
                   GoRoute(
                     path: '/calendar',
@@ -135,6 +160,7 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
                 ],
               ),
               StatefulShellBranch(
+                restorationScopeId: 'dailygram-statistics-branch',
                 routes: [
                   GoRoute(
                     path: '/statistics',
@@ -143,6 +169,7 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
                 ],
               ),
               StatefulShellBranch(
+                restorationScopeId: 'dailygram-settings-branch',
                 routes: [
                   GoRoute(
                     path: '/settings',

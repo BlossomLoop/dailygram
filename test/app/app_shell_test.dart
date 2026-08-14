@@ -5,11 +5,16 @@ import 'package:dailygram/app/view/app_shell.dart';
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/app_settings_repository.dart';
+import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/today/presentation/today_page.dart';
+import 'package:dailygram/features/habits/domain/habit.dart' as domain;
+import 'package:dailygram/features/statistics/application/habit_projection_invalidator.dart';
+import 'package:dailygram/features/statistics/domain/statistics_projection.dart';
 import 'package:dailygram/features/statistics/presentation/habit_statistics_page.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:drift/native.dart';
 
 void main() {
@@ -120,7 +125,164 @@ void main() {
       'habit-1',
     );
   });
+
+  testWidgets('restores the statistics detail route after process recreation', (
+    tester,
+  ) async {
+    final requests = <HabitTrendKey>[];
+    final firstRouter = createAppRouter(initialLocation: '/today');
+    await tester.pumpWidget(_restorableApp(firstRouter, requests: requests));
+    await tester.pumpAndSettle();
+    firstRouter.go('/statistics/habit-1?period=month');
+    await tester.pumpAndSettle();
+    expect(
+      firstRouter.state.uri.toString(),
+      '/statistics/habit-1?period=month',
+    );
+    expect(
+      tester
+          .widget<HabitStatisticsPage>(find.byType(HabitStatisticsPage))
+          .initialPeriod,
+      StatisticsPeriod.month,
+    );
+    expect(
+      tester
+          .widget<SegmentedButton<StatisticsPeriod>>(
+            find.byType(SegmentedButton<StatisticsPeriod>),
+          )
+          .selected,
+      {StatisticsPeriod.month},
+    );
+    expect(requests.last.period, StatisticsPeriod.month);
+
+    final restorationData = await tester.getRestorationData();
+    await tester.pumpWidget(const SizedBox.shrink());
+    firstRouter.dispose();
+
+    final restoredRouter = createAppRouter(initialLocation: '/today');
+    addTearDown(restoredRouter.dispose);
+    await tester.pumpWidget(_restorableApp(restoredRouter, requests: requests));
+    await tester.restoreFrom(restorationData);
+    await tester.pumpAndSettle();
+
+    expect(
+      restoredRouter.state.uri.toString(),
+      '/statistics/habit-1?period=month',
+    );
+    expect(
+      tester
+          .widget<HabitStatisticsPage>(find.byType(HabitStatisticsPage))
+          .initialPeriod,
+      StatisticsPeriod.month,
+    );
+    expect(find.byType(HabitStatisticsPage), findsOneWidget);
+    expect(
+      tester
+          .widget<SegmentedButton<StatisticsPeriod>>(
+            find.byType(SegmentedButton<StatisticsPeriod>),
+          )
+          .selected,
+      {StatisticsPeriod.month},
+    );
+    expect(requests.last.period, StatisticsPeriod.month);
+  });
+
+  testWidgets('canonicalizes an unknown statistics period to week', (
+    tester,
+  ) async {
+    final router = createAppRouter(
+      initialLocation: '/statistics/habit-1?period=unknown',
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(_restorableApp(router));
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.toString(), '/statistics/habit-1?period=week');
+    expect(
+      tester
+          .widget<HabitStatisticsPage>(find.byType(HabitStatisticsPage))
+          .initialPeriod,
+      StatisticsPeriod.week,
+    );
+  });
+
+  testWidgets('route transitions own habit and period across reused pages', (
+    tester,
+  ) async {
+    final requests = <HabitTrendKey>[];
+    final router = createAppRouter(
+      initialLocation: '/statistics/habit-a?period=month',
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_restorableApp(router, requests: requests));
+    await tester.pumpAndSettle();
+    expect(router.state.uri.toString(), '/statistics/habit-a?period=month');
+    expect(requests.last.habitId, 'habit-a');
+    expect(requests.last.period, StatisticsPeriod.month);
+
+    router.go('/statistics/habit-b?period=week');
+    await tester.pumpAndSettle();
+    expect(router.state.uri.toString(), '/statistics/habit-b?period=week');
+    expect(
+      tester
+          .widget<SegmentedButton<StatisticsPeriod>>(
+            find.byType(SegmentedButton<StatisticsPeriod>),
+          )
+          .selected,
+      {StatisticsPeriod.week},
+    );
+    expect(requests.last.habitId, 'habit-b');
+    expect(requests.last.period, StatisticsPeriod.week);
+
+    router.go('/statistics/habit-a?period=month');
+    await tester.pumpAndSettle();
+    expect(requests.last.habitId, 'habit-a');
+    expect(requests.last.period, StatisticsPeriod.month);
+  });
 }
+
+Widget _restorableApp(GoRouter router, {List<HabitTrendKey>? requests}) =>
+    ProviderScope(
+      overrides: [
+        appSettingsRepositoryProvider.overrideWithValue(
+          const _AppSettingsRepositoryFake(),
+        ),
+        habitByIdProvider.overrideWith((ref, id) async => _restorableHabit(id)),
+        habitLifetimeProvider.overrideWith(
+          (ref, key) async => HabitLifetimeStatistics(
+            habitId: key.habitId,
+            cumulativeAchievedHabitDays: 0,
+            currentContinuity: 0,
+            longestContinuity: 0,
+            continuityUnit: ContinuityUnit.day,
+          ),
+        ),
+        habitTrendProvider.overrideWith((ref, key) async {
+          requests?.add(key);
+          return const [];
+        }),
+        currentBusinessDateProvider.overrideWith(
+          (ref) async => BusinessDate.parse('2026-08-14'),
+        ),
+      ],
+      child: DailyGramApp(router: router),
+    );
+
+domain.Habit _restorableHabit(String id) => domain.Habit(
+  id: id,
+  name: 'Fixture habit',
+  recordType: domain.RecordType.count,
+  unit: '次',
+  targetValueMilli: 1000,
+  widgetStepMilli: 1000,
+  colorToken: 'blue',
+  sortOrder: 0,
+  status: domain.HabitStatus.active,
+  startsOn: BusinessDate.parse('2026-08-01'),
+  createdAtUtc: DateTime.utc(2026, 8, 1),
+  updatedAtUtc: DateTime.utc(2026, 8, 1),
+);
 
 final class _AppSettingsRepositoryFake implements AppSettingsRepository {
   const _AppSettingsRepositoryFake();

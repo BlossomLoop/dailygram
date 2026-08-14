@@ -429,3 +429,8 @@ if [[ -n "${M6_API36_EVIDENCE_DIR:-}" || -n "${M6_API28_EVIDENCE_DIR:-}" ]]; the
     "${M6_API36_EVIDENCE_DIR}" \
     "${M6_API28_EVIDENCE_DIR}"
 fi
+
+if [[ -n "${M7_EVIDENCE_DIR:-}" ]]; then
+  bash "tool/check_m7_evidence.sh" "${M7_EVIDENCE_DIR}"
+  bash "tool/check_m7_evidence_negative_cases.sh" "${M7_EVIDENCE_DIR}"
+fi

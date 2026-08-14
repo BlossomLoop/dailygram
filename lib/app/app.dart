@@ -52,6 +52,7 @@ class _DailyGramAppState extends ConsumerState<DailyGramApp>
         );
 
     return MaterialApp.router(
+      restorationScopeId: 'dailygram-app',
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context).appName,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

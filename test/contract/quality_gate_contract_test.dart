@@ -32,6 +32,9 @@ void main() {
       'check_m6_task9_evidence.sh',
       'M6_API36_EVIDENCE_DIR',
       'M6_API28_EVIDENCE_DIR',
+      'check_m7_evidence.sh',
+      'check_m7_evidence_negative_cases.sh',
+      'M7_EVIDENCE_DIR',
       'android:permission="[^"]+"',
       'test_class//./',
       'check_m6_v4_contract',
@@ -92,6 +95,44 @@ void main() {
         m6EvidenceChecker,
         contains(required),
         reason: 'missing M6 evidence gate: $required',
+      );
+    }
+
+    final m7EvidenceChecker = File(
+      'tool/check_m7_evidence.sh',
+    ).readAsStringSync();
+    for (final required in <String>[
+      'm7-task11-evidence-v1',
+      'api28/plugin-full-result.xml',
+      'api36/plugin-full-result.xml',
+      'api36/visual/configuration.txt',
+      'api36/process-recovery/after-back.xml',
+      'sha256.txt',
+      'cleanup configuration was not restored',
+      'android test APK hash mismatch',
+      'frozen evidence inventory',
+      'build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk',
+      'm7_source_drift.py',
+    ]) {
+      expect(
+        m7EvidenceChecker,
+        contains(required),
+        reason: 'missing M7 evidence gate: $required',
+      );
+    }
+
+    final m7SourceDrift = File('tool/m7_source_drift.py').readAsStringSync();
+    for (final required in <String>[
+      'docs/DATA_MODEL.md',
+      'uncommitted build input drifted after source_commit',
+      'status", "--porcelain=v1", "-z"',
+      'rename/copy source path is missing',
+      'count = 2 if status.startswith(("R", "C")) else 1',
+    ]) {
+      expect(
+        m7SourceDrift,
+        contains(required),
+        reason: 'missing M7 source-drift gate: $required',
       );
     }
   });

@@ -167,6 +167,26 @@ void main() {
     expect(find.text('2026年8月'), findsOneWidget);
   });
 
+  testWidgets('statistics action opens the habit statistics route', (
+    tester,
+  ) async {
+    final router = createAppRouter(initialLocation: '/habits/habit-1');
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      _routerApp(
+        router: router,
+        habit: _habit(HabitStatus.archived),
+        commands: _CommandsFake(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await _scrollAndTap(tester, '查看统计');
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.path, '/statistics/habit-1');
+  });
+
   testWidgets('missing habit exposes a safe return action', (tester) async {
     await tester.pumpWidget(_detailApp(habit: null));
     await tester.pumpAndSettle();

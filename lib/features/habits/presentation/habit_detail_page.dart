@@ -112,6 +112,14 @@ class _HabitDetailPageState extends ConsumerState<HabitDetailPage> {
           FilledButton.tonalIcon(
             onPressed: _writing
                 ? null
+                : () => context.push('/statistics/${habit.id}'),
+            icon: const Icon(Icons.insights_outlined),
+            label: Text('查看${l10n.statisticsTab}'),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.tonalIcon(
+            onPressed: _writing
+                ? null
                 : () => context.push('/habits/${habit.id}/edit'),
             icon: const Icon(Icons.edit_outlined),
             label: Text(l10n.editHabitTitle),

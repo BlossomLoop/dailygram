@@ -25,6 +25,7 @@ import 'package:dailygram/features/habits/data/drift_habit_repository.dart';
 import 'package:dailygram/features/habits/data/drift_pause_repository.dart';
 import 'package:dailygram/features/habits/data/drift_record_repository.dart';
 import 'package:dailygram/features/habits/data/drift_schedule_repository.dart';
+import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_repository.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart'
     as schedule_domain;
@@ -45,8 +46,10 @@ import 'package:dailygram/features/reminders/data/method_channel_reminder_settin
 import 'package:dailygram/features/reminders/domain/reminder_config_repository.dart';
 import 'package:dailygram/features/statistics/application/habit_projection_invalidator.dart';
 import 'package:dailygram/features/statistics/application/habit_statistics_store.dart';
+import 'package:dailygram/features/statistics/application/statistics_projection_service.dart';
 import 'package:dailygram/features/statistics/data/drift_statistics_read_repository.dart';
 import 'package:dailygram/features/statistics/data/statistics_read_repository.dart';
+import 'package:dailygram/features/statistics/domain/statistics_projection.dart';
 import 'package:dailygram/features/today/application/today_projection_service.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
 import 'package:dailygram/features/today/data/drift_today_read_repository.dart';
@@ -306,12 +309,124 @@ final habitStatisticsStoreProvider = Provider<HabitStatisticsStore>((ref) {
   );
 });
 
+final statisticsProjectionServiceProvider =
+    Provider<StatisticsProjectionService>(
+      (ref) => const StatisticsProjectionService(),
+    );
+
+final _statisticsRequestGenerationProvider = Provider(
+  (ref) => StatisticsRequestGeneration(),
+);
+
 final habitProjectionInvalidatorProvider = Provider<HabitProjectionInvalidator>(
   (ref) => DefaultHabitProjectionInvalidator(
     target: ref.watch(habitStatisticsStoreProvider),
-    onInvalidate: (_) {},
+    onInvalidate: (key) {
+      scheduleMicrotask(() {
+        if (!ref.mounted) return;
+        switch (key) {
+          case CalendarMonthKey value:
+            ref.invalidate(calendarMonthProvider(value));
+          case StatisticsPeriodKey value:
+            ref.invalidate(statisticsPeriodProvider(value));
+          case HabitTrendKey value:
+            ref.invalidate(habitTrendProvider(value));
+          case HabitLifetimeKey value:
+            ref.invalidate(habitLifetimeProvider(value));
+        }
+      });
+    },
   ),
 );
+
+final statisticsPeriodProvider = FutureProvider.autoDispose
+    .family<PeriodStatistics, StatisticsPeriodKey>((ref, key) async {
+      return _loadStatisticsProjection(ref, key, () async {
+        final today = await ref.watch(currentBusinessDateProvider.future);
+        final habits = await ref.watch(allHabitsProvider.future);
+        final activeHabitIds = habits
+            .where((habit) => habit.status == HabitStatus.active)
+            .map((habit) => habit.id)
+            .toSet();
+        final snapshot = await ref
+            .watch(statisticsReadRepositoryProvider)
+            .loadPeriod(
+              habitIds: activeHabitIds,
+              fromInclusive: key.projectionFromInclusive,
+              toInclusive: key.projectionToInclusive,
+            );
+        return ref
+            .watch(statisticsProjectionServiceProvider)
+            .projectPeriod(snapshot: snapshot, key: key, asOf: today);
+      });
+    }, retry: (_, _) => null);
+
+final calendarMonthProvider = FutureProvider.autoDispose
+    .family<List<CalendarDayProjection>, CalendarMonthKey>((ref, key) async {
+      return _loadStatisticsProjection(ref, key, () async {
+        final today = await ref.watch(currentBusinessDateProvider.future);
+        final habits = await ref.watch(allHabitsProvider.future);
+        final periodKey = StatisticsPeriodKey(
+          period: StatisticsPeriod.month,
+          anchorBusinessDate: key.fromInclusive,
+        );
+        final snapshot = await ref
+            .watch(statisticsReadRepositoryProvider)
+            .loadPeriod(
+              habitIds: habits.map((habit) => habit.id).toSet(),
+              fromInclusive: periodKey.projectionFromInclusive,
+              toInclusive: periodKey.projectionToInclusive,
+            );
+        return ref
+            .watch(statisticsProjectionServiceProvider)
+            .projectCalendarDays(
+              snapshot: snapshot,
+              key: periodKey,
+              asOf: today,
+            );
+      });
+    }, retry: (_, _) => null);
+
+final habitTrendProvider = FutureProvider.autoDispose
+    .family<List<TrendPoint>?, HabitTrendKey>((ref, key) async {
+      return _loadStatisticsProjection(ref, key, () async {
+        final today = await ref.watch(currentBusinessDateProvider.future);
+        final habit = await ref.watch(habitByIdProvider(key.habitId).future);
+        if (habit == null) return null;
+        final snapshot = await ref
+            .watch(statisticsReadRepositoryProvider)
+            .loadHabitHistory(
+              habitId: habit.id,
+              fromInclusive: key.periodKey.projectionFromInclusive,
+              toInclusive: key.periodKey.projectionToInclusive,
+            );
+        return ref
+            .watch(statisticsProjectionServiceProvider)
+            .projectTrend(
+              snapshot: snapshot,
+              habitId: habit.id,
+              key: key.periodKey,
+              asOf: today,
+            );
+      });
+    }, retry: (_, _) => null);
+
+final habitLifetimeProvider = FutureProvider.autoDispose
+    .family<HabitLifetimeStatistics?, HabitLifetimeKey>((ref, key) async {
+      return _loadStatisticsProjection(ref, key, () async {
+        final today = await ref.watch(currentBusinessDateProvider.future);
+        final habit = await ref.watch(habitByIdProvider(key.habitId).future);
+        if (habit == null) return null;
+        return ref
+            .watch(habitStatisticsStoreProvider)
+            .loadHabitLifetime(
+              habitId: habit.id,
+              startsOn: habit.startsOn,
+              throughInclusive: today,
+              openBusinessDate: today,
+            );
+      });
+    }, retry: (_, _) => null);
 
 final statisticsExternalResumeProvider = Provider<Future<void> Function()>((
   ref,
@@ -327,6 +442,62 @@ final statisticsExternalResumeProvider = Provider<Future<void> Function()>((
     }
   };
 });
+
+Future<T> _loadStatisticsProjection<T>(
+  Ref ref,
+  Object key,
+  Future<T> Function() load,
+) async {
+  final invalidator = ref.read(habitProjectionInvalidatorProvider);
+  final generations = ref.read(_statisticsRequestGenerationProvider);
+  invalidator.observe(key);
+  final generation = generations.begin(key);
+  ref.onDispose(() {
+    invalidator.unobserve(key);
+    generations.cancel(key, generation);
+  });
+  try {
+    final result = await load();
+    if (!generations.isCurrent(key, generation)) {
+      throw StateError('Statistics projection request was superseded.');
+    }
+    return result;
+  } on AppFailure {
+    rethrow;
+  } catch (error) {
+    throw StorageFailure(
+      code: 'statistics_projection_failed',
+      userMessage: '无法读取统计数据，请重试',
+      cause: error,
+    );
+  }
+}
+
+@visibleForTesting
+final class StatisticsRequestGeneration {
+  final Map<Object, Object> _latest = {};
+
+  Object begin(Object key) {
+    final token = Object();
+    _latest[key] = token;
+    return token;
+  }
+
+  bool isCurrent(Object key, Object token) => identical(_latest[key], token);
+
+  void cancel(Object key, Object token) {
+    if (identical(_latest[key], token)) {
+      _latest.remove(key);
+    }
+  }
+
+  int get entryCountForTests => _latest.length;
+}
+
+@visibleForTesting
+int statisticsRequestGenerationEntryCountForTests(
+  ProviderContainer container,
+) => container.read(_statisticsRequestGenerationProvider).entryCountForTests;
 
 final todayProjectionServiceProvider = Provider<TodayProjectionService>(
   (ref) => const TodayProjectionService(),

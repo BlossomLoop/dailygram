@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:dailygram/app/providers/app_providers.dart';
-import 'package:dailygram/core/database/app_database.dart';
+import 'package:dailygram/core/database/app_database.dart' show AppDatabase;
 import 'package:dailygram/core/errors/app_failure.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/app_settings_repository.dart';
@@ -17,6 +17,9 @@ import 'package:dailygram/features/habits/data/drift_record_repository.dart';
 import 'package:dailygram/features/habits/data/drift_schedule_repository.dart';
 import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
+import 'package:dailygram/features/statistics/data/statistics_read_repository.dart';
+import 'package:dailygram/features/statistics/domain/statistics_projection.dart';
+import 'package:dailygram/features/statistics/domain/statistics_snapshot.dart';
 import 'package:dailygram/features/reminders/application/reminder_config_initializer.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
@@ -30,6 +33,431 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'statistics families use stable keys and bounded active reads',
+    () async {
+      final active = _statisticsHabit('active', HabitStatus.active);
+      final archived = _statisticsHabit('archived', HabitStatus.archived);
+      final reader = _StatisticsReadRepositoryFake(
+        habits: [active, archived],
+        schedules: [
+          _statisticsSchedule('active'),
+          _statisticsSchedule('archived'),
+        ],
+      );
+      final today = BusinessDate.parse('2026-08-05');
+      final periodKey = StatisticsPeriodKey(
+        period: StatisticsPeriod.week,
+        anchorBusinessDate: today,
+      );
+      final equalPeriodKey = StatisticsPeriodKey(
+        period: StatisticsPeriod.week,
+        anchorBusinessDate: BusinessDate.parse('2026-08-09'),
+      );
+      final trendKey = HabitTrendKey(
+        habitId: archived.id,
+        period: StatisticsPeriod.week,
+        anchorBusinessDate: today,
+      );
+      final equalTrendKey = HabitTrendKey(
+        habitId: archived.id,
+        period: StatisticsPeriod.week,
+        anchorBusinessDate: BusinessDate.parse('2026-08-09'),
+      );
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          allHabitsProvider.overrideWith((ref) async => [active, archived]),
+          habitByIdProvider(archived.id).overrideWith((ref) async => archived),
+          currentBusinessDateProvider.overrideWith((ref) async => today),
+          statisticsReadRepositoryProvider.overrideWithValue(reader),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(
+        statisticsPeriodProvider(periodKey),
+        equals(statisticsPeriodProvider(equalPeriodKey)),
+      );
+      expect(
+        habitTrendProvider(trendKey),
+        equals(habitTrendProvider(equalTrendKey)),
+      );
+      expect(
+        calendarMonthProvider(CalendarMonthKey(2026, 8)),
+        equals(calendarMonthProvider(CalendarMonthKey(2026, 8))),
+      );
+      final firstLifetimeKey = HabitLifetimeKey('archived');
+      final secondLifetimeKey = HabitLifetimeKey('archived');
+      expect(firstLifetimeKey, isNot(same(secondLifetimeKey)));
+      expect(
+        habitLifetimeProvider(firstLifetimeKey),
+        equals(habitLifetimeProvider(secondLifetimeKey)),
+      );
+
+      final period = await container.read(
+        statisticsPeriodProvider(periodKey).future,
+      );
+      final trend = await container.read(habitTrendProvider(trendKey).future);
+
+      expect(period.eligibleHabitCount, 1);
+      expect(trend, isNotNull);
+      expect(reader.periodCalls, hasLength(1));
+      expect(reader.periodCalls.single.habitIds, {active.id});
+      expect(reader.periodCalls.single.from, periodKey.projectionFromInclusive);
+      expect(reader.periodCalls.single.to, periodKey.projectionToInclusive);
+      expect(reader.historyCalls, [
+        (
+          habitId: archived.id,
+          from: trendKey.periodKey.projectionFromInclusive,
+          to: trendKey.periodKey.projectionToInclusive,
+        ),
+      ]);
+    },
+  );
+
+  test('statistics providers handle missing habits and retry safely', () async {
+    final active = _statisticsHabit('active', HabitStatus.active);
+    final reader = _StatisticsReadRepositoryFake(
+      habits: [active],
+      schedules: [_statisticsSchedule(active.id)],
+      failuresRemaining: 1,
+    );
+    final today = BusinessDate.parse('2026-08-05');
+    final periodKey = StatisticsPeriodKey(
+      period: StatisticsPeriod.week,
+      anchorBusinessDate: today,
+    );
+    const missingKey = HabitLifetimeKey('missing');
+    final missingTrendKey = HabitTrendKey(
+      habitId: 'missing',
+      period: StatisticsPeriod.week,
+      anchorBusinessDate: today,
+    );
+    final container = ProviderContainer.test(
+      retry: (_, _) => null,
+      overrides: [
+        allHabitsProvider.overrideWith((ref) async => [active]),
+        habitByIdProvider('missing').overrideWith((ref) async => null),
+        currentBusinessDateProvider.overrideWith((ref) async => today),
+        statisticsReadRepositoryProvider.overrideWithValue(reader),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    expect(
+      await container.read(habitLifetimeProvider(missingKey).future),
+      isNull,
+    );
+    expect(
+      await container.read(habitTrendProvider(missingTrendKey).future),
+      isNull,
+    );
+    expect(reader.periodCalls, isEmpty);
+
+    final failure = await _captureFailure(
+      () => container.read(statisticsPeriodProvider(periodKey).future),
+    );
+    expect(failure.error, isA<StorageFailure>());
+    final storageFailure = failure.error as StorageFailure;
+    expect(storageFailure.code, 'statistics_projection_failed');
+    expect(storageFailure.userMessage, '无法读取统计数据，请重试');
+
+    container.invalidate(statisticsPeriodProvider(periodKey));
+    final retried = await container.read(
+      statisticsPeriodProvider(periodKey).future,
+    );
+    expect(retried.eligibleHabitCount, 1);
+  });
+
+  test(
+    'calendar and lifetime providers use bounded repository/store reads',
+    () async {
+      final archived = _statisticsHabit('archived', HabitStatus.archived);
+      final reader = _StatisticsReadRepositoryFake(
+        habits: [archived],
+        schedules: [_statisticsSchedule(archived.id)],
+      );
+      final today = BusinessDate.parse('2026-08-05');
+      final monthKey = CalendarMonthKey(2026, 8);
+      const lifetimeKey = HabitLifetimeKey('archived');
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          allHabitsProvider.overrideWith((ref) async => [archived]),
+          habitByIdProvider(archived.id).overrideWith((ref) async => archived),
+          currentBusinessDateProvider.overrideWith((ref) async => today),
+          statisticsReadRepositoryProvider.overrideWithValue(reader),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final calendar = await container.read(
+        calendarMonthProvider(monthKey).future,
+      );
+      final lifetime = await container.read(
+        habitLifetimeProvider(lifetimeKey).future,
+      );
+
+      expect(calendar, hasLength(31));
+      expect(lifetime?.habitId, archived.id);
+      expect(reader.periodCalls.first.habitIds, {archived.id});
+      expect(reader.periodCalls.first.from, BusinessDate.parse('2026-07-27'));
+      expect(reader.periodCalls.first.to, BusinessDate.parse('2026-09-06'));
+      expect(reader.historyCalls.single, (
+        habitId: archived.id,
+        from: BusinessDate.parse('2026-08-03'),
+        to: today,
+      ));
+    },
+  );
+
+  test(
+    'all statistics families release observations and generations',
+    () async {
+      final active = _statisticsHabit('active', HabitStatus.active);
+      final archived = _statisticsHabit('archived', HabitStatus.archived);
+      final reader = _StatisticsReadRepositoryFake(
+        habits: [active, archived],
+        schedules: [
+          _statisticsSchedule(active.id),
+          _statisticsSchedule(archived.id),
+        ],
+      );
+      final invalidator = _HabitProjectionInvalidatorFake();
+      final today = BusinessDate.parse('2026-08-05');
+      final periodKey = StatisticsPeriodKey(
+        period: StatisticsPeriod.week,
+        anchorBusinessDate: today,
+      );
+      final monthKey = CalendarMonthKey(2026, 8);
+      final trendKey = HabitTrendKey(
+        habitId: archived.id,
+        period: StatisticsPeriod.week,
+        anchorBusinessDate: today,
+      );
+      final lifetimeKey = HabitLifetimeKey(archived.id);
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          allHabitsProvider.overrideWith((ref) async => [active, archived]),
+          habitByIdProvider(archived.id).overrideWith((ref) async => archived),
+          currentBusinessDateProvider.overrideWith((ref) async => today),
+          statisticsReadRepositoryProvider.overrideWithValue(reader),
+          habitProjectionInvalidatorProvider.overrideWithValue(invalidator),
+        ],
+      );
+      addTearDown(container.dispose);
+      final subscriptions = [
+        container.listen(statisticsPeriodProvider(periodKey), (_, _) {}),
+        container.listen(calendarMonthProvider(monthKey), (_, _) {}),
+        container.listen(habitTrendProvider(trendKey), (_, _) {}),
+        container.listen(habitLifetimeProvider(lifetimeKey), (_, _) {}),
+      ];
+
+      await Future.wait([
+        container.read(statisticsPeriodProvider(periodKey).future),
+        container.read(calendarMonthProvider(monthKey).future),
+        container.read(habitTrendProvider(trendKey).future),
+        container.read(habitLifetimeProvider(lifetimeKey).future),
+      ]);
+      expect(invalidator.observed, {
+        periodKey,
+        monthKey,
+        trendKey,
+        lifetimeKey,
+      });
+      expect(statisticsRequestGenerationEntryCountForTests(container), 4);
+
+      for (final subscription in subscriptions) {
+        subscription.close();
+      }
+      await container.pump();
+      await container.pump();
+      expect(invalidator.observed, isEmpty);
+      expect(statisticsRequestGenerationEntryCountForTests(container), 0);
+    },
+  );
+
+  test(
+    'statistics period observes mutations and auto-disposes cleanly',
+    () async {
+      final active = _statisticsHabit('active', HabitStatus.active);
+      final reader = _StatisticsReadRepositoryFake(
+        habits: [active],
+        schedules: [_statisticsSchedule(active.id)],
+      );
+      final today = BusinessDate.parse('2026-08-05');
+      final key = StatisticsPeriodKey(
+        period: StatisticsPeriod.week,
+        anchorBusinessDate: today,
+      );
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          allHabitsProvider.overrideWith((ref) async => [active]),
+          currentBusinessDateProvider.overrideWith((ref) async => today),
+          statisticsReadRepositoryProvider.overrideWithValue(reader),
+        ],
+      );
+      addTearDown(container.dispose);
+      final subscription = container.listen(
+        statisticsPeriodProvider(key),
+        (_, _) {},
+      );
+
+      await container.read(statisticsPeriodProvider(key).future);
+      expect(reader.periodCalls, hasLength(1));
+
+      container
+          .read(habitProjectionInvalidatorProvider)
+          .recordCommitted(
+            habitId: active.id,
+            date: today,
+            scheduleKind: ScheduleKind.weekdays,
+          );
+      await Future<void>.delayed(Duration.zero);
+      await container.pump();
+      await container.read(statisticsPeriodProvider(key).future);
+      expect(reader.periodCalls, hasLength(2));
+
+      subscription.close();
+      await container.pump();
+      await container.pump();
+      container
+          .read(habitProjectionInvalidatorProvider)
+          .recordCommitted(
+            habitId: active.id,
+            date: today,
+            scheduleKind: ScheduleKind.weekdays,
+          );
+      await container.pump();
+      expect(reader.periodCalls, hasLength(2));
+    },
+  );
+
+  test(
+    'statistics provider rejects a superseded asynchronous result',
+    () async {
+      final active = _statisticsHabit('active', HabitStatus.active);
+      final reader = _ControlledStatisticsReadRepository();
+      final today = BusinessDate.parse('2026-08-05');
+      final key = StatisticsPeriodKey(
+        period: StatisticsPeriod.week,
+        anchorBusinessDate: today,
+      );
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          allHabitsProvider.overrideWith((ref) async => [active]),
+          currentBusinessDateProvider.overrideWith((ref) async => today),
+          statisticsReadRepositoryProvider.overrideWithValue(reader),
+        ],
+      );
+      addTearDown(container.dispose);
+      final values = <AsyncValue<PeriodStatistics>>[];
+      final subscription = container.listen(
+        statisticsPeriodProvider(key),
+        (_, next) => values.add(next),
+        fireImmediately: true,
+      );
+      addTearDown(subscription.close);
+      await container.pump();
+      expect(reader.periodRequests, hasLength(1));
+
+      container.invalidate(statisticsPeriodProvider(key));
+      for (
+        var index = 0;
+        index < 4 && reader.periodRequests.length < 2;
+        index++
+      ) {
+        await Future<void>.delayed(Duration.zero);
+        await container.pump();
+      }
+      expect(reader.periodRequests, hasLength(2));
+      reader.periodRequests[1].complete(
+        _statisticsSnapshot(
+          habits: [active],
+          schedules: [_statisticsSchedule(active.id)],
+          from: key.projectionFromInclusive,
+          to: key.projectionToInclusive,
+        ),
+      );
+      await container.pump();
+      expect(values.last.requireValue.eligibleHabitCount, 1);
+
+      reader.periodRequests.first.complete(
+        _statisticsSnapshot(
+          habits: const [],
+          schedules: const [],
+          from: key.projectionFromInclusive,
+          to: key.projectionToInclusive,
+        ),
+      );
+      await container.pump();
+      expect(values.last.hasError, isFalse);
+      expect(values.last.requireValue.eligibleHabitCount, 1);
+    },
+  );
+
+  test('statistics generation tokens reject stale completion without ABA', () {
+    final generations = StatisticsRequestGeneration();
+    final key = StatisticsPeriodKey(
+      period: StatisticsPeriod.week,
+      anchorBusinessDate: BusinessDate.parse('2026-08-05'),
+    );
+
+    final first = generations.begin(key);
+    final second = generations.begin(key);
+    expect(generations.isCurrent(key, first), isFalse);
+    expect(generations.isCurrent(key, second), isTrue);
+
+    generations.cancel(key, first);
+    expect(generations.isCurrent(key, second), isTrue);
+    expect(generations.entryCountForTests, 1);
+
+    generations.cancel(key, second);
+    expect(generations.entryCountForTests, 0);
+  });
+
+  test(
+    'queued statistics invalidation is safe after container disposal',
+    () async {
+      final active = _statisticsHabit('active', HabitStatus.active);
+      final today = BusinessDate.parse('2026-08-05');
+      final key = StatisticsPeriodKey(
+        period: StatisticsPeriod.week,
+        anchorBusinessDate: today,
+      );
+      final container = ProviderContainer.test(
+        retry: (_, _) => null,
+        overrides: [
+          allHabitsProvider.overrideWith((ref) async => [active]),
+          currentBusinessDateProvider.overrideWith((ref) async => today),
+          statisticsReadRepositoryProvider.overrideWithValue(
+            _StatisticsReadRepositoryFake(
+              habits: [active],
+              schedules: [_statisticsSchedule(active.id)],
+            ),
+          ),
+        ],
+      );
+      container.listen(statisticsPeriodProvider(key), (_, _) {});
+      await container.read(statisticsPeriodProvider(key).future);
+
+      container
+          .read(habitProjectionInvalidatorProvider)
+          .recordCommitted(
+            habitId: active.id,
+            date: today,
+            scheduleKind: ScheduleKind.weekdays,
+          );
+      container.dispose();
+
+      await Future<void>.delayed(Duration.zero);
+    },
+  );
+
   test(
     'settings provider exposes reminder writes on one repository instance',
     () async {
@@ -636,6 +1064,7 @@ final class _WidgetRefreshGatewayFake implements WidgetRefreshGateway {
 
 final class _HabitProjectionInvalidatorFake
     implements HabitProjectionInvalidator {
+  final observed = <Object>{};
   final records =
       <({String habitId, BusinessDate date, ScheduleKind? scheduleKind})>[];
   final deleted = <String>[];
@@ -666,7 +1095,7 @@ final class _HabitProjectionInvalidatorFake
   }) => lifecycles.add((habitId: habitId, from: from));
 
   @override
-  void observe(Object key) {}
+  void observe(Object key) => observed.add(key);
 
   @override
   void pauseCommitted(PauseProjectionCommit commit) => pauses.add(commit);
@@ -678,8 +1107,132 @@ final class _HabitProjectionInvalidatorFake
   }) => schedules.add((habitId: habitId, from: effectiveFrom));
 
   @override
-  void unobserve(Object key) {}
+  void unobserve(Object key) => observed.remove(key);
 }
+
+final class _StatisticsReadRepositoryFake implements StatisticsReadRepository {
+  _StatisticsReadRepositoryFake({
+    required this.habits,
+    required this.schedules,
+    this.failuresRemaining = 0,
+  });
+
+  final List<Habit> habits;
+  final List<HabitScheduleVersion> schedules;
+  int failuresRemaining;
+  final periodCalls =
+      <({Set<String> habitIds, BusinessDate from, BusinessDate to})>[];
+  final historyCalls =
+      <({String habitId, BusinessDate from, BusinessDate to})>[];
+
+  @override
+  Future<StatisticsSnapshot> loadPeriod({
+    required Set<String> habitIds,
+    required BusinessDate fromInclusive,
+    required BusinessDate toInclusive,
+  }) async {
+    periodCalls.add((
+      habitIds: Set<String>.of(habitIds),
+      from: fromInclusive,
+      to: toInclusive,
+    ));
+    if (failuresRemaining > 0) {
+      failuresRemaining -= 1;
+      throw StateError('private snapshot details');
+    }
+    return _snapshot(habitIds, fromInclusive, toInclusive);
+  }
+
+  @override
+  Future<StatisticsSnapshot> loadHabitHistory({
+    required String habitId,
+    required BusinessDate fromInclusive,
+    required BusinessDate toInclusive,
+  }) async {
+    historyCalls.add((habitId: habitId, from: fromInclusive, to: toInclusive));
+    return _snapshot({habitId}, fromInclusive, toInclusive);
+  }
+
+  StatisticsSnapshot _snapshot(
+    Set<String> habitIds,
+    BusinessDate from,
+    BusinessDate to,
+  ) => _statisticsSnapshot(
+    habits: habits.where((habit) => habitIds.contains(habit.id)).toList(),
+    schedules: schedules
+        .where((schedule) => habitIds.contains(schedule.habitId))
+        .toList(),
+    from: from,
+    to: to,
+  );
+}
+
+final class _ControlledStatisticsReadRepository
+    implements StatisticsReadRepository {
+  final periodRequests = <Completer<StatisticsSnapshot>>[];
+
+  @override
+  Future<StatisticsSnapshot> loadPeriod({
+    required Set<String> habitIds,
+    required BusinessDate fromInclusive,
+    required BusinessDate toInclusive,
+  }) {
+    final request = Completer<StatisticsSnapshot>();
+    periodRequests.add(request);
+    return request.future;
+  }
+
+  @override
+  Future<StatisticsSnapshot> loadHabitHistory({
+    required String habitId,
+    required BusinessDate fromInclusive,
+    required BusinessDate toInclusive,
+  }) => throw UnimplementedError();
+}
+
+StatisticsSnapshot _statisticsSnapshot({
+  required List<Habit> habits,
+  required List<HabitScheduleVersion> schedules,
+  required BusinessDate from,
+  required BusinessDate to,
+}) => StatisticsSnapshot(
+  coveredFromInclusive: from,
+  coveredToInclusive: to,
+  habits: habits,
+  schedules: schedules,
+  pauses: const [],
+  records: const [],
+);
+
+Habit _statisticsHabit(String id, HabitStatus status) {
+  final timestamp = DateTime.utc(2026, 8, 3);
+  return Habit(
+    id: id,
+    name: id,
+    recordType: RecordType.count,
+    unit: '次',
+    targetValueMilli: 1000,
+    widgetStepMilli: 1000,
+    colorToken: 'blue',
+    sortOrder: 0,
+    status: status,
+    startsOn: BusinessDate.parse('2026-08-03'),
+    createdAtUtc: timestamp,
+    updatedAtUtc: timestamp,
+  );
+}
+
+HabitScheduleVersion _statisticsSchedule(String habitId) =>
+    HabitScheduleVersion(
+      id: 'schedule-$habitId',
+      habitId: habitId,
+      kind: ScheduleKind.weekdays,
+      weekdaysMask: 0x7f,
+      weeklyTargetDays: 7,
+      dailyTargetValueMilli: 1000,
+      effectiveFrom: BusinessDate.parse('2026-08-03'),
+      createdAtUtc: DateTime.utc(2026, 8, 3),
+    );
 
 final class _CountingAppDatabase extends AppDatabase {
   _CountingAppDatabase() : super(NativeDatabase.memory());

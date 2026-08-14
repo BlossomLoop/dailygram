@@ -21,6 +21,7 @@ import 'package:dailygram/features/records/presentation/historical_record_page.d
 import 'package:dailygram/features/settings/presentation/appearance_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/rollover_settings_page.dart';
 import 'package:dailygram/features/settings/presentation/settings_page.dart';
+import 'package:dailygram/features/statistics/presentation/habit_statistics_page.dart';
 import 'package:dailygram/features/statistics/presentation/statistics_page.dart';
 import 'package:dailygram/features/today/presentation/today_page.dart';
 import 'package:dailygram/features/widgets/application/pending_widget_launch_target.dart';
@@ -105,6 +106,11 @@ GoRouter createAppRouter({String initialLocation = StartupGatePage.routePath}) {
             path: '/habits/:habitId',
             builder: (context, state) =>
                 HabitDetailPage(habitId: state.pathParameters['habitId']!),
+          ),
+          GoRoute(
+            path: '/statistics/:habitId',
+            builder: (context, state) =>
+                HabitStatisticsPage(habitId: state.pathParameters['habitId']!),
           ),
           StatefulShellRoute.indexedStack(
             builder: (context, state, navigationShell) {

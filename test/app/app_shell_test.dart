@@ -1,10 +1,12 @@
 import 'package:dailygram/app/app.dart';
 import 'package:dailygram/app/providers/app_providers.dart';
 import 'package:dailygram/app/routing/app_router.dart';
+import 'package:dailygram/app/view/app_shell.dart';
 import 'package:dailygram/core/database/app_database.dart';
 import 'package:dailygram/core/settings/app_preferences.dart';
 import 'package:dailygram/core/settings/app_settings_repository.dart';
 import 'package:dailygram/features/today/presentation/today_page.dart';
+import 'package:dailygram/features/statistics/presentation/habit_statistics_page.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,6 +90,35 @@ void main() {
     expect(find.text('备份与恢复'), findsNothing);
     expect(router.state.uri.path, '/settings');
     expect(router.canPop(), isFalse);
+  });
+
+  testWidgets('opens the bounded habit statistics detail route', (
+    tester,
+  ) async {
+    final router = createAppRouter(initialLocation: '/statistics/habit-1');
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSettingsRepositoryProvider.overrideWithValue(
+            const _AppSettingsRepositoryFake(),
+          ),
+        ],
+        child: DailyGramApp(router: router),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(router.state.uri.path, '/statistics/habit-1');
+    expect(find.byType(HabitStatisticsPage), findsOneWidget);
+    expect(find.byType(AppShell), findsNothing);
+    expect(
+      tester
+          .widget<HabitStatisticsPage>(find.byType(HabitStatisticsPage))
+          .habitId,
+      'habit-1',
+    );
   });
 }
 

@@ -1,0 +1,13 @@
+cleanup_status:GREEN
+test_package_path:
+
+app_package_path:
+
+original_font_scale:1.0
+restored_font_scale:1.0
+original_night_mode:Night mode: no
+restored_night_mode:Night mode: no
+original_display_size:Physical size: 1080x2400
+restored_display_size:Physical size: 1080x2400
+original_display_density:Physical density: 420
+restored_display_density:Physical density: 420

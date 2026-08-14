@@ -1,0 +1,80 @@
+{
+  "android_test_apk_path": "build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk",
+  "android_test_apk_sha256": "fb356b5bc82a1f93e5653d3e80d41ea686be5d4e2b6aeb327ce97b4c3809fbcb",
+  "android_test_apk_size": 313189,
+  "artifacts": {
+    "app_debug": {
+      "path": "build/app/outputs/flutter-apk/app-debug.apk",
+      "sha256": "04349519f98ef532c86709dcbca58258b4a726089e9683fce22ca6d009e1a1be",
+      "size": 170861283
+    },
+    "app_release": {
+      "path": "build/app/outputs/flutter-apk/app-release.apk",
+      "sha256": "eb2587b2315bb18d3ec4b6b4ec7b4b936f937ca94c4747990ea5bf48ba48477d",
+      "size": 70965558
+    },
+    "plugin_debug": {
+      "path": "build/dailygram_reminder_android/outputs/aar/dailygram_reminder_android-debug.aar",
+      "sha256": "76825c6f6819b26a18034d721b9ff15aa889fb33dd6f11b316d698e88566e4bc",
+      "size": 755737
+    },
+    "plugin_release": {
+      "path": "build/dailygram_reminder_android/outputs/aar/dailygram_reminder_android-release.aar",
+      "sha256": "2bff463c64ffd87ae571d4dc56df23998dc6f9319509c4d58f1b7f298096dd51",
+      "size": 719454
+    }
+  },
+  "build_id": "20260814T095601Z-m7-v1",
+  "evidence_files": [
+    "api28/app-default-logcat.txt",
+    "api28/app-default-result.textproto",
+    "api28/app-default-result.xml",
+    "api28/app-default-stdout.txt",
+    "api28/device-identity.txt",
+    "api28/fixture-instrumentation.txt",
+    "api28/plugin-full-logcat.txt",
+    "api28/plugin-full-result.textproto",
+    "api28/plugin-full-result.xml",
+    "api28/plugin-full-stdout.txt",
+    "api36/app-default-logcat.txt",
+    "api36/app-default-result.textproto",
+    "api36/app-default-result.xml",
+    "api36/app-default-stdout.txt",
+    "api36/cleanup.txt",
+    "api36/device-identity.txt",
+    "api36/fixture-instrumentation.txt",
+    "api36/m7-visual-process-stdout.txt",
+    "api36/plugin-full-logcat.txt",
+    "api36/plugin-full-result.textproto",
+    "api36/plugin-full-result.xml",
+    "api36/plugin-full-stdout.txt",
+    "api36/process-recovery/after-back.png",
+    "api36/process-recovery/after-back.xml",
+    "api36/process-recovery/before-kill.png",
+    "api36/process-recovery/before-kill.xml",
+    "api36/process-recovery/identity.txt",
+    "api36/process-recovery/logcat.txt",
+    "api36/process-recovery/pid-empty-samples.txt",
+    "api36/process-recovery/recents.png",
+    "api36/process-recovery/recents.xml",
+    "api36/process-recovery/restored-activities.txt",
+    "api36/process-recovery/restored.png",
+    "api36/process-recovery/restored.xml",
+    "api36/visual/calendar-day.png",
+    "api36/visual/calendar-day.xml",
+    "api36/visual/calendar-night.png",
+    "api36/visual/calendar-night.xml",
+    "api36/visual/configuration.txt",
+    "api36/visual/statistics-detail-240dp.png",
+    "api36/visual/statistics-detail-240dp.xml",
+    "api36/visual/statistics-font2.png",
+    "api36/visual/statistics-font2.xml",
+    "flutter-analyze-stdout.txt",
+    "flutter-full-stdout.txt",
+    "jvm-contract-stdout.txt",
+    "quality-gate-final-stdout.txt"
+  ],
+  "packaged_at_utc": "2026-08-14T12:06:12.540153+00:00",
+  "schema_version": "m7-task11-evidence-v1",
+  "source_commit": "c2662a805615dac1593c9679240b0818e35bf0df"
+}

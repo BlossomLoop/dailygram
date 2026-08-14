@@ -86,7 +86,7 @@ G5 设备与发布闭环
 | M4C 页面、诊断与提醒验收 | M4B | FR-TODAY-001 提醒优先级；P-003、P-004、P-005、P-014、P-015、P-019 提醒部分 | `M4 设计` §7/10 | [`M4C`](superpowers/plans/2026-08-03-m4c-reminder-ui-device-acceptance.md)，Task 1～3 已完成 | Task 3：Flutter 940/940、analyze 0、格式 195/195、500 习惯固定 6 SELECT、Debug/Release APK 构建 | Xiaomi 真机矩阵仍待 | 进行中；详细状态以 M4C 计划为准 |
 | M5 Android 小组件 | M4C | FR-WIDGET-001～007；系统桌面入口 | [`M5 设计`](superpowers/specs/2026-08-10-m5-android-widget-design.md) | [`M5 计划`](superpowers/plans/2026-08-10-m5-android-widget.md)；Task 1～8 完成 | Flutter 984/984、plugin API 28/36 179/179、App 默认 10/10、性能/视觉宿主/冷进程/产物隔离 | API 28/36 子门 GREEN；真实 Launcher/TalkBack 与 Xiaomi 按计划留到 M9 | 完成 |
 | M6 纪念日 | M4C | FR-ANNIV-001～006、FR-TODAY-004/006 纪念日部分；P-011、P-012、P-013 | [`M6 设计`](superpowers/specs/2026-08-13-m6-anniversaries-design.md) | [`M6 计划`](superpowers/plans/2026-08-13-m6-anniversaries.md)；Task 1～10 完成 | Flutter 1052/1052、authority v4、500×5 性能、产物隔离 | API 28/36 plugin 180/180、App 13/13；独立双评审 P0/P1/P2=0 | 完成 / GO |
-| M7 日历与统计 | M3C；按路线在 M6 后 | FR-STATS-001～006、FR-RECORD-004 可见闭环；P-005、P-008、P-009、P-010 | `PRD.md` §5.7、`DATA_MODEL.md` §6 | 阶段开始前建立 | 统计规则、查询、图表、性能 | Android 模拟器大数据路径 | 概要基线 |
+| M7 日历与统计 | M3C；M6 | FR-STATS-001～006、FR-RECORD-004 可见闭环；P-005、P-008、P-009、P-010 | `PRD.md` §5.7、`DATA_MODEL.md` §6 | [`M7 计划`](superpowers/plans/2026-08-14-m7-calendar-statistics.md)；Task 1～11 完成 | schema v5、线性投影、固定四查询、精确失效、P-008～P-010、Flutter 1231/1231 | API 28/36 plugin 180/180、App 16/16；性能/视觉/进程恢复/evidence GREEN | 完成 / GO |
 | M8 隐私、应用锁与备份 | M4/M5/M6 | FR-PRIVACY-004～006、FR-BACKUP-001～007；P-001、P-014、P-016、P-017、P-019 | `PRD.md` §5.8/5.9、`ARCHITECTURE.md` §8/9 | 阶段开始前建立 | 密码学容器、临时库、原子恢复、失败回滚 | Android/iOS fixture 互导；Xiaomi | 概要基线 |
 | M9 Beta 硬化 | M5～M8 | 全部持续门禁与发布闭环 | 全局基线 + 所有冻结计划 | 阶段开始前建立 | 全回归、升级、Release manifest | Xiaomi 14 天；iOS Simulator 预览 | 概要基线 |
 
@@ -156,3 +156,12 @@ FR-TODAY-004/006 纪念日部分及 P-011～P-013 均可追踪到 schema v4、�
 
 独立只读规格与质量双评审最终均为 P0/P1/P2=0、GO；带 API 28/36 evidence 目录的完整门禁
 exit 0。M6 总体 **GO**；iOS/Xiaomi/真实 Launcher/TalkBack 仍按设计留到 M9，不构成 M6 缺口。
+
+## 9. M7 当前执行门
+
+M7 Task 1～11 已完成。schema v5 生命周期边界、历史/统计线性投影、固定四查询同事务快照、
+月段摘要与精确失效、四类 Riverpod family、P-008 月历、P-009 总览和 P-010 可访问趋势图均已
+闭环。最终 build id 为 [`20260814T095601Z-m7-v1`](evidence/m7/20260814T095601Z-m7-v1/metadata.json)：
+API 28/36 plugin 180/180、App 16/16、显式 fixture 1/1；Flutter 1231/1231、analyze 0，
+Debug/Release APK+AAR、视觉、性能、冷进程恢复、闭合 inventory/hash 与 fail-closed 负向门均 GREEN。
+独立规格与架构复核最终为 P0/P1/P2=0、GO。

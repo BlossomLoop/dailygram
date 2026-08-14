@@ -1,0 +1,917 @@
+# proto-message: google.testing.platform.proto.api.core.TestSuiteResult
+# 2026-08-14T11:46:40.136582Z:
+test_suite_meta_data {
+  scheduled_test_case_count: 16
+  device {
+    id: "emulator-5554"
+    friendly_name: "primary"
+  }
+}
+test_status: PASSED
+test_result {
+  test_case {
+    test_class: "AnniversaryLaunchHostFixtureTest"
+    test_package: "com.dailygram.app"
+    test_method: "testAnniversaryFixtureRequiresExactPhaseAndEmulatorIdentity"
+    start_time {
+      seconds: 1786707998
+      nanos: 199000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 231000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.AnniversaryLaunchHostFixtureTest-testAnniversaryFixtureRequiresExactPhaseAndEmulatorIdentity.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "AnniversaryLaunchHostFixtureTest"
+    test_package: "com.dailygram.app"
+    test_method: "testDefaultRunDoesNotInvokeAnniversaryFixtureSetup"
+    start_time {
+      seconds: 1786707998
+      nanos: 240000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 269000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.AnniversaryLaunchHostFixtureTest-testDefaultRunDoesNotInvokeAnniversaryFixtureSetup.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "AnniversaryLaunchHostFixtureTest"
+    test_package: "com.dailygram.app"
+    test_method: "testInstallCompletedOnboardingWithActiveAnniversary"
+    start_time {
+      seconds: 1786707998
+      nanos: 270000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 299000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.AnniversaryLaunchHostFixtureTest-testInstallCompletedOnboardingWithActiveAnniversary.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "CalendarStatisticsHostFixtureTest"
+    test_package: "com.dailygram.app"
+    test_method: "testDefaultRunDoesNotInvokeCalendarStatisticsFixtureSetup"
+    start_time {
+      seconds: 1786707998
+      nanos: 300000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 356000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.CalendarStatisticsHostFixtureTest-testDefaultRunDoesNotInvokeCalendarStatisticsFixtureSetup.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "CalendarStatisticsHostFixtureTest"
+    test_package: "com.dailygram.app"
+    test_method: "testFixtureRequiresExactPhaseAndEmulatorIdentity"
+    start_time {
+      seconds: 1786707998
+      nanos: 357000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 383000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.CalendarStatisticsHostFixtureTest-testFixtureRequiresExactPhaseAndEmulatorIdentity.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "CalendarStatisticsHostFixtureTest"
+    test_package: "com.dailygram.app"
+    test_method: "testInstallCompletedOnboardingWithCalendarStatisticsData"
+    start_time {
+      seconds: 1786707998
+      nanos: 383000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 414000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.CalendarStatisticsHostFixtureTest-testInstallCompletedOnboardingWithCalendarStatisticsData.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "NotificationLaunchHostFixtureTest"
+    test_package: "com.dailygram.app"
+    test_method: "testDefaultRunDoesNotInvokeHostFixtureSetup"
+    start_time {
+      seconds: 1786707998
+      nanos: 415000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 470000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.NotificationLaunchHostFixtureTest-testDefaultRunDoesNotInvokeHostFixtureSetup.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "NotificationLaunchHostFixtureTest"
+    test_package: "com.dailygram.app"
+    test_method: "testInstallCompletedOnboardingWithOneActiveHabit"
+    start_time {
+      seconds: 1786707998
+      nanos: 471000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 502000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.NotificationLaunchHostFixtureTest-testInstallCompletedOnboardingWithOneActiveHabit.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ReminderWorkAppChainTest"
+    test_package: "com.dailygram.app"
+    test_method: "testAssertAlarmRevivedADeadProcessAndCompletedGeneration"
+    start_time {
+      seconds: 1786707998
+      nanos: 503000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 530000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.ReminderWorkAppChainTest-testAssertAlarmRevivedADeadProcessAndCompletedGeneration.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ReminderWorkAppChainTest"
+    test_package: "com.dailygram.app"
+    test_method: "testDefaultRunDoesNotInvokeWorkChainFixtureSetup"
+    start_time {
+      seconds: 1786707998
+      nanos: 557000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 585000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.ReminderWorkAppChainTest-testDefaultRunDoesNotInvokeWorkChainFixtureSetup.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ReminderWorkAppChainTest"
+    test_package: "com.dailygram.app"
+    test_method: "testPrepareDelayedSystemRetryForHostProcessDeath"
+    start_time {
+      seconds: 1786707998
+      nanos: 586000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 615000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.ReminderWorkAppChainTest-testPrepareDelayedSystemRetryForHostProcessDeath.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ReminderWorkAppChainTest"
+    test_package: "com.dailygram.app"
+    test_method: "testTwoNativeGenerationsConvergeThroughRealHeadlessBackgroundWorkerAndDartDispatcher"
+    start_time {
+      seconds: 1786707998
+      nanos: 616000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 644000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.ReminderWorkAppChainTest-testTwoNativeGenerationsConvergeThroughRealHeadlessBackgroundWorkerAndDartDispatcher.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "ReminderWorkAppChainTest"
+    test_package: "com.dailygram.app"
+    test_method: "testTwoNativeGenerationsConvergeWhileMainActivityIsActive"
+    start_time {
+      seconds: 1786707998
+      nanos: 645000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 673000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.ReminderWorkAppChainTest-testTwoNativeGenerationsConvergeWhileMainActivityIsActive.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "WidgetAppChainTest"
+    test_package: "com.dailygram.app"
+    test_method: "testDefaultRunDoesNotInvokeWidgetHostFixtureSetup"
+    start_time {
+      seconds: 1786707998
+      nanos: 674000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 706000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.WidgetAppChainTest-testDefaultRunDoesNotInvokeWidgetHostFixtureSetup.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "WidgetAppChainTest"
+    test_package: "com.dailygram.app"
+    test_method: "testHostFixtureAuthorizationRequiresExactPhaseAndEmulatorIdentity"
+    start_time {
+      seconds: 1786707998
+      nanos: 706000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 707000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.WidgetAppChainTest-testHostFixtureAuthorizationRequiresExactPhaseAndEmulatorIdentity.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+test_result {
+  test_case {
+    test_class: "WidgetAppChainTest"
+    test_package: "com.dailygram.app"
+    test_method: "testInstallCompletedOnboardingAndBoundSingleWidget"
+    start_time {
+      seconds: 1786707998
+      nanos: 708000000
+    }
+    end_time {
+      seconds: 1786707998
+      nanos: 738000000
+    }
+    device {
+      id: "emulator-5554"
+      friendly_name: "primary"
+    }
+  }
+  test_status: PASSED
+  output_artifact {
+    label {
+      label: "logcat"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/logcat-com.dailygram.app.WidgetAppChainTest-testInstallCompletedOnboardingAndBoundSingleWidget.txt"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/device-info.pb"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.meminfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/meminfo"
+    }
+  }
+  output_artifact {
+    label {
+      label: "device-info.cpuinfo"
+      namespace: "android"
+    }
+    source_path {
+      path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/cpuinfo"
+    }
+  }
+}
+output_artifact {
+  label {
+    label: "test-results.log"
+    namespace: "com.google.testing.platform.runtime.android.driver.AndroidInstrumentationDriver"
+  }
+  source_path {
+    path: "/Users/DG39XCTVJV/work/workspace/self/dailygram/.worktrees/m7-calendar-statistics/build/app/outputs/androidTest-results/connected/debug/DailyGram_API_36(AVD) - 16/testlog/test-results.log"
+  }
+  type: TEST_DATA
+  mime_type: "text/plain"
+}

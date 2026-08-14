@@ -498,15 +498,15 @@ git commit -m "feat(statistics): add precise projection invalidation" -m "Co-aut
 - Modify: `test/app/app_shell_test.dart`
 - Modify: `test/features/habits/presentation/habit_detail_page_test.dart`
 
-- [ ] **Step 1: Write provider and route RED tests**
+- [x] **Step 1: Write provider and route RED tests**
 
 Freeze families for `CalendarMonthKey`, `StatisticsPeriodKey`, `HabitTrendKey`, `HabitLifetimeKey`; verify auto-dispose, stable equality, selected archived habit lookup, missing habit, retry invalidation, `/statistics/:habitId`, and the habit-detail statistics button.
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run the three focused test files. Expected: provider families and route are absent.
 
-- [ ] **Step 3: Implement bounded providers**
+- [x] **Step 3: Implement bounded providers**
 
 Period providers read only the visible range. Lifetime provider delegates to `HabitStatisticsStore`. Capture `currentBusinessDateProvider` once per request and reject a result if its generation changed before completion. Map storage errors to fixed `AppFailure` user text.
 
@@ -530,11 +530,11 @@ final statisticsPeriodProvider = FutureProvider.autoDispose.family<PeriodStatist
 });
 ```
 
-- [ ] **Step 4: Implement route and entry point**
+- [x] **Step 4: Implement route and entry point**
 
 Add `/statistics/:habitId` outside the indexed shell detail stack, construct `HabitStatisticsPage(habitId: ...)`, and add a tonal “查看统计” button to `HabitDetailPage` without moving destructive status actions.
 
-- [ ] **Step 5: Verify GREEN and commit**
+- [x] **Step 5: Verify GREEN and commit**
 
 Run the three focused test files and `flutter analyze --no-pub`. Expected: no route ambiguity and no unbounded read on `/statistics` initial load.
 
@@ -555,19 +555,19 @@ git commit -m "feat(statistics): wire projections and navigation" -m "Co-authore
 - Create: `test/features/calendar/application/calendar_projection_service_test.dart`
 - Create: `test/features/calendar/presentation/calendar_page_test.dart`
 
-- [ ] **Step 1: Write calendar projection RED tests**
+- [x] **Step 1: Write calendar projection RED tests**
 
 Cover six-row grid bounds, today/future, hard-goal `noGoal/complete/partial/missed`, separate completed quota record count, selected-day stable sorting, week progress, startsOn, pause, archived interval, off-schedule and month navigation.
 
-- [ ] **Step 2: Write page behavior RED tests**
+- [x] **Step 2: Write page behavior RED tests**
 
 Pump loading/error/empty/normal, tap previous/next month, select a day, and verify only valid non-future rows navigate to `/habits/:id/history/:date`. A quota-only completed date must expose both “无每日必做目标” and “1 条记录已达标”.
 
-- [ ] **Step 3: Verify RED**
+- [x] **Step 3: Verify RED**
 
 Run both calendar tests. Expected: placeholder page and missing projection types.
 
-- [ ] **Step 4: Implement month projection and page**
+- [x] **Step 4: Implement month projection and page**
 
 Use a 42-cell `GridView` with fixed semantics labels; render selected-day details in the same scrollable page. Month changes update the provider key rather than filtering old data locally. Do not nest two unbounded vertical scrollables.
 
@@ -600,7 +600,7 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
 }
 ```
 
-- [ ] **Step 5: Generate l10n, verify GREEN and commit**
+- [x] **Step 5: Generate l10n, verify GREEN and commit**
 
 Run `flutter gen-l10n` and both calendar tests plus app shell tests. Expected: route remains the second navigation destination and all states are recoverable.
 
@@ -623,11 +623,11 @@ git commit -m "feat(calendar): add business-month history view" -m "Co-authored-
 - Create: `test/features/statistics/presentation/habit_statistics_page_test.dart`
 - Create: `test/features/statistics/presentation/statistics_trend_chart_test.dart`
 
-- [ ] **Step 1: Write overview RED tests**
+- [x] **Step 1: Write overview RED tests**
 
 Freeze active-only aggregate, week/month segmented control, active/paused/archived habit chooser, target-zero “不适用”, provisional copy, data-insufficient state, retry and bounded provider requests.
 
-- [ ] **Step 2: Write detail/chart RED tests**
+- [x] **Step 2: Write detail/chart RED tests**
 
 Cover weekdays “天”, quota “周”, cumulative habit-days, all four record types, target changes, raw over-target values, seven-day/month points, textual summary and exact point labels.
 
@@ -638,11 +638,11 @@ expect(
 );
 ```
 
-- [ ] **Step 3: Verify RED**
+- [x] **Step 3: Verify RED**
 
 Run all statistics presentation tests. Expected: placeholder/missing pages and chart widgets.
 
-- [ ] **Step 4: Implement Material pages and semantic chart**
+- [x] **Step 4: Implement Material pages and semantic chart**
 
 Painter receives immutable points and is `excludeFromSemantics`; the wrapper supplies chart summary and a real point list in traversal order. Use icons/patterns plus colors. Week/month controls remain visible at 240dp and wrap instead of clipping.
 
@@ -662,11 +662,11 @@ StatisticsPointList(points: projection.points),
 
 `StatisticsPointList` uses one `Semantics(button: false, label: point.semanticLabel)` row per date so TalkBack receives the exact date/actual/target/status values represented by the painter.
 
-- [ ] **Step 5: Generate l10n and verify GREEN**
+- [x] **Step 5: Generate l10n and verify GREEN**
 
 Run all statistics presentation tests and habit detail/app shell tests. Expected: P-009/P-010 behavior, semantics and no placeholder imports.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add lib/features/statistics lib/l10n test/features/statistics test/features/habits test/app
@@ -684,19 +684,19 @@ git commit -m "feat(ui): add statistics overview and trends" -m "Co-authored-by:
 - Modify: `tool/quality_gate.sh`
 - Create: `docs/evidence/m7/.gitkeep`
 
-- [ ] **Step 1: Add full user-flow RED test**
+- [x] **Step 1: Add full user-flow RED test**
 
 Drive create weekday/quota habits → record → calendar → backfill → overview → trend → archive → restore. Assert the edited date/month changes immediately, the quota week is recalculated, and archived interval does not create misses.
 
-- [ ] **Step 2: Add real layout/semantics RED tests**
+- [x] **Step 2: Add real layout/semantics RED tests**
 
 Pump P-008～P-010 at 240 logical dp, font scale 2.0 and dark theme. Fail on Flutter layout exceptions, controls under 48dp, clipped primary values, color-only status or traversal differing from title → period → summary → chart → points/details.
 
-- [ ] **Step 3: Add hard performance RED tests**
+- [x] **Step 3: Add hard performance RED tests**
 
 Create versioned fixture cells for 1/50/51/500 habits and one 10-year dense habit. Warm twice, sample five times, repeat three verification runs, and require quorum 2 for the fixed 2× P95 gate. Assert exact SQL sequence `[habits,schedules,pauses,records]`, linear cursor comparison bound, no initial lifetime scan on overview, and one-month reload after a record edit.
 
-- [ ] **Step 4: Run focused acceptance and stop on any measured regression**
+- [x] **Step 4: Run focused acceptance and stop on any measured regression**
 
 Run:
 
@@ -708,7 +708,7 @@ flutter test --no-pub test/features/calendar/presentation test/features/statisti
 
 Expected: all pass with 45 performance cells and zero overflow/layout/semantics failures. Any failure blocks this task and must first receive a new focused RED test describing the measured path; do not record a new baseline or add a persisted cache to hide it.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add test/integration test/features/calendar test/features/statistics tool/quality_gate.sh docs/evidence/m7
@@ -730,7 +730,7 @@ git commit -m "test(m7): lock calendar statistics acceptance" -m "Co-authored-by
 - Create: `docs/evidence/m7/<build-id>/metadata.json`
 - Create: `docs/evidence/m7/<build-id>/sha256.txt`
 
-- [ ] **Step 1: Run fresh non-device gates**
+- [x] **Step 1: Run fresh non-device gates**
 
 Run:
 
@@ -744,25 +744,25 @@ git diff --check
 
 Expected: all Flutter tests pass, both analyzers report zero issues, JVM/contract pass, Debug/Release APK+AAR and exact manifests pass, and artifacts contain no test/fixture classes.
 
-- [ ] **Step 2: Run API 28 and API 36 controlled emulator matrices**
+- [x] **Step 2: Run API 28 and API 36 controlled emulator matrices**
 
 On emulator serials proven by `adb -s <serial> shell getprop ro.kernel.qemu == 1`, run plugin/app connected tests plus M7 calendar/statistics integration and performance fixtures. No physical device, `pm clear`, system-image download or AVD creation is allowed. Persist XML/stdout/logcat before any focused rerun.
 
 Expected: both API levels pass; missing infrastructure remains an explicit milestone blocker rather than a synthetic pass.
 
-- [ ] **Step 3: Capture visual and process-recovery evidence**
+- [x] **Step 3: Capture visual and process-recovery evidence**
 
 Use exact emulator-only instrumentation args to capture P-008～P-010 day/night/font2x/240dp screenshots and UI XML. Kill only the background app process after demotion, restore from Recents, and prove the same selected period without duplicate navigation or stale pre-edit projection. Cleanup test APK/host bindings in a trap and hash every file.
 
-- [ ] **Step 4: Update docs from current evidence only**
+- [x] **Step 4: Update docs from current evidence only**
 
 Mark FR-STATS-001～006, FR-RECORD-004 and P-005/P-008～P-010 complete only after their named evidence exists. Record schema v5, exact test counts, artifact hashes, API level status and remaining M8/M9 scope. Do not copy prior milestone counts.
 
-- [ ] **Step 5: Request two independent read-only reviews**
+- [x] **Step 5: Request two independent read-only reviews**
 
 One reviewer checks spec/requirement coverage and one checks code quality/concurrency/SQL/intent/artifact isolation. Fix every confirmed P0/P1/P2 with focused RED→GREEN evidence, then ask the same reviewers to recheck the final diff.
 
-- [ ] **Step 6: Run final fresh gate and commit M7 closure**
+- [x] **Step 6: Run final fresh gate and commit M7 closure**
 
 Re-run affected focused tests, full Flutter/JVM/device gates, quality gate, evidence checker, `git diff --check`, and working-tree inventory. Expected: both reviewers GO, no running commands, no unstaged source, and M7 evidence hashes bind to the reviewed source commit.
 
@@ -775,8 +775,8 @@ git commit -m "docs(m7): close calendar statistics milestone" -m "Co-authored-by
 
 ## Self-review checklist
 
-- [ ] Every design section maps to at least one task: lifecycle/schema (1–3), projection/formulas (3–4), batch reads (5), segments/invalidation (6), routes (7), pages (8–9), accessibility/performance (10), device/artifact/docs/review (11).
-- [ ] No task adds a statistics table, network dependency, M8 lock/backup API or M9 physical-device shortcut.
-- [ ] `habitStartsOn`, `openBusinessDate`, `StatisticsPeriodKey`, `HabitTrendKey`, `HabitLifetimeKey` and `HabitProjectionInvalidator` names are consistent across tasks.
-- [ ] Every behavior change begins with a failing test, has an exact focused command, reaches GREEN and has a commit boundary.
-- [ ] API 28/36, 500 habits, ten-year dense history, textual chart summaries and real Semantics traversal are explicit completion gates rather than comments.
+- [x] Every design section maps to at least one task: lifecycle/schema (1–3), projection/formulas (3–4), batch reads (5), segments/invalidation (6), routes (7), pages (8–9), accessibility/performance (10), device/artifact/docs/review (11).
+- [x] No task adds a statistics table, network dependency, M8 lock/backup API or M9 physical-device shortcut.
+- [x] `habitStartsOn`, `openBusinessDate`, `StatisticsPeriodKey`, `HabitTrendKey`, `HabitLifetimeKey` and `HabitProjectionInvalidator` names are consistent across tasks.
+- [x] Every behavior change begins with a failing test, has an exact focused command, reaches GREEN and has a commit boundary.
+- [x] API 28/36, 500 habits, ten-year dense history, textual chart summaries and real Semantics traversal are explicit completion gates rather than comments.

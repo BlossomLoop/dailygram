@@ -97,7 +97,7 @@ Flutter 侧使用 Drift 管理 schema、迁移和类型安全查询；底层仍�
 - 通过 `record_write` 事务登记 operation receipt、回读并核对完整身份、读取 habit/schedule/
   pause/current/generation，再按 `(habit_id, business_date)` UPSERT 一条 `habit_records`；
 - 记录提交后只读最新 reminder requested generation，并进入既有 WorkManager 协调；
-- 所有 SQL、列、谓词、参数、顺序、结果基数和影响行数均由当前 schema v4 authority 冻结，调用方
+- 所有 SQL、列、谓词、参数、顺序、结果基数和影响行数均由当前 schema v5 authority 冻结，调用方
   不能传入任意 SQL 或列名。
 
 原生模块不得：
@@ -114,6 +114,20 @@ Flutter 侧使用 Drift 管理 schema、迁移和类型安全查询；底层仍�
 - 有界 busy timeout；
 - 记录 UPSERT 幂等；
 - schema 版本不匹配时小组件拒绝写入并提示打开应用完成升级。
+
+### 5.1 M7 统计读取与失效
+
+- schema v5 为习惯生命周期增加可迁移边界；统计不新增持久化汇总表，权威数据仍是 habit、
+  schedule version、pause 与 record；
+- `StatisticsReadRepository` 在单个 SQLite 事务内以固定四次批量查询读取 habits、schedules、
+  pauses、records；空集合或倒置范围在本地返回空快照且零 SQL；
+- 纯投影使用固定宽度日期 radix 与单向游标，保持 `O(D+S+P+R)`；周 quota 归属周一所在月；
+  legacy mixed week 按 quota/weekday 子区间兼容投影，仅冲突 quota target、重叠等领域矛盾
+  fail closed，暂停和 lifecycle exclusion 日期从目标分母与连续性中排除；
+- lifetime store 以不可变月段摘要和 generation fence 合并，写提交后由唯一
+  `HabitProjectionInvalidator` 精确失效 calendar/period/trend/lifetime；失败或 rollback 不失效；
+- Riverpod family 使用 family+key generation identity、引用计数观察和 autoDispose，晚到结果、
+  dispose ABA 与外部 resume 均不能覆盖新快照或泄漏 key。
 
 ## 6. Android 小组件
 
@@ -148,7 +162,7 @@ Android 官方把可勾选集合项归为集合/控制型小组件。DailyGram �
 - 用户配置由提醒配置表保存，是业务源数据；`scheduled_notifications` 只是可清空重建的
   本地调度投影；
 - Dart `ReminderPlanner`：根据习惯、排期版本、暂停、记录、业务日和设备时间生成有界
-  的未来 7 个自然日习惯候选，并从同一 schema v4 快照生成纪念日候选；owner union 与公平选择
+  的未来 7 个自然日习惯候选，并从同一 schema v5 快照生成纪念日候选；owner union 与公平选择
   保证两类提醒共享容量但身份互不混淆；
 - Dart `ReminderReconciler`：比较期望计划与调度投影，按稳定 ID 幂等新增、取消和重试；
 - Dart `LocalNotificationScheduler`：封装调度、取消、权限、平台能力和诊断的跨平台接口；
@@ -344,7 +358,7 @@ iOS 实现进入后续跨平台阶段时必须复用稳定 ID、达标取消和�
 
 ## 12. 当前环境事实
 
-2026-08-13 检查结果：
+2026-08-14 检查结果：
 
 - Java 21 可用；
 - Flutter 3.44.8、Dart 3.12.2 已安装，CLI 遥测已关闭；
@@ -352,6 +366,8 @@ iOS 实现进入后续跨平台阶段时必须复用稳定 ID、达标取消和�
 - Android 9 / API 28 与 Android 16 / API 36 模拟器均已完成 ADB 和 closed matrix 验证；
 - M5 小组件 Task 1～8 完成，API 36 自动化、性能、视觉宿主、冷进程和正式 APK/AAR
   子门通过；API 28/36 closed matrix 均已在 ARM64 AVD 通过；
+- M7 Task 1～11 完成，API 28/36 plugin 180/180、App 16/16；P-008～P-010、500 习惯、
+  10 年 dense history、视觉/进程恢复、Debug/Release 产物与 evidence fail-closed 门均 GREEN；
 - 当前 `xcode-select` 指向 Command Line Tools；
 - `simctl` 不可用，说明完整 Xcode/iOS Simulator 尚未就绪。
 

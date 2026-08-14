@@ -1,0 +1,26 @@
+^DINSTRUMENTATION_STATUS: class=com.dailygram.app.CalendarStatisticsHostFixtureTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=InstrumentationTestRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+com.dailygram.app.CalendarStatisticsHostFixtureTest:
+INSTRUMENTATION_STATUS: test=testInstallCompletedOnboardingWithCalendarStatisticsData
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: dailygram_m7_fixture_habit_id=fixture-habit
+INSTRUMENTATION_STATUS: dailygram_m7_fixture_quota_habit_id=fixture-quota-habit
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.dailygram.app.CalendarStatisticsHostFixtureTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=InstrumentationTestRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=testInstallCompletedOnboardingWithCalendarStatisticsData
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+Test results for DailyGramHostTestRunner=.
+Time: 0.046
+
+OK (1 test)
+
+
+INSTRUMENTATION_CODE: -1

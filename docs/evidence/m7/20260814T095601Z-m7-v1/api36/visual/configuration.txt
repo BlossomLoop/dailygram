@@ -1,0 +1,4 @@
+scenario=calendar-day font_scale=1.0 night_mode=no display_size=1080x2400 display_density=420 logical_width_dp=411
+scenario=calendar-night font_scale=1.0 night_mode=yes display_size=1080x2400 display_density=420 logical_width_dp=411
+scenario=statistics-font2 font_scale=2.0 night_mode=no display_size=1080x2400 display_density=420 logical_width_dp=411
+scenario=statistics-detail-240dp font_scale=1.0 night_mode=no display_size=630x1400 display_density=420 logical_width_dp=240

@@ -1,0 +1,4 @@
+serial=emulator-5554
+qemu=1
+sdk=28
+avd=DailyGram_API_28

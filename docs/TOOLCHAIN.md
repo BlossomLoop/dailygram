@@ -256,6 +256,23 @@ fresh 通过 plugin 179/179、App 默认 10/10 与显式 fixture 3/3，详见
 当前 M6 功能、两个 Android API 子门、最终 evidence 门禁与独立双评审均为 GREEN，里程碑
 总体 GO。真实 iOS、Xiaomi、Launcher/TalkBack 继续留在 M9。
 
+### M7 API 28/36 日历与统计验收
+
+2026-08-14 使用既有 `DailyGram_API_28` 与 `DailyGram_API_36` ARM64 AVD 完成 M7 Task 11；
+未连接物理设备、未执行 `pm clear`、未下载/创建/wipe AVD：
+
+- 两端 plugin instrumentation 180/180、App 默认 inventory 16/16，显式 schema v5 fixture 1/1；
+- API 36 保存 P-008～P-010 day/night、2x 字体、240dp PNG/XML，并验证编辑后趋势 4→3 点即时
+  失效，以及 HOME→后台降级→kill→Recents 新 PID、同 task、月周期恢复和单次 Back；
+- 最终 Flutter 1231/1231、analyze 0，JVM/数据库契约与完整 `tool/quality_gate.sh` exit 0；
+- evidence 使用 frozen inventory、逐文件 SHA-256、固定产物 path/size/hash和正负向 fail-closed checker，
+  build id 为 [`20260814T095601Z-m7-v1`](evidence/m7/20260814T095601Z-m7-v1/metadata.json)；
+- Debug APK 170861283 bytes，SHA-256
+  `04349519f98ef532c86709dcbca58258b4a726089e9683fce22ca6d009e1a1be`；Release APK
+  70965558 bytes，SHA-256 `eb2587b2315bb18d3ec4b6b4ec7b4b936f937ca94c4747990ea5bf48ba48477d`；
+- Debug AAR 755737 bytes，SHA-256 `76825c6f6819b26a18034d721b9ff15aa889fb33dd6f11b316d698e88566e4bc`；
+  Release AAR 719454 bytes，SHA-256 `2bff463c64ffd87ae571d4dc56df23998dc6f9319509c4d58f1b7f298096dd51`。
+
 ## 7. 未完成项
 
 - 完整 Xcode 尚未安装；

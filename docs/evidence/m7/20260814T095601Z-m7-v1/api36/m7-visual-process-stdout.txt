@@ -1,0 +1,69 @@
+^DM7 API 36 emulator identity: GREEN
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+ERROR: null root node returned by UiTestAutomationBridge.
+adb: error: failed to stat remote object '/sdcard/dailygram-m7-acceptance.xml': No such file or directory
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.6 MB/s (12403 bytes in 0.005s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.4 MB/s (12403 bytes in 0.005s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 5.7 MB/s (29068 bytes in 0.005s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 6.5 MB/s (29068 bytes in 0.004s)
+ERROR: null root node returned by UiTestAutomationBridge.
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 8.9 MB/s (29068 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 0.1 MB/s (441 bytes in 0.006s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 0.2 MB/s (12403 bytes in 0.069s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.0 MB/s (12403 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 9.7 MB/s (29068 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 9.8 MB/s (29068 bytes in 0.003s)
+ERROR: null root node returned by UiTestAutomationBridge.
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 23.8 MB/s (29068 bytes in 0.001s)
+ERROR: null root node returned by UiTestAutomationBridge.
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.1 MB/s (29068 bytes in 0.013s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 5.3 MB/s (11698 bytes in 0.002s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 4.1 MB/s (11698 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.9 MB/s (11238 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.0 MB/s (11238 bytes in 0.004s)
+ERROR: null root node returned by UiTestAutomationBridge.
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.5 MB/s (11238 bytes in 0.004s)
+ERROR: null root node returned by UiTestAutomationBridge.
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 0.3 MB/s (11238 bytes in 0.038s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 1.8 MB/s (10180 bytes in 0.005s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.2 MB/s (10180 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.8 MB/s (10806 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.7 MB/s (10806 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.9 MB/s (10281 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.4 MB/s (10281 bytes in 0.003s)
+ERROR: null root node returned by UiTestAutomationBridge.
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.2 MB/s (10281 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 0.1 MB/s (441 bytes in 0.006s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.7 MB/s (12403 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.3 MB/s (12403 bytes in 0.005s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.8 MB/s (11233 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.0 MB/s (11233 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.8 MB/s (10823 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.3 MB/s (10823 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.1 MB/s (11233 bytes in 0.005s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 1.7 MB/s (11233 bytes in 0.006s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.1 MB/s (12403 bytes in 0.006s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.0 MB/s (12403 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.2 MB/s (12428 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.9 MB/s (12428 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.0 MB/s (11233 bytes in 0.005s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.6 MB/s (11233 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 0.4 MB/s (10823 bytes in 0.027s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 4.3 MB/s (10823 bytes in 0.002s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.2 MB/s (11484 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.2 MB/s (11484 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 1.9 MB/s (7199 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.6 MB/s (7199 bytes in 0.003s)
+ERROR: null root node returned by UiTestAutomationBridge.
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.3 MB/s (7199 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 0.1 MB/s (441 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 0.0 MB/s (441 bytes in 0.152s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.6 MB/s (11484 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 2.7 MB/s (11484 bytes in 0.004s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.6 MB/s (11484 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 4.2 MB/s (11233 bytes in 0.003s)
+/sdcard/dailygram-m7-acceptance.xml: 1 file pulled, 0 skipped. 3.4 MB/s (11233 bytes in 0.003s)
+M7 calendar/statistics API36 visual and process acceptance: GREEN

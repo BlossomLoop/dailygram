@@ -405,6 +405,16 @@ Flutter 与 Kotlin 使用同一组金丝雀样例验证：
 - 每周目标：连续性以“连续达标周”表达，不伪装成连续自然日；
 - 历史修改后从受影响日期向前后重新计算。
 
+### 6.4 M7 生命周期与统计快照
+
+- schema v5 将习惯 `starts_on` 与归档/恢复形成的 pause 边界纳入生命周期投影；开始日前、暂停日和
+  归档区间保留异常历史记录，但不贡献目标、完成率或连续性；
+- 周统计固定 Monday～Sunday；月 quota 周归属 `weekStart` 所在自然月，未闭合周不进入 continuity；
+- Calendar 使用自然月日期归属，Statistics month 同时包含本月拥有的 quota 周；跨月 schedule、
+  pause、record 和 lifecycle 写入按实际变化日与 Monday owner 精确失效；
+- 统计读取快照必须显式携带闭合 coverage，拒绝重复身份、孤儿 schedule/pause/record 与 schedule gap；
+- 投影和月段缓存均为可重建派生数据，不写入 SQLite，不进入备份。
+
 ## 7. 备份格式
 
 备份是版本化二进制容器：
@@ -431,6 +441,8 @@ magic | format_version | kdf_params | salt | nonce | encrypted_payload | auth_ta
 3. Flutter 和 Kotlin 共同使用的表变更必须同步更新契约测试；
 4. 新应用可读取当前版本及至少前一个 Beta 备份版本；
 5. 不支持的未来版本必须拒绝导入，不尝试猜测字段。
+6. schema v4 → v5 只迁移生命周期所需字段/约束；Android authority、Drift schema JSON、fixture
+   与数据库契约哈希必须在同一提交同步，API 28/36 均以真实 v5 fixture 验证。
 
 ### 8.1 Drift schema 快照
 

@@ -1,0 +1,11 @@
+
+com.dailygram.app.CalendarStatisticsHostFixtureTest:INSTRUMENTATION_STATUS: dailygram_m7_fixture_habit_id=fixture-habit
+INSTRUMENTATION_STATUS: dailygram_m7_fixture_quota_habit_id=fixture-quota-habit
+INSTRUMENTATION_STATUS_CODE: 0
+.
+Test results for DailyGramHostTestRunner=.
+Time: 0.272
+
+OK (1 test)
+
+

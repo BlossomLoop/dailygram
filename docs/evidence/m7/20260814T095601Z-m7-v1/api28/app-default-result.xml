@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.dailygram.app.AnniversaryLaunchHostFixtureTest" tests="16" failures="0" errors="0" skipped="0" time="0.474" timestamp="2026-08-14T11:41:13" hostname="localhost">
+  <properties>
+    <property name="device" value="DailyGram_API_28(AVD) - 9" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="testAnniversaryFixtureRequiresExactPhaseAndEmulatorIdentity" classname="com.dailygram.app.AnniversaryLaunchHostFixtureTest" time="0.004" />
+  <testcase name="testDefaultRunDoesNotInvokeAnniversaryFixtureSetup" classname="com.dailygram.app.AnniversaryLaunchHostFixtureTest" time="0.001" />
+  <testcase name="testInstallCompletedOnboardingWithActiveAnniversary" classname="com.dailygram.app.AnniversaryLaunchHostFixtureTest" time="0.0" />
+  <testcase name="testDefaultRunDoesNotInvokeCalendarStatisticsFixtureSetup" classname="com.dailygram.app.CalendarStatisticsHostFixtureTest" time="0.0" />
+  <testcase name="testFixtureRequiresExactPhaseAndEmulatorIdentity" classname="com.dailygram.app.CalendarStatisticsHostFixtureTest" time="0.001" />
+  <testcase name="testInstallCompletedOnboardingWithCalendarStatisticsData" classname="com.dailygram.app.CalendarStatisticsHostFixtureTest" time="0.001" />
+  <testcase name="testDefaultRunDoesNotInvokeHostFixtureSetup" classname="com.dailygram.app.NotificationLaunchHostFixtureTest" time="0.001" />
+  <testcase name="testInstallCompletedOnboardingWithOneActiveHabit" classname="com.dailygram.app.NotificationLaunchHostFixtureTest" time="0.001" />
+  <testcase name="testAssertAlarmRevivedADeadProcessAndCompletedGeneration" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.001" />
+  <testcase name="testDefaultRunDoesNotInvokeWorkChainFixtureSetup" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.001" />
+  <testcase name="testPrepareDelayedSystemRetryForHostProcessDeath" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.0" />
+  <testcase name="testTwoNativeGenerationsConvergeThroughRealHeadlessBackgroundWorkerAndDartDispatcher" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.001" />
+  <testcase name="testTwoNativeGenerationsConvergeWhileMainActivityIsActive" classname="com.dailygram.app.ReminderWorkAppChainTest" time="0.002" />
+  <testcase name="testDefaultRunDoesNotInvokeWidgetHostFixtureSetup" classname="com.dailygram.app.WidgetAppChainTest" time="0.032" />
+  <testcase name="testHostFixtureAuthorizationRequiresExactPhaseAndEmulatorIdentity" classname="com.dailygram.app.WidgetAppChainTest" time="0.001" />
+  <testcase name="testInstallCompletedOnboardingAndBoundSingleWidget" classname="com.dailygram.app.WidgetAppChainTest" time="0.001" />
+</testsuite>

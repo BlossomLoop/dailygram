@@ -14,10 +14,12 @@ DailyGram 是一个完全离线的日常打卡与纪念日应用方案，第一�
 Task 1～8 已完成，并通过 API 28/36 自动化、性能、视觉宿主和正式产物门禁。M6 纪念日
 Task 1～9 已完成，公历/农历、单次/年度重复、列表/详情/今天页、提醒与严格启动链均已通过
 API 28/36 自动化验收；Task 10 的需求审计、边界修复、最终门禁及独立规格/质量双评审均已完成。
+M7 日历与统计 Task 1～11 已完成，P-008～P-010、生命周期统计、固定查询、精确失效、可访问
+趋势图以及 API 28/36 证据门均已闭环。
 Android 安装包已可创建四种习惯，
 支持固定星期与每周目标，并可编辑、排序、暂停、恢复、归档、永久删除、打卡、撤销和历史改值。
 M1 因 iOS smoke build 未验证仍为部分完成；真实 Launcher、TalkBack 和 Xiaomi 真机验证按计划
-保留到最终设备/M9 阶段。日历、统计、备份和应用锁仍由 M7～M9 交付。当前仍是工程预览，
+保留到最终设备/M9 阶段。备份和应用锁仍由 M8～M9 交付。当前仍是工程预览，
 不是可用 Beta。
 
 ## 方案文档
@@ -49,7 +51,8 @@ M1 因 iOS smoke build 未验证仍为部分完成；真实 Launcher、TalkBack 
 | M4 | 进行中 | M4A、M4B Task 0～6、M4C Task 1～3 的既有证据已记录；生命周期整体验收与 Xiaomi 真机仍待完成 |
 | M5 | 完成 | Task 1～8 完成；API 28/36 自动化、性能、产物与证据门禁通过；真实 Launcher/TalkBack 与 Xiaomi 真机按计划留到 M9 |
 | M6 | 完成 | Task 1～10、API 28/36 设备子门、最终 evidence 门禁及独立规格/质量双评审均为 GREEN |
-| M7～M9 | 未开始 | 日历统计、备份/应用锁与 Beta 硬化尚未形成用户闭环 |
+| M7 | 完成 | Task 1～11、P-008～P-010、API 28/36、性能/视觉/进程恢复、产物与证据门禁均为 GREEN |
+| M8～M9 | 未开始 | 备份/应用锁与 Beta 硬化尚未形成用户闭环 |
 
 最近一次 M3 完整门禁记录：契约 10/10、迁移 11/11、集成测试 1/1、全仓测试 592/592、
 静态分析 0 问题、Debug APK 与 Release Manifest 门禁通过；APK SHA-256 为
@@ -105,4 +108,13 @@ BOOT/timezone、2x/240dp/深色/semantics。Task 10 修复后的 fresh 质量门
 analyze 0、Debug/Release APK+AAR 与产物隔离 GREEN。设备原始事实见
 [`docs/evidence/m6-api28-anniversary-matrix.md`](docs/evidence/m6-api28-anniversary-matrix.md) 和
 [`docs/evidence/m6-api36-anniversary-matrix.md`](docs/evidence/m6-api36-anniversary-matrix.md)。
-独立规格与质量复核均为 P0/P1/P2=0、GO；M6 总体完成，后续按路线进入 M7 设计门。
+独立规格与质量复核均为 P0/P1/P2=0、GO；M6 总体完成，并已由后续 M7 继承。
+
+M7 最终证据 build id 为 [`20260814T095601Z-m7-v1`](docs/evidence/m7/20260814T095601Z-m7-v1/metadata.json)，
+来源提交 `c2662a805615dac1593c9679240b0818e35bf0df`。API 28/36 均通过 plugin 180/180、
+App 默认 16/16 与显式 schema v5 fixture 1/1；API 36 另覆盖 day/night、2x 字体、240dp、
+历史编辑 4→3 点即时失效，以及 HOME→kill→Recents 新 PID、同 task、月周期恢复和单次 Back。
+最终质量门为 Flutter 1231/1231、analyze 0、JVM/数据库契约及 Debug/Release APK+AAR GREEN。
+Debug/Release APK SHA-256 分别为 `04349519f98ef532c86709dcbca58258b4a726089e9683fce22ca6d009e1a1be`
+和 `eb2587b2315bb18d3ec4b6b4ec7b4b936f937ca94c4747990ea5bf48ba48477d`；完整闭合清单与
+逐文件哈希见同一 evidence 目录。M7 独立规格/架构复核最终均为 P0/P1/P2=0、GO。

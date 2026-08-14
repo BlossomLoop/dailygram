@@ -43,6 +43,8 @@ import 'package:dailygram/features/reminders/data/drift_reminder_config_reposito
 import 'package:dailygram/features/reminders/data/drift_reminder_settings_reader.dart';
 import 'package:dailygram/features/reminders/data/method_channel_reminder_settings_gateway.dart';
 import 'package:dailygram/features/reminders/domain/reminder_config_repository.dart';
+import 'package:dailygram/features/statistics/data/drift_statistics_read_repository.dart';
+import 'package:dailygram/features/statistics/data/statistics_read_repository.dart';
 import 'package:dailygram/features/today/application/today_projection_service.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
 import 'package:dailygram/features/today/data/drift_today_read_repository.dart';
@@ -289,6 +291,10 @@ final historicalRecordProvider = FutureProvider.autoDispose.family((
 
 final todayReadRepositoryProvider = Provider<TodayReadRepository>(
   (ref) => DriftTodayReadRepository(ref.watch(appDatabaseProvider)),
+);
+
+final statisticsReadRepositoryProvider = Provider<StatisticsReadRepository>(
+  (ref) => DriftStatisticsReadRepository(ref.watch(appDatabaseProvider)),
 );
 
 final todayProjectionServiceProvider = Provider<TodayProjectionService>(

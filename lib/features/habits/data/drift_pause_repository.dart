@@ -2,6 +2,7 @@ import 'package:dailygram/core/database/app_database.dart' as drift_db;
 import 'package:dailygram/core/errors/transaction_failure.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/data/drift_date_interval_overlap.dart';
+import 'package:dailygram/features/habits/data/habit_row_mapper.dart';
 import 'package:dailygram/features/habits/domain/habit_pause.dart' as domain;
 import 'package:dailygram/features/habits/domain/pause_repository.dart';
 import 'package:drift/drift.dart';
@@ -11,6 +12,7 @@ final class DriftPauseRepository implements PauseRepository {
   DriftPauseRepository(this._database);
 
   final drift_db.AppDatabase _database;
+  final HabitRowMapper _rowMapper = const HabitRowMapper();
 
   @override
   Future<void> create(CreatePauseCommand command) {
@@ -205,16 +207,7 @@ final class DriftPauseRepository implements PauseRepository {
 
   domain.HabitPause _fromRow(drift_db.HabitPause row) {
     try {
-      return domain.HabitPause(
-        id: row.id,
-        habitId: row.habitId,
-        startsOn: BusinessDate.parse(row.startsOn),
-        endsOn: row.endsOn == null ? null : BusinessDate.parse(row.endsOn!),
-        createdAtUtc: DateTime.fromMillisecondsSinceEpoch(
-          row.createdAtUtc,
-          isUtc: true,
-        ),
-      );
+      return _rowMapper.pauseFromRow(row);
     } on FormatException catch (error) {
       throw TransactionFailure.storage(cause: error);
     } on ArgumentError catch (error) {

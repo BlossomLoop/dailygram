@@ -382,17 +382,17 @@ git commit -m "feat(statistics): add deterministic period projections" -m "Co-au
 - Create: `test/features/statistics/data/drift_statistics_read_repository_test.dart`
 - Modify: `lib/app/providers/app_providers.dart`
 
-- [ ] **Step 1: Write repository RED tests**
+- [x] **Step 1: Write repository RED tests**
 
 Use Drift query observation to assert exactly four logical operations in one database transaction for 1/50/51/500 IDs, immutable stable ordering, overlapping schedules/pauses, record bounds, empty IDs with zero SQL, and inverted range with zero SQL. Block after query 1, mutate from a second connection, then prove the snapshot stays consistent.
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run: `flutter test --no-pub test/features/statistics/data/drift_statistics_read_repository_test.dart`
 
 Expected: repository types are missing.
 
-- [ ] **Step 3: Implement closed request/result types**
+- [x] **Step 3: Implement closed request/result types**
 
 ```dart
 abstract interface class StatisticsReadRepository {
@@ -411,11 +411,11 @@ abstract interface class StatisticsReadRepository {
 
 `DriftStatisticsReadRepository` performs habits, schedules, pauses and records queries inside one `_database.transaction`. Map rows through existing habit/schedule/pause/record mappers; do not duplicate target or attainment rules in SQL.
 
-- [ ] **Step 4: Verify GREEN and provider wiring**
+- [x] **Step 4: Verify GREEN and provider wiring**
 
 Run the focused repository test plus `test/app/app_providers_test.dart`. Expected: fixed operation sequence and one repository instance backed by the shared `AppDatabase`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add lib/features/statistics lib/app/providers/app_providers.dart test/features/statistics test/app/app_providers_test.dart

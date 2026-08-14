@@ -19,6 +19,7 @@ import 'package:dailygram/features/habits/domain/habit.dart';
 import 'package:dailygram/features/reminders/application/reminder_config_initializer.dart';
 import 'package:dailygram/features/reminders/data/drift_reminder_config_repository.dart';
 import 'package:dailygram/features/records/application/historical_record_controller.dart';
+import 'package:dailygram/features/statistics/data/drift_statistics_read_repository.dart';
 import 'package:dailygram/features/today/application/today_record_controller.dart';
 import 'package:dailygram/features/widgets/application/widget_refresh_gateway.dart';
 import 'package:flutter/foundation.dart';
@@ -431,6 +432,10 @@ void main() {
       expect(
         container.read(reminderConfigRepositoryProvider),
         isA<DriftReminderConfigRepository>(),
+      );
+      expect(
+        container.read(statisticsReadRepositoryProvider),
+        isA<DriftStatisticsReadRepository>(),
       );
       expect(
         container.read(reminderConfigInitializerProvider),

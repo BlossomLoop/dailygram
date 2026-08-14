@@ -2,6 +2,7 @@ import 'package:dailygram/core/database/app_database.dart' as drift_db;
 import 'package:dailygram/core/errors/transaction_failure.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/data/drift_date_interval_overlap.dart';
+import 'package:dailygram/features/habits/data/habit_row_mapper.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart'
     as domain;
 import 'package:dailygram/features/habits/domain/schedule_repository.dart';
@@ -12,6 +13,7 @@ final class DriftScheduleRepository implements ScheduleRepository {
   DriftScheduleRepository(this._database);
 
   final drift_db.AppDatabase _database;
+  final HabitRowMapper _rowMapper = const HabitRowMapper();
 
   @override
   Future<void> create(CreateScheduleCommand command) {
@@ -143,22 +145,7 @@ final class DriftScheduleRepository implements ScheduleRepository {
 
   domain.HabitScheduleVersion _fromRow(drift_db.HabitScheduleVersion row) {
     try {
-      return domain.HabitScheduleVersion(
-        id: row.id,
-        habitId: row.habitId,
-        kind: domain.ScheduleKind.fromDatabaseCode(row.kind),
-        weekdaysMask: row.weekdaysMask,
-        weeklyTargetDays: row.weeklyTargetDays,
-        dailyTargetValueMilli: row.dailyTargetValueMilli,
-        effectiveFrom: BusinessDate.parse(row.effectiveFrom),
-        effectiveUntil: row.effectiveUntil == null
-            ? null
-            : BusinessDate.parse(row.effectiveUntil!),
-        createdAtUtc: DateTime.fromMillisecondsSinceEpoch(
-          row.createdAtUtc,
-          isUtc: true,
-        ),
-      );
+      return _rowMapper.scheduleFromRow(row);
     } on FormatException catch (error) {
       throw TransactionFailure.storage(cause: error);
     } on ArgumentError catch (error) {

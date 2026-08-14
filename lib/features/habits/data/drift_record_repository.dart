@@ -5,6 +5,7 @@ import 'package:dailygram/core/errors/transaction_failure.dart';
 import 'package:dailygram/core/time/business_date.dart';
 import 'package:dailygram/features/habits/domain/habit.dart'
     show booleanCompletionValueMilli;
+import 'package:dailygram/features/habits/data/habit_row_mapper.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart' as domain;
 import 'package:dailygram/features/habits/domain/record_repository.dart';
 import 'package:drift/drift.dart';
@@ -17,6 +18,7 @@ final class DriftRecordRepository implements RecordRepository {
   DriftRecordRepository.testing(this._database, this._afterSetValueUpsert);
 
   final drift_db.AppDatabase _database;
+  final HabitRowMapper _rowMapper = const HabitRowMapper();
   final FutureOr<void> Function()? _afterSetValueUpsert;
 
   @override
@@ -285,23 +287,7 @@ final class DriftRecordRepository implements RecordRepository {
 
   domain.HabitRecord _fromRow(drift_db.HabitRecord row) {
     try {
-      return domain.HabitRecord(
-        habitId: row.habitId,
-        businessDate: BusinessDate.parse(row.businessDate),
-        valueMilli: row.valueMilli,
-        isComplete: row.isComplete,
-        timezoneId: row.timezoneId,
-        utcOffsetMinutes: row.utcOffsetMinutes,
-        createdAtUtc: DateTime.fromMillisecondsSinceEpoch(
-          row.createdAtUtc,
-          isUtc: true,
-        ),
-        updatedAtUtc: DateTime.fromMillisecondsSinceEpoch(
-          row.updatedAtUtc,
-          isUtc: true,
-        ),
-        writeSource: domain.WriteSource.fromDatabaseCode(row.writeSource),
-      );
+      return _rowMapper.recordFromRow(row);
     } on FormatException catch (error) {
       throw TransactionFailure.storage(cause: error);
     } on ArgumentError catch (error) {

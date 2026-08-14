@@ -314,11 +314,11 @@ git commit -m "refactor(statistics): linearize lifecycle projection" -m "Co-auth
 - Create: `lib/features/statistics/application/statistics_projection_service.dart`
 - Create: `test/features/statistics/application/statistics_projection_service_test.dart`
 
-- [ ] **Step 1: Write fixture-loader RED tests**
+- [x] **Step 1: Write fixture-loader RED tests**
 
 Use exact root fields `version/cases` and exact case fields `id/asOf/habits/schedules/pauses/records/expected`. Reject unknown fields, duplicate dates, invalid enum codes and version != 1. Include cases for weekdays, quota, start midweek, archived pause, mixed legacy week, cross-month Monday ownership, provisional/skipped and all four record types.
 
-- [ ] **Step 2: Write pure projection RED tests**
+- [x] **Step 2: Write pure projection RED tests**
 
 Freeze immutable outputs:
 
@@ -340,11 +340,11 @@ final class PeriodStatistics {
 
 Define `CalendarDayProjection`, `HabitLifetimeStatistics`, `TrendPoint`, `StatisticsPeriod.week/month`, and ensure quota cumulative uses achieved habit-days while continuity uses weeks.
 
-- [ ] **Step 3: Verify RED**
+- [x] **Step 3: Verify RED**
 
 Run fixture loader and projection tests. Expected: missing files/types.
 
-- [ ] **Step 4: Implement minimal deterministic projection**
+- [x] **Step 4: Implement minimal deterministic projection**
 
 Group requirements by habit and date. Week period is Monday–Sunday; month quota selects weeks whose Monday belongs to the month. Cap quota numerator, skip zero targets, carry provisional separately, and produce chart points with raw value plus effective target.
 
@@ -365,7 +365,7 @@ PeriodStatistics projectPeriod({
 }
 ```
 
-- [ ] **Step 5: Verify all fixture cases and commit**
+- [x] **Step 5: Verify all fixture cases and commit**
 
 Run `flutter test --no-pub test/fixtures/statistics test/features/statistics/application`. Expected: every JSON expected value equals projection and returned lists reject mutation.
 

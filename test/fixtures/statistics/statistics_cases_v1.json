@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "weekdays_all_record_types",
+      "asOf": "2026-08-12",
+      "habits": [
+        {"id":"boolean","name":"Boolean","recordType":"boolean","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"blue","sortOrder":0,"status":"active","startsOn":"2026-08-01"},
+        {"id":"count","name":"Count","recordType":"count","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"green","sortOrder":1,"status":"active","startsOn":"2026-08-01"},
+        {"id":"number","name":"Number","recordType":"number","unit":"升","targetValueMilli":1000,"widgetStepMilli":500,"colorToken":"amber","sortOrder":2,"status":"active","startsOn":"2026-08-01"},
+        {"id":"duration","name":"Duration","recordType":"duration","unit":"分钟","targetValueMilli":60000,"widgetStepMilli":60000,"colorToken":"rose","sortOrder":3,"status":"active","startsOn":"2026-08-01"}
+      ],
+      "schedules": [
+        {"id":"s-boolean","habitId":"boolean","kind":"weekdays","effectiveFrom":"2026-08-01","effectiveUntil":null,"weekdaysMask":31,"weeklyTargetDays":5,"dailyTargetValueMilli":1000},
+        {"id":"s-count","habitId":"count","kind":"weekdays","effectiveFrom":"2026-08-01","effectiveUntil":null,"weekdaysMask":31,"weeklyTargetDays":5,"dailyTargetValueMilli":1000},
+        {"id":"s-number","habitId":"number","kind":"weekdays","effectiveFrom":"2026-08-01","effectiveUntil":null,"weekdaysMask":31,"weeklyTargetDays":5,"dailyTargetValueMilli":1000},
+        {"id":"s-duration","habitId":"duration","kind":"weekdays","effectiveFrom":"2026-08-01","effectiveUntil":null,"weekdaysMask":31,"weeklyTargetDays":5,"dailyTargetValueMilli":60000}
+      ],
+      "pauses": [],
+      "records": [
+        {"habitId":"boolean","businessDate":"2026-08-03","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"count","businessDate":"2026-08-03","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"number","businessDate":"2026-08-04","valueMilli":500,"isComplete":false,"writeSource":"app"},
+        {"habitId":"duration","businessDate":"2026-08-05","valueMilli":60000,"isComplete":true,"writeSource":"app"}
+      ],
+      "expected": {"period":"month","anchor":"2026-08-12","completedUnits":3,"targetUnits":32,"eligibleHabitCount":4,"provisional":true,"cumulativeAchievedHabitDays":3}
+    },
+    {
+      "id": "quota_achieved_week",
+      "asOf": "2026-08-10",
+      "habits": [{"id":"quota","name":"Quota","recordType":"count","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"blue","sortOrder":0,"status":"active","startsOn":"2026-08-03"}],
+      "schedules": [{"id":"s-quota","habitId":"quota","kind":"weekly_quota","effectiveFrom":"2026-08-03","effectiveUntil":null,"weekdaysMask":0,"weeklyTargetDays":3,"dailyTargetValueMilli":1000}],
+      "pauses": [],
+      "records": [
+        {"habitId":"quota","businessDate":"2026-08-03","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"quota","businessDate":"2026-08-04","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"quota","businessDate":"2026-08-05","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"quota","businessDate":"2026-08-06","valueMilli":1000,"isComplete":true,"writeSource":"app"}
+      ],
+      "expected": {"period":"week","anchor":"2026-08-03","completedUnits":3,"targetUnits":3,"eligibleHabitCount":1,"provisional":false,"cumulativeAchievedHabitDays":4}
+    },
+    {
+      "id": "start_midweek",
+      "asOf": "2026-08-10",
+      "habits": [{"id":"midweek","name":"Midweek","recordType":"boolean","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"green","sortOrder":0,"status":"active","startsOn":"2026-08-05"}],
+      "schedules": [{"id":"s-midweek","habitId":"midweek","kind":"weekdays","effectiveFrom":"2026-08-05","effectiveUntil":null,"weekdaysMask":31,"weeklyTargetDays":5,"dailyTargetValueMilli":1000}],
+      "pauses": [],
+      "records": [
+        {"habitId":"midweek","businessDate":"2026-08-05","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"midweek","businessDate":"2026-08-06","valueMilli":1000,"isComplete":true,"writeSource":"app"}
+      ],
+      "expected": {"period":"week","anchor":"2026-08-03","completedUnits":2,"targetUnits":3,"eligibleHabitCount":1,"provisional":false,"cumulativeAchievedHabitDays":2}
+    },
+    {
+      "id": "archived_pause",
+      "asOf": "2026-08-10",
+      "habits": [{"id":"archived","name":"Archived","recordType":"count","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"amber","sortOrder":0,"status":"archived","startsOn":"2026-08-01"}],
+      "schedules": [{"id":"s-archived","habitId":"archived","kind":"weekdays","effectiveFrom":"2026-08-01","effectiveUntil":null,"weekdaysMask":127,"weeklyTargetDays":7,"dailyTargetValueMilli":1000}],
+      "pauses": [{"id":"p-archived","habitId":"archived","startsOn":"2026-08-05","endsOn":null}],
+      "records": [{"habitId":"archived","businessDate":"2026-08-03","valueMilli":1000,"isComplete":true,"writeSource":"app"}],
+      "expected": {"period":"week","anchor":"2026-08-03","completedUnits":1,"targetUnits":2,"eligibleHabitCount":1,"provisional":false,"cumulativeAchievedHabitDays":1}
+    },
+    {
+      "id": "mixed_legacy_week",
+      "asOf": "2026-08-10",
+      "habits": [{"id":"mixed","name":"Mixed","recordType":"count","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"rose","sortOrder":0,"status":"active","startsOn":"2026-08-03"}],
+      "schedules": [
+        {"id":"s-mixed-quota","habitId":"mixed","kind":"weekly_quota","effectiveFrom":"2026-08-03","effectiveUntil":"2026-08-05","weekdaysMask":0,"weeklyTargetDays":2,"dailyTargetValueMilli":1000},
+        {"id":"s-mixed-weekdays","habitId":"mixed","kind":"weekdays","effectiveFrom":"2026-08-05","effectiveUntil":null,"weekdaysMask":31,"weeklyTargetDays":5,"dailyTargetValueMilli":1000}
+      ],
+      "pauses": [],
+      "records": [
+        {"habitId":"mixed","businessDate":"2026-08-03","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"mixed","businessDate":"2026-08-04","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"mixed","businessDate":"2026-08-05","valueMilli":1000,"isComplete":true,"writeSource":"app"}
+      ],
+      "expected": {"period":"week","anchor":"2026-08-03","completedUnits":3,"targetUnits":5,"eligibleHabitCount":1,"provisional":false,"cumulativeAchievedHabitDays":3}
+    },
+    {
+      "id": "cross_month_monday_ownership",
+      "asOf": "2026-09-07",
+      "habits": [{"id":"cross-month","name":"Cross month","recordType":"count","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"blue","sortOrder":0,"status":"active","startsOn":"2026-08-31"}],
+      "schedules": [{"id":"s-cross-month","habitId":"cross-month","kind":"weekly_quota","effectiveFrom":"2026-08-31","effectiveUntil":null,"weekdaysMask":0,"weeklyTargetDays":2,"dailyTargetValueMilli":1000}],
+      "pauses": [],
+      "records": [
+        {"habitId":"cross-month","businessDate":"2026-08-31","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"cross-month","businessDate":"2026-09-01","valueMilli":1000,"isComplete":true,"writeSource":"app"}
+      ],
+      "expected": {"period":"month","anchor":"2026-08-15","completedUnits":2,"targetUnits":2,"eligibleHabitCount":1,"provisional":false,"cumulativeAchievedHabitDays":2}
+    },
+    {
+      "id": "quota_provisional",
+      "asOf": "2026-08-12",
+      "habits": [{"id":"provisional","name":"Provisional","recordType":"count","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"green","sortOrder":0,"status":"active","startsOn":"2026-08-10"}],
+      "schedules": [{"id":"s-provisional","habitId":"provisional","kind":"weekly_quota","effectiveFrom":"2026-08-10","effectiveUntil":null,"weekdaysMask":0,"weeklyTargetDays":4,"dailyTargetValueMilli":1000}],
+      "pauses": [],
+      "records": [
+        {"habitId":"provisional","businessDate":"2026-08-10","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"provisional","businessDate":"2026-08-11","valueMilli":1000,"isComplete":true,"writeSource":"app"}
+      ],
+      "expected": {"period":"week","anchor":"2026-08-10","completedUnits":2,"targetUnits":4,"eligibleHabitCount":1,"provisional":true,"cumulativeAchievedHabitDays":2}
+    },
+    {
+      "id": "quota_skipped",
+      "asOf": "2026-08-10",
+      "habits": [{"id":"skipped","name":"Skipped","recordType":"count","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"amber","sortOrder":0,"status":"paused","startsOn":"2026-08-03"}],
+      "schedules": [{"id":"s-skipped","habitId":"skipped","kind":"weekly_quota","effectiveFrom":"2026-08-03","effectiveUntil":null,"weekdaysMask":0,"weeklyTargetDays":3,"dailyTargetValueMilli":1000}],
+      "pauses": [{"id":"p-skipped","habitId":"skipped","startsOn":"2026-08-03","endsOn":"2026-08-09"}],
+      "records": [],
+      "expected": {"period":"week","anchor":"2026-08-03","completedUnits":0,"targetUnits":0,"eligibleHabitCount":0,"provisional":false,"cumulativeAchievedHabitDays":0}
+    },
+    {
+      "id": "month_starts_sunday",
+      "asOf": "2026-11-08",
+      "habits": [{"id":"sunday-month","name":"Sunday month","recordType":"count","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"blue","sortOrder":0,"status":"active","startsOn":"2026-10-26"}],
+      "schedules": [{"id":"s-sunday-month","habitId":"sunday-month","kind":"weekly_quota","effectiveFrom":"2026-10-26","effectiveUntil":null,"weekdaysMask":0,"weeklyTargetDays":2,"dailyTargetValueMilli":1000}],
+      "pauses": [],
+      "records": [
+        {"habitId":"sunday-month","businessDate":"2026-10-31","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"sunday-month","businessDate":"2026-11-01","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"sunday-month","businessDate":"2026-11-02","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"sunday-month","businessDate":"2026-11-03","valueMilli":1000,"isComplete":true,"writeSource":"app"}
+      ],
+      "expected": {"period":"month","anchor":"2026-11-01","completedUnits":2,"targetUnits":2,"eligibleHabitCount":1,"provisional":true,"cumulativeAchievedHabitDays":4}
+    },
+    {
+      "id": "cross_year_monday_ownership",
+      "asOf": "2027-01-04",
+      "habits": [{"id":"cross-year","name":"Cross year","recordType":"count","unit":"次","targetValueMilli":1000,"widgetStepMilli":1000,"colorToken":"green","sortOrder":0,"status":"active","startsOn":"2026-12-28"}],
+      "schedules": [{"id":"s-cross-year","habitId":"cross-year","kind":"weekly_quota","effectiveFrom":"2026-12-28","effectiveUntil":null,"weekdaysMask":0,"weeklyTargetDays":2,"dailyTargetValueMilli":1000}],
+      "pauses": [],
+      "records": [
+        {"habitId":"cross-year","businessDate":"2026-12-31","valueMilli":1000,"isComplete":true,"writeSource":"app"},
+        {"habitId":"cross-year","businessDate":"2027-01-01","valueMilli":1000,"isComplete":true,"writeSource":"app"}
+      ],
+      "expected": {"period":"month","anchor":"2026-12-15","completedUnits":2,"targetUnits":2,"eligibleHabitCount":1,"provisional":false,"cumulativeAchievedHabitDays":2}
+    }
+  ]
+}

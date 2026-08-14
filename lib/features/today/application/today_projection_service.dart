@@ -103,6 +103,7 @@ final class TodayProjectionService {
           : habit.startsOn;
       final requirements = requirementProjector.project(
         habitId: habit.id,
+        habitStartsOn: habit.startsOn,
         from: projectionStartsOn,
         to: weekEndsOn,
         scheduleVersions: habitSchedules,
@@ -214,14 +215,21 @@ final class TodayProjectionService {
         targetDays: current.effectiveTargetDays,
       );
     }
-    final completedDays = requirements
+    final weekdayRequirements = requirements.where(
+      (requirement) =>
+          requirement.scheduleKind == ScheduleKind.weekdays &&
+          requirement.eligibleForProgress,
+    );
+    final completedDays = weekdayRequirements
         .where(
           (requirement) =>
               requirement.businessDate <= businessDate &&
-              requirement.eligibleForProgress &&
               requirement.record?.isComplete == true,
         )
         .length;
-    return (completedDays: completedDays, targetDays: today.weeklyTargetDays);
+    return (
+      completedDays: completedDays,
+      targetDays: weekdayRequirements.length,
+    );
   }
 }

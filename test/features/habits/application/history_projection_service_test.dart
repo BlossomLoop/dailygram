@@ -31,6 +31,7 @@ void main() {
 
       final result = await service.projectDailyRange(
         habitId: 'habit-1',
+        habitStartsOn: from.addDays(2),
         fromInclusive: from,
         toInclusive: to,
       );
@@ -42,12 +43,12 @@ void main() {
         to,
       ]);
       expect(result.every((value) => value.record == null), isTrue);
-      expect(
-        result.every(
-          (value) => value.source == DailyRequirementSource.scheduled,
-        ),
-        isTrue,
-      );
+      expect(result.map((value) => value.source), [
+        DailyRequirementSource.lifecycleExcluded,
+        DailyRequirementSource.lifecycleExcluded,
+        DailyRequirementSource.scheduled,
+        DailyRequirementSource.scheduled,
+      ]);
       expect(scheduleRepository.requests, [_request(from, to)]);
       expect(pauseRepository.requests, [_request(from, to)]);
       expect(recordRepository.requests, [_request(from, to)]);
@@ -88,6 +89,7 @@ void main() {
 
       final result = await service.projectDailyRange(
         habitId: 'habit-1',
+        habitStartsOn: from,
         fromInclusive: from,
         toInclusive: to,
       );
@@ -118,6 +120,38 @@ void main() {
   );
 
   test(
+    'projects an entirely pre-start range with the first schedule',
+    () async {
+      final startsOn = BusinessDate.parse('2026-08-10');
+      final historyRecord = _record(businessDate: from.addDays(1));
+      final scheduleRepository = _ScheduleFake(
+        schedules: [_schedule(effectiveFrom: startsOn)],
+        filterByRange: true,
+      );
+      final service = HistoryProjectionService(
+        scheduleRepository: scheduleRepository,
+        pauseRepository: _PauseFake(pauses: const []),
+        recordRepository: _RecordFake(records: [historyRecord]),
+      );
+
+      final result = await service.projectDailyRange(
+        habitId: 'habit-1',
+        habitStartsOn: startsOn,
+        fromInclusive: from,
+        toInclusive: from.addDays(2),
+      );
+
+      expect(result, hasLength(3));
+      expect(
+        result.map((day) => day.source),
+        everyElement(DailyRequirementSource.lifecycleExcluded),
+      );
+      expect(result[1].record, same(historyRecord));
+      expect(scheduleRepository.requests, [_request(from, startsOn)]);
+    },
+  );
+
+  test(
     'returns an immutable empty result for an inverted range without reads',
     () async {
       final scheduleRepository = _ScheduleFake(schedules: const []);
@@ -131,6 +165,7 @@ void main() {
 
       final result = await service.projectDailyRange(
         habitId: 'habit-1',
+        habitStartsOn: from,
         fromInclusive: to,
         toInclusive: from,
       );
@@ -156,6 +191,7 @@ void main() {
     await expectLater(
       service.projectDailyRange(
         habitId: '   ',
+        habitStartsOn: from,
         fromInclusive: from,
         toInclusive: to,
       ),
@@ -181,6 +217,7 @@ void main() {
       await expectLater(
         service.projectDailyRange(
           habitId: 'habit-1',
+          habitStartsOn: from,
           fromInclusive: from,
           toInclusive: to,
         ),
@@ -223,6 +260,7 @@ void main() {
       await expectLater(
         service.projectDailyRange(
           habitId: 'habit-1',
+          habitStartsOn: from,
           fromInclusive: from,
           toInclusive: to,
         ),
@@ -261,6 +299,7 @@ void main() {
         await expectLater(
           service.projectDailyRange(
             habitId: 'habit-1',
+            habitStartsOn: from,
             fromInclusive: from,
             toInclusive: to,
           ),
@@ -293,10 +332,15 @@ _RangeRequest _request(BusinessDate from, BusinessDate to) =>
     (habitId: 'habit-1', fromInclusive: from, toInclusive: to);
 
 final class _ScheduleFake implements ScheduleRepository {
-  _ScheduleFake({required this.schedules, this.failure});
+  _ScheduleFake({
+    required this.schedules,
+    this.failure,
+    this.filterByRange = false,
+  });
 
   final List<HabitScheduleVersion> schedules;
   final Object? failure;
+  final bool filterByRange;
   final List<_RangeRequest> requests = [];
 
   @override
@@ -311,7 +355,15 @@ final class _ScheduleFake implements ScheduleRepository {
       toInclusive: toInclusive,
     ));
     if (failure != null) throw failure!;
-    return List.unmodifiable(schedules);
+    if (!filterByRange) return List.unmodifiable(schedules);
+    return List.unmodifiable(
+      schedules.where(
+        (schedule) =>
+            schedule.effectiveFrom <= toInclusive &&
+            (schedule.effectiveUntil == null ||
+                schedule.effectiveUntil! > fromInclusive),
+      ),
+    );
   }
 
   @override

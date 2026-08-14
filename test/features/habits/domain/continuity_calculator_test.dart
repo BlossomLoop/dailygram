@@ -14,6 +14,7 @@ void main() {
     final weekdays = calculator.calculateWeekdays(
       requirements: const [],
       throughInclusive: through,
+      openBusinessDate: through,
     );
     final quota = calculator.calculateWeeklyQuota(
       requirements: const [],
@@ -44,6 +45,7 @@ void main() {
       final result = calculator.calculateWeekdays(
         requirements: input,
         throughInclusive: _date('2026-08-14'),
+        openBusinessDate: _date('2026-08-14'),
       );
 
       expect(result.currentRequiredDayStreak, 2);
@@ -59,10 +61,49 @@ void main() {
         _weekday('2026-08-07', complete: true),
       ],
       throughInclusive: _date('2026-08-07'),
+      openBusinessDate: _date('2026-08-07'),
     );
 
     expect(result.currentRequiredDayStreak, 1);
     expect(result.longestRequiredDayStreak, 1);
+  });
+
+  test('an incomplete open business date preserves yesterday streak', () {
+    final today = _date('2026-08-07');
+    final requirements = [
+      _weekday('2026-08-03', complete: true),
+      _weekday('2026-08-04', complete: true),
+      _weekday('2026-08-05', complete: true),
+      _weekday('2026-08-06', complete: true),
+      _weekday('2026-08-07'),
+    ];
+
+    final result = calculator.calculateWeekdays(
+      requirements: requirements,
+      throughInclusive: today,
+      openBusinessDate: today,
+    );
+
+    expect(result.currentRequiredDayStreak, 4);
+    expect(result.longestRequiredDayStreak, 4);
+  });
+
+  test('a completed open business date extends the streak immediately', () {
+    final today = _date('2026-08-07');
+    final result = calculator.calculateWeekdays(
+      requirements: [
+        _weekday('2026-08-03', complete: true),
+        _weekday('2026-08-04', complete: true),
+        _weekday('2026-08-05', complete: true),
+        _weekday('2026-08-06', complete: true),
+        _weekday('2026-08-07', complete: true),
+      ],
+      throughInclusive: today,
+      openBusinessDate: today,
+    );
+
+    expect(result.currentRequiredDayStreak, 5);
+    expect(result.longestRequiredDayStreak, 5);
   });
 
   test('switching to quota breaks a weekday continuity segment', () {
@@ -73,6 +114,7 @@ void main() {
         _weekday('2026-08-17', complete: true),
       ],
       throughInclusive: _date('2026-08-17'),
+      openBusinessDate: _date('2026-08-17'),
     );
 
     expect(result.currentRequiredDayStreak, 1);
@@ -184,6 +226,7 @@ void main() {
       (input) => calculator.calculateWeekdays(
         requirements: input,
         throughInclusive: _date('2026-08-10'),
+        openBusinessDate: _date('2026-08-10'),
       ),
       (input) => calculator.calculateWeeklyQuota(
         requirements: input,
@@ -206,6 +249,7 @@ void main() {
     calculator.calculateWeekdays(
       requirements: input,
       throughInclusive: _date('2026-08-07'),
+      openBusinessDate: _date('2026-08-07'),
     );
 
     expect(input, snapshot);

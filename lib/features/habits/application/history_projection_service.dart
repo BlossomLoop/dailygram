@@ -23,6 +23,7 @@ final class HistoryProjectionService {
 
   Future<List<DailyRequirement>> projectDailyRange({
     required String habitId,
+    required BusinessDate habitStartsOn,
     required BusinessDate fromInclusive,
     required BusinessDate toInclusive,
   }) async {
@@ -33,10 +34,13 @@ final class HistoryProjectionService {
       return const <DailyRequirement>[];
     }
 
+    final scheduleToInclusive = habitStartsOn > toInclusive
+        ? habitStartsOn
+        : toInclusive;
     final schedules = await _scheduleRepository.listInRange(
       habitId: habitId,
       fromInclusive: fromInclusive,
-      toInclusive: toInclusive,
+      toInclusive: scheduleToInclusive,
     );
     final pauses = await _pauseRepository.listInRange(
       habitId: habitId,
@@ -50,6 +54,7 @@ final class HistoryProjectionService {
     );
     return const DailyRequirementProjector().project(
       habitId: habitId,
+      habitStartsOn: habitStartsOn,
       from: fromInclusive,
       to: toInclusive,
       scheduleVersions: schedules,

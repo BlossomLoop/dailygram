@@ -82,20 +82,20 @@ final class WeeklyQuotaCalculator {
     final results = <WeeklyQuotaResult>[];
     for (final weekStartsOn in weekStarts) {
       final week = requirementsByWeek[weekStartsOn]!;
-      final scheduleKinds = {
-        for (final requirement in week) requirement.scheduleKind,
-      };
-      if (scheduleKinds.length != 1) {
-        throw StateError(
-          'Mixed schedule kinds exist in the week starting '
-          '${weekStartsOn.toString()}.',
-        );
-      }
-      if (scheduleKinds.single == ScheduleKind.weekdays) {
+      week.sort(
+        (left, right) => left.businessDate.compareTo(right.businessDate),
+      );
+      final quotaDays = week
+          .where(
+            (requirement) =>
+                requirement.scheduleKind == ScheduleKind.weeklyQuota,
+          )
+          .toList(growable: false);
+      if (quotaDays.isEmpty) {
         continue;
       }
 
-      for (final requirement in week) {
+      for (final requirement in quotaDays) {
         if (requirement.weeklyTargetDays < 1 ||
             requirement.weeklyTargetDays > 7) {
           throw StateError(
@@ -110,26 +110,22 @@ final class WeeklyQuotaCalculator {
           );
         }
       }
-      week.sort(
-        (left, right) => left.businessDate.compareTo(right.businessDate),
-      );
       _validateCompleteWeek(weekStartsOn, week);
 
-      final monday = week.first;
-      for (final requirement in week.skip(1)) {
-        if (requirement.scheduleId != monday.scheduleId ||
-            requirement.weeklyTargetDays != monday.weeklyTargetDays) {
+      final firstQuotaDay = quotaDays.first;
+      for (final requirement in quotaDays.skip(1)) {
+        if (requirement.weeklyTargetDays != firstQuotaDay.weeklyTargetDays) {
           throw StateError(
-            'Multiple quota schedule versions exist in the week starting '
+            'Conflicting quota targets exist in the week starting '
             '${weekStartsOn.toString()}.',
           );
         }
       }
 
-      final availableDays = week
+      final availableDays = quotaDays
           .where((requirement) => requirement.eligibleForProgress)
           .length;
-      final completedDays = week
+      final completedDays = quotaDays
           .where(
             (requirement) =>
                 requirement.eligibleForProgress &&
@@ -137,7 +133,7 @@ final class WeeklyQuotaCalculator {
                 requirement.record?.isComplete == true,
           )
           .length;
-      final configuredTargetDays = monday.weeklyTargetDays;
+      final configuredTargetDays = firstQuotaDay.weeklyTargetDays;
       final effectiveTargetDays = configuredTargetDays < availableDays
           ? configuredTargetDays
           : availableDays;
@@ -153,7 +149,7 @@ final class WeeklyQuotaCalculator {
       results.add(
         WeeklyQuotaResult._(
           weekStartsOn: weekStartsOn,
-          scheduleId: monday.scheduleId,
+          scheduleId: firstQuotaDay.scheduleId,
           configuredTargetDays: configuredTargetDays,
           availableDays: availableDays,
           effectiveTargetDays: effectiveTargetDays,

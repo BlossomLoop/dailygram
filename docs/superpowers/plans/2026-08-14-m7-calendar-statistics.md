@@ -223,7 +223,7 @@ git commit -m "fix(habit): preserve lifecycle and weekly boundaries" -m "Co-auth
 - Modify: `test/features/habits/application/history_projection_service_test.dart`
 - Modify: `test/features/habits/application/history_projection_performance_test.dart`
 
-- [ ] **Step 1: Write projector RED tests**
+- [x] **Step 1: Write projector RED tests**
 
 Add `habitStartsOn`, `lifecycleExcluded`, unsorted schedule/pause/record inputs, dense boundaries, and no input mutation. Assert one daily result per requested date and start-before dates excluded rather than throwing.
 
@@ -241,7 +241,7 @@ expect(result.take(2).map((day) => day.source), everyElement(DailyRequirementSou
 expect(result.where((day) => day.eligibleForProgress), hasLength(3));
 ```
 
-- [ ] **Step 2: Write quota/continuity RED tests**
+- [x] **Step 2: Write quota/continuity RED tests**
 
 Cover a legacy mixed quota/weekday week, current open required date, skipped quota week, and kind boundaries. The open-date call must preserve yesterday’s streak:
 
@@ -254,11 +254,11 @@ final result = calculator.calculateWeekdays(
 expect(result.currentRequiredDayStreak, 4);
 ```
 
-- [ ] **Step 3: Verify RED**
+- [x] **Step 3: Verify RED**
 
 Run all five focused files. Expected: missing `habitStartsOn/openBusinessDate`, mixed-week exception, and old quadratic performance instrumentation.
 
-- [ ] **Step 4: Implement sorted linear cursors**
+- [x] **Step 4: Implement sorted linear cursors**
 
 Copy and sort inputs, validate duplicate IDs/dates, then advance indexes once:
 
@@ -292,11 +292,11 @@ Future<List<DailyRequirement>> projectDailyRange({
 );
 ```
 
-- [ ] **Step 5: Add a hard linearity gate and verify GREEN**
+- [x] **Step 5: Add a hard linearity gate and verify GREEN**
 
 Instrument schedule/pause cursor comparisons for 10 years, 500 schedule versions, 500 pauses and 3,653 records. Assert comparisons are bounded by `days + schedules + pauses + records`, not only wall-clock logging. Run the five focused files.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add lib/features/habits test/features/habits

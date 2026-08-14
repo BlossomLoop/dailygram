@@ -39,6 +39,7 @@ void main() {
       final databaseFile = File('${temporaryDirectory.path}/dailygram.sqlite');
       final today = BusinessDate(2026, 8, 2);
       final historyDate = today.addDays(-1);
+      final habitStartsOn = BusinessDate(2026, 7, 27);
       final ids = _IdSequence();
 
       var database = _open(databaseFile);
@@ -84,7 +85,7 @@ void main() {
           _createRequest(
             specification: specification,
             sortOrder: index,
-            startsOn: BusinessDate(2026, 7, 27),
+            startsOn: habitStartsOn,
           ),
         );
       }
@@ -244,6 +245,7 @@ void main() {
             recordRepository: graph.records,
           ).projectDailyRange(
             habitId: countId,
+            habitStartsOn: habitStartsOn,
             fromInclusive: historyDate,
             toInclusive: historyDate,
           );

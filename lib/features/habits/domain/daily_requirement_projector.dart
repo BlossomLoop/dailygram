@@ -4,7 +4,50 @@ import 'package:dailygram/features/habits/domain/habit_pause.dart';
 import 'package:dailygram/features/habits/domain/habit_record.dart';
 import 'package:dailygram/features/habits/domain/habit_schedule_version.dart';
 
-enum DailyRequirementSource { scheduled, paused, offSchedule }
+enum DailyRequirementSource {
+  scheduled,
+  paused,
+  offSchedule,
+  lifecycleExcluded,
+}
+
+/// Test-visible counters for the cursor phase of one projection.
+final class DailyRequirementProjectionMetrics {
+  int _projectedDays = 0;
+  int _scheduleCursorAdvances = 0;
+  int _pauseCursorAdvances = 0;
+  int _recordCursorAdvances = 0;
+  int _scheduleCursorComparisons = 0;
+  int _pauseCursorComparisons = 0;
+  int _recordCursorComparisons = 0;
+  int _normalizationWorkUnits = 0;
+
+  int get projectedDays => _projectedDays;
+  int get scheduleCursorAdvances => _scheduleCursorAdvances;
+  int get pauseCursorAdvances => _pauseCursorAdvances;
+  int get recordCursorAdvances => _recordCursorAdvances;
+  int get scheduleCursorComparisons => _scheduleCursorComparisons;
+  int get pauseCursorComparisons => _pauseCursorComparisons;
+  int get recordCursorComparisons => _recordCursorComparisons;
+  int get normalizationWorkUnits => _normalizationWorkUnits;
+
+  int get linearWorkUnits =>
+      _projectedDays +
+      _scheduleCursorAdvances +
+      _pauseCursorAdvances +
+      _recordCursorAdvances;
+
+  void _reset() {
+    _projectedDays = 0;
+    _scheduleCursorAdvances = 0;
+    _pauseCursorAdvances = 0;
+    _recordCursorAdvances = 0;
+    _scheduleCursorComparisons = 0;
+    _pauseCursorComparisons = 0;
+    _recordCursorComparisons = 0;
+    _normalizationWorkUnits = 0;
+  }
+}
 
 /// The deterministic projection of one habit on one business date.
 final class DailyRequirement {
@@ -106,11 +149,13 @@ final class DailyRequirementProjector {
 
   List<DailyRequirement> project({
     required String habitId,
+    required BusinessDate habitStartsOn,
     required BusinessDate from,
     required BusinessDate to,
     required List<HabitScheduleVersion> scheduleVersions,
     required List<HabitPause> pauses,
     required List<HabitRecord> records,
+    DailyRequirementProjectionMetrics? metrics,
   }) {
     _validateHabitIds(
       habitId: habitId,
@@ -121,34 +166,103 @@ final class DailyRequirementProjector {
     if (from > to) {
       return const <DailyRequirement>[];
     }
+    metrics?._reset();
 
-    final recordsByDate = <BusinessDate, HabitRecord>{};
-    for (final record in records) {
-      if (recordsByDate.containsKey(record.businessDate)) {
-        throw StateError(
-          'Multiple records exist for ${record.businessDate.toString()}.',
-        );
-      }
-      recordsByDate[record.businessDate] = record;
+    final schedules = _linearDateSort(
+      scheduleVersions,
+      (schedule) => schedule.effectiveFrom,
+      metrics,
+    );
+    final sortedPauses = _linearDateSort(
+      pauses,
+      (pause) => pause.startsOn,
+      metrics,
+    );
+    final sortedRecords = _linearDateSort(
+      records,
+      (record) => record.businessDate,
+      metrics,
+    );
+    _validateSortedInputs(
+      schedules: schedules,
+      pauses: sortedPauses,
+      records: sortedRecords,
+    );
+    if (schedules.isEmpty) {
+      throw StateError('No schedule versions exist for $habitId.');
     }
+
     final result = <DailyRequirement>[];
+    var scheduleIndex = 0;
+    var pauseIndex = 0;
+    var recordIndex = 0;
     var date = from;
     while (true) {
-      final schedule = _scheduleOn(scheduleVersions, date);
-      final isPaused = pauses.any(
-        (pause) =>
-            pause.startsOn <= date &&
-            (pause.endsOn == null || date <= pause.endsOn!),
-      );
+      metrics?._projectedDays++;
+      while (true) {
+        metrics?._scheduleCursorComparisons++;
+        if (scheduleIndex + 1 >= schedules.length ||
+            schedules[scheduleIndex + 1].effectiveFrom > date) {
+          break;
+        }
+        scheduleIndex++;
+        metrics?._scheduleCursorAdvances++;
+      }
+      final schedule = schedules[scheduleIndex];
+      final lifecycleExcluded = date < habitStartsOn;
+      if (!lifecycleExcluded && !_isEffective(schedule, date)) {
+        throw StateError(
+          'No schedule version is effective for ${date.toString()}.',
+        );
+      }
+
+      while (true) {
+        metrics?._pauseCursorComparisons++;
+        if (pauseIndex >= sortedPauses.length ||
+            sortedPauses[pauseIndex].endsOn == null ||
+            sortedPauses[pauseIndex].endsOn! >= date) {
+          break;
+        }
+        pauseIndex++;
+        metrics?._pauseCursorAdvances++;
+      }
+      final isPaused =
+          pauseIndex < sortedPauses.length &&
+          sortedPauses[pauseIndex].startsOn <= date &&
+          (sortedPauses[pauseIndex].endsOn == null ||
+              date <= sortedPauses[pauseIndex].endsOn!);
+
+      while (true) {
+        metrics?._recordCursorComparisons++;
+        if (recordIndex >= sortedRecords.length ||
+            sortedRecords[recordIndex].businessDate >= date) {
+          break;
+        }
+        recordIndex++;
+        metrics?._recordCursorAdvances++;
+      }
+      metrics?._recordCursorComparisons++;
+      final record =
+          recordIndex < sortedRecords.length &&
+              sortedRecords[recordIndex].businessDate == date
+          ? sortedRecords[recordIndex]
+          : null;
+      if (record != null) {
+        recordIndex++;
+        metrics?._recordCursorAdvances++;
+      }
       final isScheduled = switch (schedule.kind) {
         ScheduleKind.weekdays =>
           schedule.weekdaysMask & (1 << (date.weekday - 1)) != 0,
         ScheduleKind.weeklyQuota => true,
       };
-      final eligibleForProgress = !isPaused && isScheduled;
+      final eligibleForProgress =
+          !lifecycleExcluded && !isPaused && isScheduled;
       final required =
           eligibleForProgress && schedule.kind == ScheduleKind.weekdays;
-      final source = isPaused
+      final source = lifecycleExcluded
+          ? DailyRequirementSource.lifecycleExcluded
+          : isPaused
           ? DailyRequirementSource.paused
           : isScheduled
           ? DailyRequirementSource.scheduled
@@ -165,7 +279,7 @@ final class DailyRequirementProjector {
           eligibleForProgress: eligibleForProgress,
           required: required,
           source: source,
-          record: recordsByDate[date],
+          record: record,
         ),
       );
       if (date == to) {
@@ -176,31 +290,102 @@ final class DailyRequirementProjector {
     return List<DailyRequirement>.unmodifiable(result);
   }
 
-  HabitScheduleVersion _scheduleOn(
-    List<HabitScheduleVersion> scheduleVersions,
-    BusinessDate date,
+  bool _isEffective(HabitScheduleVersion schedule, BusinessDate date) =>
+      schedule.effectiveFrom <= date &&
+      (schedule.effectiveUntil == null || date < schedule.effectiveUntil!);
+
+  List<T> _linearDateSort<T>(
+    List<T> values,
+    BusinessDate Function(T value) dateOf,
+    DailyRequirementProjectionMetrics? metrics,
   ) {
-    HabitScheduleVersion? result;
-    for (final schedule in scheduleVersions) {
-      final isEffective =
-          schedule.effectiveFrom <= date &&
-          (schedule.effectiveUntil == null || date < schedule.effectiveUntil!);
-      if (!isEffective) {
-        continue;
+    var source = List<T?>.filled(values.length, null);
+    var target = List<T?>.filled(values.length, null);
+    for (var index = 0; index < values.length; index++) {
+      source[index] = values[index];
+      metrics?._normalizationWorkUnits++;
+    }
+
+    for (final shift in const [0, 8, 16]) {
+      final counts = List<int>.filled(256, 0);
+      for (final nullableValue in source) {
+        final value = nullableValue as T;
+        counts[(_dateKey(dateOf(value)) >> shift) & 0xff]++;
+        metrics?._normalizationWorkUnits++;
       }
-      if (result != null) {
+      var offset = 0;
+      for (var bucket = 0; bucket < counts.length; bucket++) {
+        final count = counts[bucket];
+        counts[bucket] = offset;
+        offset += count;
+      }
+      for (final nullableValue in source) {
+        final value = nullableValue as T;
+        final bucket = (_dateKey(dateOf(value)) >> shift) & 0xff;
+        target[counts[bucket]++] = value;
+        metrics?._normalizationWorkUnits++;
+      }
+      final previousSource = source;
+      source = target;
+      target = previousSource;
+    }
+
+    final result = List<T>.generate(values.length, (index) {
+      metrics?._normalizationWorkUnits++;
+      return source[index] as T;
+    }, growable: false);
+    return result;
+  }
+
+  int _dateKey(BusinessDate date) =>
+      (date.year << 9) | (date.month << 5) | date.day;
+
+  void _validateSortedInputs({
+    required List<HabitScheduleVersion> schedules,
+    required List<HabitPause> pauses,
+    required List<HabitRecord> records,
+  }) {
+    final scheduleIds = <String>{};
+    for (var index = 0; index < schedules.length; index++) {
+      final schedule = schedules[index];
+      if (!scheduleIds.add(schedule.id)) {
+        throw StateError('Duplicate schedule id ${schedule.id}.');
+      }
+      if (index == 0) continue;
+      final previous = schedules[index - 1];
+      final previousEnd = previous.effectiveUntil;
+      if (previousEnd == null || previousEnd > schedule.effectiveFrom) {
         throw StateError(
-          'Multiple schedule versions are effective for ${date.toString()}.',
+          'Schedule versions overlap at ${schedule.effectiveFrom}.',
         );
       }
-      result = schedule;
+      if (previousEnd < schedule.effectiveFrom) {
+        throw StateError('Schedule versions leave a gap at $previousEnd.');
+      }
     }
-    if (result == null) {
-      throw StateError(
-        'No schedule version is effective for ${date.toString()}.',
-      );
+
+    final pauseIds = <String>{};
+    for (var index = 0; index < pauses.length; index++) {
+      final pause = pauses[index];
+      if (!pauseIds.add(pause.id)) {
+        throw StateError('Duplicate pause id ${pause.id}.');
+      }
+      if (index == 0) continue;
+      final previous = pauses[index - 1];
+      if (previous.endsOn == null || previous.endsOn! >= pause.startsOn) {
+        throw StateError('Pause intervals overlap at ${pause.startsOn}.');
+      }
     }
-    return result;
+
+    BusinessDate? previousRecordDate;
+    for (final record in records) {
+      if (record.businessDate == previousRecordDate) {
+        throw StateError(
+          'Multiple records exist for ${record.businessDate.toString()}.',
+        );
+      }
+      previousRecordDate = record.businessDate;
+    }
   }
 
   void _validateHabitIds({

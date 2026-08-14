@@ -11,6 +11,7 @@ void main() {
   test('weekdays marks only selected weekdays as required', () {
     final result = projector.project(
       habitId: 'habit-1',
+      habitStartsOn: _date('2026-08-03'),
       from: _date('2026-08-03'),
       to: _date('2026-08-04'),
       scheduleVersions: [
@@ -61,6 +62,7 @@ void main() {
   test('weekly quota days are eligible but never hard daily requirements', () {
     final result = projector.project(
       habitId: 'habit-1',
+      habitStartsOn: _date('2026-08-03'),
       from: _date('2026-08-03'),
       to: _date('2026-08-09'),
       scheduleVersions: [_quotaSchedule()],
@@ -179,6 +181,7 @@ void main() {
     final pausedRecord = _record('2026-08-04', isComplete: true);
     final result = projector.project(
       habitId: 'habit-1',
+      habitStartsOn: _date('2026-08-03'),
       from: _date('2026-08-03'),
       to: _date('2026-08-06'),
       scheduleVersions: [_weekdaysSchedule(weekdaysMask: 0x7f)],
@@ -200,6 +203,7 @@ void main() {
   test('open pause is bounded by the requested projection range', () {
     final result = projector.project(
       habitId: 'habit-1',
+      habitStartsOn: _date('2026-08-03'),
       from: _date('2026-08-03'),
       to: _date('2026-08-05'),
       scheduleVersions: [_weekdaysSchedule(weekdaysMask: 0x7f)],
@@ -215,9 +219,69 @@ void main() {
     ]);
   });
 
+  test('dates before the habit start are lifecycle excluded', () {
+    final startsOn = _date('2026-08-05');
+    final beforeStartRecord = _record('2026-08-04', isComplete: true);
+
+    final result = projector.project(
+      habitId: 'habit-1',
+      habitStartsOn: startsOn,
+      from: _date('2026-08-03'),
+      to: _date('2026-08-07'),
+      scheduleVersions: [
+        _weekdaysSchedule(
+          effectiveFrom: startsOn.toString(),
+          weekdaysMask: 0x7f,
+        ),
+      ],
+      pauses: const [],
+      records: [beforeStartRecord],
+    );
+
+    expect(result, hasLength(5));
+    expect(
+      result.take(2).map((day) => day.source),
+      everyElement(DailyRequirementSource.lifecycleExcluded),
+    );
+    expect(result.take(2).every((day) => !day.eligibleForProgress), isTrue);
+    expect(result[1].record, same(beforeStartRecord));
+    expect(result.skip(2).every((day) => day.eligibleForProgress), isTrue);
+  });
+
+  test('rejects duplicate schedule and pause ids before projection', () {
+    final schedule = _weekdaysSchedule(weekdaysMask: 0x7f);
+    final pause = _pause(startsOn: '2026-08-03', endsOn: '2026-08-03');
+
+    expect(
+      () => projector.project(
+        habitId: 'habit-1',
+        habitStartsOn: _date('2026-08-03'),
+        from: _date('2026-08-03'),
+        to: _date('2026-08-03'),
+        scheduleVersions: [schedule, schedule],
+        pauses: const [],
+        records: const [],
+      ),
+      throwsStateError,
+    );
+    expect(
+      () => projector.project(
+        habitId: 'habit-1',
+        habitStartsOn: _date('2026-08-03'),
+        from: _date('2026-08-03'),
+        to: _date('2026-08-03'),
+        scheduleVersions: [schedule],
+        pauses: [pause, pause],
+        records: const [],
+      ),
+      throwsStateError,
+    );
+  });
+
   test('effectiveUntil is exclusive at a schedule version boundary', () {
     final result = projector.project(
       habitId: 'habit-1',
+      habitStartsOn: _date('2026-08-03'),
       from: _date('2026-08-04'),
       to: _date('2026-08-05'),
       scheduleVersions: [
@@ -245,9 +309,36 @@ void main() {
     expect(result.map((day) => day.dailyTargetValueMilli), [10000, 20000]);
   });
 
+  test('radix normalization orders dates across the high-byte boundary', () {
+    final result = projector.project(
+      habitId: 'habit-1',
+      habitStartsOn: _date('0127-12-31'),
+      from: _date('0128-01-01'),
+      to: _date('0128-01-01'),
+      scheduleVersions: [
+        _weekdaysSchedule(
+          id: 'schedule-new-century',
+          effectiveFrom: '0128-01-01',
+          weekdaysMask: 0x7f,
+        ),
+        _weekdaysSchedule(
+          id: 'schedule-old-century',
+          effectiveFrom: '0127-12-31',
+          effectiveUntil: '0128-01-01',
+          weekdaysMask: 0x7f,
+        ),
+      ],
+      pauses: const [],
+      records: const [],
+    );
+
+    expect(result.single.scheduleId, 'schedule-new-century');
+  });
+
   test('an inverted range is empty without requiring schedules', () {
     final result = projector.project(
       habitId: 'habit-1',
+      habitStartsOn: _date('2026-08-03'),
       from: _date('2026-08-04'),
       to: _date('2026-08-03'),
       scheduleVersions: const [],
@@ -261,6 +352,7 @@ void main() {
   test('a single-day range emits exactly one day even without a record', () {
     final result = projector.project(
       habitId: 'habit-1',
+      habitStartsOn: _date('2026-08-03'),
       from: _date('2026-08-03'),
       to: _date('2026-08-03'),
       scheduleVersions: [_weekdaysSchedule(weekdaysMask: 0x7f)],
@@ -277,6 +369,7 @@ void main() {
     final offScheduleRecord = _record('2026-08-04', isComplete: true);
     final result = projector.project(
       habitId: 'habit-1',
+      habitStartsOn: _date('2026-08-03'),
       from: _date('2026-08-04'),
       to: _date('2026-08-04'),
       scheduleVersions: [
@@ -304,6 +397,7 @@ void main() {
       expect(
         () => projector.project(
           habitId: 'habit-1',
+          habitStartsOn: _date('2026-08-03'),
           from: _date('2026-08-03'),
           to: _date('2026-08-03'),
           scheduleVersions: [_weekdaysSchedule(weekdaysMask: 0x7f)],
@@ -319,6 +413,7 @@ void main() {
     expect(
       () => projector.project(
         habitId: 'habit-1',
+        habitStartsOn: _date('2026-08-03'),
         from: _date('2026-08-05'),
         to: _date('2026-08-05'),
         scheduleVersions: [
@@ -336,6 +431,7 @@ void main() {
     expect(
       () => projector.project(
         habitId: 'habit-1',
+        habitStartsOn: _date('2026-08-03'),
         from: _date('2026-08-05'),
         to: _date('2026-08-05'),
         scheduleVersions: [
@@ -354,6 +450,7 @@ void main() {
     final calls = <List<DailyRequirement> Function()>[
       () => projector.project(
         habitId: 'habit-1',
+        habitStartsOn: _date('2026-08-03'),
         from: _date('2026-08-03'),
         to: _date('2026-08-03'),
         scheduleVersions: [_weekdaysSchedule(habitId: 'habit-2')],
@@ -362,6 +459,7 @@ void main() {
       ),
       () => projector.project(
         habitId: 'habit-1',
+        habitStartsOn: _date('2026-08-03'),
         from: _date('2026-08-03'),
         to: _date('2026-08-03'),
         scheduleVersions: [validSchedule],
@@ -370,6 +468,7 @@ void main() {
       ),
       () => projector.project(
         habitId: 'habit-1',
+        habitStartsOn: _date('2026-08-03'),
         from: _date('2026-08-03'),
         to: _date('2026-08-03'),
         scheduleVersions: [validSchedule],
@@ -407,6 +506,7 @@ void main() {
 
     final result = projector.project(
       habitId: 'habit-1',
+      habitStartsOn: _date('2026-08-03'),
       from: _date('2026-08-03'),
       to: _date('2026-08-05'),
       scheduleVersions: scheduleVersions,

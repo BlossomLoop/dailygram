@@ -273,32 +273,83 @@ void main() {
     );
   });
 
-  test('rejects multiple schedule ids or targets within one week', () {
+  test('uses the first quota version and rejects conflicting targets', () {
     final scheduleConflict = _quotaWeek(
       scheduleIdsByDay: const {1: 'quota-old'},
     );
     final targetConflict = _quotaWeek(targetDaysByDay: const {1: 3});
 
-    for (final input in [scheduleConflict, targetConflict]) {
-      expect(
-        () => calculator.calculate(
-          requirements: input,
-          asOf: _date('2026-08-10'),
-        ),
-        throwsStateError,
-      );
-    }
+    final result = calculator.calculate(
+      requirements: scheduleConflict,
+      asOf: _date('2026-08-10'),
+    );
+    expect(result.single.scheduleId, 'quota-old');
+    expect(
+      () => calculator.calculate(
+        requirements: targetConflict,
+        asOf: _date('2026-08-10'),
+      ),
+      throwsStateError,
+    );
   });
 
-  test('rejects a mixed schedule kind within a quota week', () {
+  test('partitions a legacy mixed quota and weekdays week', () {
     final input = _quotaWeek();
-    input[3] = _weekdaysRequirement(input[3].businessDate);
+    for (var index = 3; index < input.length; index++) {
+      input[index] = _weekdaysRequirement(input[index].businessDate);
+    }
+
+    final result = calculator.calculate(
+      requirements: input,
+      asOf: _date('2026-08-10'),
+    );
+
+    expect(result, hasLength(1));
+    expect(result.single.scheduleId, 'quota-1');
+    expect(result.single.availableDays, 3);
+    expect(result.single.effectiveTargetDays, 3);
+    expect(result.single.completedDays, 0);
+    expect(result.single.status, WeeklyQuotaStatus.missed);
+  });
+
+  test('mixed week rejects conflicting quota targets', () {
+    final input = _quotaWeek(targetDaysByDay: const {3: 3});
+    for (var index = 3; index < input.length; index++) {
+      input[index] = _weekdaysRequirement(input[index].businessDate);
+    }
 
     expect(
       () =>
           calculator.calculate(requirements: input, asOf: _date('2026-08-10')),
       throwsStateError,
     );
+  });
+
+  test('a fully lifecycle-excluded quota week is skipped', () {
+    final input = _quotaWeek();
+    for (var index = 0; index < input.length; index++) {
+      final day = input[index];
+      input[index] = DailyRequirement(
+        habitId: day.habitId,
+        businessDate: day.businessDate,
+        scheduleId: day.scheduleId,
+        scheduleKind: day.scheduleKind,
+        weeklyTargetDays: day.weeklyTargetDays,
+        dailyTargetValueMilli: day.dailyTargetValueMilli,
+        eligibleForProgress: false,
+        required: false,
+        source: DailyRequirementSource.lifecycleExcluded,
+        record: day.record,
+      );
+    }
+
+    final result = calculator.calculate(
+      requirements: input,
+      asOf: _date('2026-08-10'),
+    );
+
+    expect(result.single.availableDays, 0);
+    expect(result.single.status, WeeklyQuotaStatus.skipped);
   });
 
   test('rejects quota targets outside the one-to-seven invariant', () {

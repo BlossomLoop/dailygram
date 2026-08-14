@@ -157,6 +157,51 @@ void main() {
     );
   });
 
+  test('legacy mixed week keeps quota records out of weekdays progress', () {
+    final habit = _habit(id: 'mixed');
+    final transition = today;
+    final quota = _quotaSchedule(habit.id, monday: monday, targetDays: 2);
+    final weekdays = _weekdaysSchedule(
+      habit.id,
+      id: 'schedule-mixed-weekdays',
+      monday: transition,
+      weekdaysMask: 0x1f,
+    );
+    final schedules = [
+      HabitScheduleVersion(
+        id: quota.id,
+        habitId: quota.habitId,
+        kind: quota.kind,
+        weekdaysMask: quota.weekdaysMask,
+        weeklyTargetDays: quota.weeklyTargetDays,
+        dailyTargetValueMilli: quota.dailyTargetValueMilli,
+        effectiveFrom: quota.effectiveFrom,
+        effectiveUntil: transition,
+        createdAtUtc: quota.createdAtUtc,
+      ),
+      weekdays,
+    ];
+
+    final result = const TodayProjectionService().project(
+      businessDate: today,
+      habits: [habit],
+      schedules: schedules,
+      pauses: const [],
+      records: [
+        _record(habit.id, monday, valueMilli: 1000, isComplete: true),
+        _record(
+          habit.id,
+          monday.addDays(1),
+          valueMilli: 1000,
+          isComplete: true,
+        ),
+      ],
+    );
+
+    expect(result.single.weeklyCompletedDays, 0);
+    expect(result.single.weeklyTargetDays, 3);
+  });
+
   test('fixed weekdays can start midweek without a pre-start schedule', () {
     final habit = _habit(id: 'new-fixed', startsOn: today);
     final schedule = _weekdaysSchedule(
@@ -313,11 +358,12 @@ Habit _habit({
 
 HabitScheduleVersion _weekdaysSchedule(
   String habitId, {
+  String? id,
   required BusinessDate monday,
   required int weekdaysMask,
 }) {
   return HabitScheduleVersion(
-    id: 'schedule-$habitId',
+    id: id ?? 'schedule-$habitId',
     habitId: habitId,
     kind: ScheduleKind.weekdays,
     weekdaysMask: weekdaysMask,

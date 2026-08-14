@@ -32,6 +32,7 @@ final class ContinuityCalculator {
   WeekdaysContinuityResult calculateWeekdays({
     required List<DailyRequirement> requirements,
     required BusinessDate throughInclusive,
+    required BusinessDate openBusinessDate,
   }) {
     final sorted = _validatedCopy(requirements);
     var running = 0;
@@ -53,7 +54,7 @@ final class ContinuityCalculator {
         if (running > longest) {
           longest = running;
         }
-      } else {
+      } else if (requirement.businessDate != openBusinessDate) {
         running = 0;
       }
     }

@@ -13,6 +13,7 @@ import 'package:dailygram/features/statistics/domain/statistics_projection.dart'
 import 'package:dailygram/features/statistics/domain/statistics_snapshot.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -310,6 +311,38 @@ void main() {
     };
     expect(colors, hasLength(5));
   });
+
+  testWidgets('keeps narrow dark 2x layout and semantic traversal closed', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(240, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      _app(
+        projection: (_) async => _quotaProjection(),
+        themeMode: ThemeMode.dark,
+        textScaler: const TextScaler.linear(2),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('calendar-previous-month')))
+          .height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(
+      tester.getSize(find.byKey(const ValueKey('calendar-next-month'))).height,
+      greaterThanOrEqualTo(48),
+    );
+    final handle = tester.ensureSemantics();
+    final labels = _semanticsLabels(tester).toList(growable: false);
+    printOnFailure('calendar semantics: $labels');
+    _expectSemanticOrder(labels, ['日历', '2026 年 8 月', '2026-08-10', 'Quota']);
+    handle.dispose();
+  });
 }
 
 final _today = BusinessDate.parse('2026-08-10');
@@ -319,6 +352,8 @@ Widget _app({
   projection,
   GoRouter? router,
   BusinessDate? today,
+  ThemeMode themeMode = ThemeMode.light,
+  TextScaler textScaler = TextScaler.noScaling,
 }) {
   final child = ProviderScope(
     overrides: [
@@ -326,11 +361,18 @@ Widget _app({
       calendarMonthProvider.overrideWith((ref, key) => projection(key)),
     ],
     child: router == null
-        ? const MaterialApp(
-            locale: Locale('zh'),
+        ? MaterialApp(
+            locale: const Locale('zh'),
+            theme: ThemeData.light(),
+            darkTheme: ThemeData.dark(),
+            themeMode: themeMode,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: CalendarPage(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+              child: child!,
+            ),
+            home: const CalendarPage(),
           )
         : MaterialApp.router(
             locale: const Locale('zh'),
@@ -340,6 +382,39 @@ Widget _app({
           ),
   );
   return child;
+}
+
+Iterable<String> _semanticsLabels(WidgetTester tester) sync* {
+  final root = tester
+      .binding
+      .renderViews
+      .single
+      .owner!
+      .semanticsOwner!
+      .rootSemanticsNode!;
+  yield* _labelsInTraversalOrder(root);
+}
+
+Iterable<String> _labelsInTraversalOrder(SemanticsNode node) sync* {
+  if (node.label.isNotEmpty) yield node.label;
+  for (final child in node.debugListChildrenInOrder(
+    DebugSemanticsDumpOrder.traversalOrder,
+  )) {
+    yield* _labelsInTraversalOrder(child);
+  }
+}
+
+void _expectSemanticOrder(List<String> values, List<String> needles) {
+  final indexes = [
+    for (final needle in needles)
+      values.indexWhere((value) => value.contains(needle)),
+  ];
+  for (var index = 0; index < needles.length; index++) {
+    expect(indexes[index], greaterThanOrEqualTo(0), reason: needles[index]);
+  }
+  for (var index = 1; index < indexes.length; index++) {
+    expect(indexes[index - 1], lessThan(indexes[index]));
+  }
 }
 
 CalendarMonthProjection _quotaProjection() {

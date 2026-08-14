@@ -7,6 +7,7 @@ import 'package:dailygram/features/statistics/presentation/widgets/statistics_po
 import 'package:dailygram/features/statistics/presentation/widgets/statistics_trend_chart.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class HabitStatisticsPage extends ConsumerStatefulWidget {
@@ -111,10 +112,14 @@ class _HabitStatisticsPageState extends ConsumerState<HabitStatisticsPage> {
                   unit: habit.unit,
                   points: points,
                 ),
-                StatisticsPointList(
-                  recordType: habit.recordType,
-                  unit: habit.unit,
-                  points: points,
+                Semantics(
+                  container: true,
+                  sortKey: OrdinalSortKey(1),
+                  child: StatisticsPointList(
+                    recordType: habit.recordType,
+                    unit: habit.unit,
+                    points: points,
+                  ),
                 ),
               ],
             );

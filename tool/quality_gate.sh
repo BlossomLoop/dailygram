@@ -10,6 +10,9 @@ fail() {
   exit 1
 }
 
+[[ -z "${M7_STATISTICS_PERFORMANCE_CELL:-}" ]] ||
+  fail 'M7 statistics performance worker environment must be unset'
+
 check_offline_manifest() {
   local manifest="$1"
   if grep -Fq 'android.permission.INTERNET' "${manifest}"; then
@@ -161,7 +164,7 @@ check_no_widget_test_content() {
   artifact_entries="$(unzip -Z1 "${artifact}")" ||
     fail "Unable to list Android artifact entries: ${artifact}"
   suspicious_entries="$(printf '%s\n' "${artifact_entries}" | grep -Ei \
-    '(^|/)(androidTest|fixtures?)(/|$)|schema_v[34]\.sqlite|future_schema\.sqlite|widget_rules_v1\.json|anniversary_cases_v1\.json|anniversary_performance_baseline_v1\.json' || true)"
+    '(^|/)(androidTest|fixtures?)(/|$)|schema_v[345]\.sqlite|future_schema\.sqlite|widget_rules_v1\.json|anniversary_cases_v1\.json|anniversary_performance_baseline_v1\.json|statistics_cases_v1\.json|statistics_performance_baseline_v1\.json' || true)"
   [[ -z "${suspicious_entries}" ]] ||
     fail "Test fixture entries leaked into production artifact ${artifact}: ${suspicious_entries}"
 
@@ -278,6 +281,12 @@ check_m7_v5_contract() {
   check_sha256 \
     "test/fixtures/database/schema_v5.sqlite" \
     "d27581c070294cc604aa14e95f86e3347797ada5fe102d8d681bd9e30d28d8e5"
+  check_sha256 \
+    "test/fixtures/statistics/statistics_cases_v1.json" \
+    "1fd697032d03634c498c31a9e34c70477eceec81ac321124eb45fda8b03f3c28"
+  check_sha256 \
+    "test/fixtures/statistics/statistics_performance_baseline_v1.json" \
+    "dad96e909d07b60c43317e8eb3ccf2041ab506e1ba76b6c609975ee1506ab34e"
 }
 
 check_m6_test_inventory() {
@@ -296,6 +305,26 @@ check_m6_test_inventory() {
     fail 'M6 anniversary performance test is missing'
   [[ -f "test/fixtures/anniversaries/anniversary_performance_baseline_v1.json" ]] ||
     fail 'M6 anniversary performance baseline is missing'
+}
+
+check_m7_test_inventory() {
+  local actual
+  local expected
+  actual="$(
+    find "test/integration" -maxdepth 1 -type f -name 'm7_*.dart' \
+      -print | sort
+  )" || fail 'Unable to discover M7 integration test inventory'
+  expected='test/integration/m7_calendar_statistics_flow_test.dart'
+  [[ "${actual}" == "${expected}" ]] ||
+    fail "M7 integration test inventory drifted. actual=[${actual}]"
+  [[ -f "test/features/statistics/application/statistics_performance_test.dart" ]] ||
+    fail 'M7 statistics performance test is missing'
+  [[ -f "test/fixtures/statistics/statistics_cases_v1.json" ]] ||
+    fail 'M7 statistics cases fixture is missing'
+  [[ -f "test/fixtures/statistics/statistics_performance_baseline_v1.json" ]] ||
+    fail 'M7 statistics performance baseline is missing'
+  [[ -f "docs/evidence/m7/.gitkeep" ]] ||
+    fail 'M7 evidence directory is missing'
 }
 
 if [[ -z "${FLUTTER_BIN:-}" ]]; then
@@ -328,6 +357,7 @@ MAIN_MANIFEST="android/app/src/main/AndroidManifest.xml"
 check_offline_manifest "${MAIN_MANIFEST}"
 check_app_android_test_inventory
 check_m6_test_inventory
+check_m7_test_inventory
 
 "${FLUTTER_BIN}" gen-l10n
 "${DART_BIN}" run "tool/generate_database_fixtures.dart" --check

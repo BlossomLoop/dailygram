@@ -29,6 +29,11 @@ class BusinessMonthGrid extends StatelessWidget {
               constraints.maxWidth < _minimumCalendarCellExtent * 7
               ? _minimumCalendarCellExtent * 7
               : constraints.maxWidth;
+          final cellHeight =
+              MediaQuery.textScalerOf(
+                context,
+              ).scale(_minimumCalendarCellExtent) +
+              4;
           return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
@@ -36,9 +41,9 @@ class BusinessMonthGrid extends StatelessWidget {
               child: GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 7,
-                  childAspectRatio: 1,
+                  mainAxisExtent: cellHeight,
                 ),
                 itemCount: value.cells.length,
                 itemBuilder: (context, index) {

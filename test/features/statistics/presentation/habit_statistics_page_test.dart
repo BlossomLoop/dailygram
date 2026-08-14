@@ -6,6 +6,7 @@ import 'package:dailygram/features/statistics/domain/statistics_projection.dart'
 import 'package:dailygram/features/statistics/presentation/habit_statistics_page.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -148,12 +149,55 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'keeps narrow dark 2x lifetime chart and point semantics ordered',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(240, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        _detailApp(
+          habit: _habit(RecordType.count),
+          lifetime: const HabitLifetimeStatistics(
+            habitId: 'habit',
+            cumulativeAchievedHabitDays: 12,
+            currentContinuity: 3,
+            longestContinuity: 8,
+            continuityUnit: ContinuityUnit.day,
+          ),
+          loadTrend: (key) async => _points(key.periodKey),
+          themeMode: ThemeMode.dark,
+          textScaler: const TextScaler.linear(2),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(SegmentedButton<StatisticsPeriod>)).height,
+        greaterThanOrEqualTo(48),
+      );
+      final handle = tester.ensureSemantics();
+      final labels = _semanticsLabels(tester).toList(growable: false);
+      printOnFailure('habit statistics semantics: $labels');
+      _expectSemanticOrder(labels, [
+        'Test habit',
+        '累计达标习惯日',
+        '周',
+        '趋势图',
+        '8月10日',
+      ]);
+      handle.dispose();
+    },
+  );
 }
 
 Widget _detailApp({
   required Habit? habit,
   required HabitLifetimeStatistics? lifetime,
   required Future<List<TrendPoint>?> Function(HabitTrendKey key) loadTrend,
+  ThemeMode themeMode = ThemeMode.light,
+  TextScaler textScaler = TextScaler.noScaling,
 }) {
   return ProviderScope(
     key: UniqueKey(),
@@ -165,13 +209,53 @@ Widget _detailApp({
       habitLifetimeProvider.overrideWith((ref, key) async => lifetime),
       habitTrendProvider.overrideWith((ref, key) => loadTrend(key)),
     ],
-    child: const MaterialApp(
-      locale: Locale('zh'),
+    child: MaterialApp(
+      locale: const Locale('zh'),
+      theme: ThemeData.light(),
+      darkTheme: ThemeData.dark(),
+      themeMode: themeMode,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: HabitStatisticsPage(habitId: 'habit'),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+        child: child!,
+      ),
+      home: const HabitStatisticsPage(habitId: 'habit'),
     ),
   );
+}
+
+Iterable<String> _semanticsLabels(WidgetTester tester) sync* {
+  final root = tester
+      .binding
+      .renderViews
+      .single
+      .owner!
+      .semanticsOwner!
+      .rootSemanticsNode!;
+  yield* _labelsInTraversalOrder(root);
+}
+
+Iterable<String> _labelsInTraversalOrder(SemanticsNode node) sync* {
+  if (node.label.isNotEmpty) yield node.label;
+  for (final child in node.debugListChildrenInOrder(
+    DebugSemanticsDumpOrder.traversalOrder,
+  )) {
+    yield* _labelsInTraversalOrder(child);
+  }
+}
+
+void _expectSemanticOrder(List<String> values, List<String> needles) {
+  final indexes = [
+    for (final needle in needles)
+      values.indexWhere((value) => value.contains(needle)),
+  ];
+  for (var index = 0; index < needles.length; index++) {
+    expect(indexes[index], greaterThanOrEqualTo(0), reason: needles[index]);
+  }
+  for (var index = 1; index < indexes.length; index++) {
+    expect(indexes[index - 1], lessThan(indexes[index]));
+  }
 }
 
 Habit _habit(RecordType type, {HabitStatus status = HabitStatus.active}) =>

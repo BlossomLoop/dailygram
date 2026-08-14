@@ -5,6 +5,7 @@ import 'package:dailygram/features/statistics/domain/statistics_projection.dart'
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 
 class StatisticsTrendChart extends StatelessWidget {
   StatisticsTrendChart({
@@ -26,6 +27,7 @@ class StatisticsTrendChart extends StatelessWidget {
     return Semantics(
       key: const ValueKey('statistics-trend-chart'),
       container: true,
+      sortKey: OrdinalSortKey(0),
       label: l10n.statisticsTrendSummary(points.length, completed),
       child: ExcludeSemantics(
         child: SizedBox(

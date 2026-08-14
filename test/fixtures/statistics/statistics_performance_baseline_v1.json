@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "fixture": "m7_statistics_matrix_v1",
+  "captured_at_utc": "2026-08-14T09:30:00Z",
+  "source_platform": "macOS arm64",
+  "flutter_version": "3.44.8",
+  "measurement": "2 warmups, 5 samples, 3 verification runs, isolated process per cell",
+  "verification_runs": 3,
+  "quorum": 2,
+  "warmups_per_run": 2,
+  "samples_per_run": 5,
+  "cells": {
+    "habits_1": {
+      "read_p50_us": 800,
+      "read_p95_us": 2000,
+      "projection_p50_us": 500,
+      "projection_p95_us": 1200,
+      "peak_rss_delta_kb": 32768
+    },
+    "habits_50": {
+      "read_p50_us": 1800,
+      "read_p95_us": 3500,
+      "projection_p50_us": 3500,
+      "projection_p95_us": 7000,
+      "peak_rss_delta_kb": 32768
+    },
+    "habits_51": {
+      "read_p50_us": 1800,
+      "read_p95_us": 3500,
+      "projection_p50_us": 3500,
+      "projection_p95_us": 7000,
+      "peak_rss_delta_kb": 32768
+    },
+    "habits_500": {
+      "read_p50_us": 4500,
+      "read_p95_us": 7000,
+      "projection_p50_us": 22000,
+      "projection_p95_us": 40000,
+      "peak_rss_delta_kb": 65536
+    },
+    "dense_10y": {
+      "read_p50_us": 1200,
+      "read_p95_us": 2000,
+      "projection_p50_us": 2000,
+      "projection_p95_us": 4000,
+      "peak_rss_delta_kb": 32768
+    }
+  }
+}

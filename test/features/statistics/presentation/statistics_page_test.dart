@@ -5,6 +5,7 @@ import 'package:dailygram/features/statistics/domain/statistics_projection.dart'
 import 'package:dailygram/features/statistics/presentation/statistics_page.dart';
 import 'package:dailygram/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -186,12 +187,59 @@ void main() {
 
     expect(find.byType(ListTile).evaluate().length, lessThan(30));
   });
+
+  testWidgets('keeps narrow dark 2x summary semantics in traversal order', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(240, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      _overviewApp(
+        habits: [_habit('active', 'Active', HabitStatus.active, 0)],
+        themeMode: ThemeMode.dark,
+        textScaler: const TextScaler.linear(2),
+        load: (_) async => StatisticsOverview(
+          aggregate: const PeriodStatistics(
+            completedUnits: 1,
+            targetUnits: 2,
+            eligibleHabitCount: 1,
+            provisional: true,
+          ),
+          byHabit: const {
+            'active': PeriodStatistics(
+              completedUnits: 1,
+              targetUnits: 2,
+              eligibleHabitCount: 1,
+              provisional: true,
+            ),
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getSize(find.byType(SegmentedButton<StatisticsPeriod>)).height,
+      greaterThanOrEqualTo(48),
+    );
+    expect(
+      tester.getSize(find.byType(ListTile)).height,
+      greaterThanOrEqualTo(48),
+    );
+    final handle = tester.ensureSemantics();
+    final labels = _semanticsLabels(tester).toList(growable: false);
+    _expectSemanticOrder(labels, ['统计', '周', '50%', 'Active']);
+    handle.dispose();
+  });
 }
 
 Widget _overviewApp({
   required List<Habit> habits,
   required Future<StatisticsOverview> Function(StatisticsPeriodKey key) load,
   GoRouter? router,
+  ThemeMode themeMode = ThemeMode.light,
+  TextScaler textScaler = TextScaler.noScaling,
 }) {
   return ProviderScope(
     overrides: [
@@ -202,11 +250,18 @@ Widget _overviewApp({
       statisticsOverviewProvider.overrideWith((ref, key) => load(key)),
     ],
     child: router == null
-        ? const MaterialApp(
-            locale: Locale('zh'),
+        ? MaterialApp(
+            locale: const Locale('zh'),
+            theme: ThemeData.light(),
+            darkTheme: ThemeData.dark(),
+            themeMode: themeMode,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: StatisticsPage(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+              child: child!,
+            ),
+            home: const StatisticsPage(),
           )
         : MaterialApp.router(
             locale: const Locale('zh'),
@@ -215,6 +270,39 @@ Widget _overviewApp({
             routerConfig: router,
           ),
   );
+}
+
+Iterable<String> _semanticsLabels(WidgetTester tester) sync* {
+  final root = tester
+      .binding
+      .renderViews
+      .single
+      .owner!
+      .semanticsOwner!
+      .rootSemanticsNode!;
+  yield* _labelsInTraversalOrder(root);
+}
+
+Iterable<String> _labelsInTraversalOrder(SemanticsNode node) sync* {
+  if (node.label.isNotEmpty) yield node.label;
+  for (final child in node.debugListChildrenInOrder(
+    DebugSemanticsDumpOrder.traversalOrder,
+  )) {
+    yield* _labelsInTraversalOrder(child);
+  }
+}
+
+void _expectSemanticOrder(List<String> values, List<String> needles) {
+  final indexes = [
+    for (final needle in needles)
+      values.indexWhere((value) => value.contains(needle)),
+  ];
+  for (var index = 0; index < needles.length; index++) {
+    expect(indexes[index], greaterThanOrEqualTo(0), reason: needles[index]);
+  }
+  for (var index = 1; index < indexes.length; index++) {
+    expect(indexes[index - 1], lessThan(indexes[index]));
+  }
 }
 
 Habit _habit(String id, String name, HabitStatus status, int sortOrder) =>

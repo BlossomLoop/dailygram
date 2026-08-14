@@ -97,7 +97,12 @@ class _CalendarPageState extends ConsumerState<CalendarPage> {
           onPressed: _canChangeMonth(-1) ? () => _changeMonth(-1) : null,
           icon: const Icon(Icons.chevron_left),
         ),
-        Text(l10n.calendarMonthTitle(month.year, month.month)),
+        Expanded(
+          child: Text(
+            l10n.calendarMonthTitle(month.year, month.month),
+            textAlign: TextAlign.center,
+          ),
+        ),
         IconButton(
           key: const ValueKey('calendar-next-month'),
           tooltip: l10n.calendarNextMonth,

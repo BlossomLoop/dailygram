@@ -13,10 +13,12 @@ final class StatisticsProjectionService {
   const StatisticsProjectionService({
     this.requirementProjector = const DailyRequirementProjector(),
     this.weeklyQuotaCalculator = const WeeklyQuotaCalculator(),
+    this.calendarDaySummaryProjector = const CalendarDaySummaryProjector(),
   });
 
   final DailyRequirementProjector requirementProjector;
   final WeeklyQuotaCalculator weeklyQuotaCalculator;
+  final CalendarDaySummaryProjector calendarDaySummaryProjector;
 
   PeriodStatistics projectPeriod({
     required StatisticsSnapshot snapshot,
@@ -96,55 +98,16 @@ final class StatisticsProjectionService {
       key.projectionToInclusive,
     );
     final index = _SnapshotIndex(snapshot);
-    final requirementsByDate = <BusinessDate, List<DailyRequirement>>{};
+    final requirements = <DailyRequirement>[];
     for (final habit in snapshot.habits) {
-      for (final requirement in _requirementsForHabit(index, habit, key)) {
-        if (requirement.businessDate < key.naturalFromInclusive ||
-            requirement.businessDate > key.naturalToInclusive) {
-          continue;
-        }
-        requirementsByDate
-            .putIfAbsent(requirement.businessDate, () => [])
-            .add(requirement);
-      }
+      requirements.addAll(_requirementsForHabit(index, habit, key));
     }
-
-    final result = <CalendarDayProjection>[];
-    var date = key.naturalFromInclusive;
-    while (true) {
-      final requirements = requirementsByDate[date] ?? const [];
-      final required = requirements.where((value) => value.required).toList();
-      final completedRequired = required
-          .where((value) => value.record?.isComplete == true)
-          .length;
-      final completedEligible = requirements
-          .where(
-            (value) =>
-                value.eligibleForProgress && value.record?.isComplete == true,
-          )
-          .length;
-      final status = date > asOf
-          ? CalendarHardGoalStatus.future
-          : required.isEmpty
-          ? CalendarHardGoalStatus.noGoal
-          : completedRequired == required.length
-          ? CalendarHardGoalStatus.complete
-          : completedRequired > 0
-          ? CalendarHardGoalStatus.partial
-          : CalendarHardGoalStatus.missed;
-      result.add(
-        CalendarDayProjection(
-          businessDate: date,
-          hardGoalStatus: status,
-          completedEligibleRecordCount: completedEligible,
-          completedRequiredCount: completedRequired,
-          requiredCount: required.length,
-        ),
-      );
-      if (date == key.naturalToInclusive) break;
-      date = date.addDays(1);
-    }
-    return List<CalendarDayProjection>.unmodifiable(result);
+    return calendarDaySummaryProjector.project(
+      requirements: requirements,
+      fromInclusive: key.naturalFromInclusive,
+      toInclusive: key.naturalToInclusive,
+      asOf: asOf,
+    );
   }
 
   List<TrendPoint> projectTrend({
@@ -304,6 +267,66 @@ final class StatisticsProjectionService {
           weekStartsOn.year == key.anchorBusinessDate.year &&
               weekStartsOn.month == key.anchorBusinessDate.month,
       };
+}
+
+final class CalendarDaySummaryProjector {
+  const CalendarDaySummaryProjector();
+
+  List<CalendarDayProjection> project({
+    required Iterable<DailyRequirement> requirements,
+    required BusinessDate fromInclusive,
+    required BusinessDate toInclusive,
+    required BusinessDate asOf,
+  }) {
+    final requirementsByDate = <BusinessDate, List<DailyRequirement>>{};
+    for (final requirement in requirements) {
+      if (requirement.businessDate < fromInclusive ||
+          requirement.businessDate > toInclusive) {
+        continue;
+      }
+      requirementsByDate
+          .putIfAbsent(requirement.businessDate, () => [])
+          .add(requirement);
+    }
+    final result = <CalendarDayProjection>[];
+    var date = fromInclusive;
+    while (true) {
+      final dailyRequirements = requirementsByDate[date] ?? const [];
+      final required = dailyRequirements
+          .where((value) => value.required)
+          .toList();
+      final completedRequired = required
+          .where((value) => value.record?.isComplete == true)
+          .length;
+      final completedEligible = dailyRequirements
+          .where(
+            (value) =>
+                value.eligibleForProgress && value.record?.isComplete == true,
+          )
+          .length;
+      final status = date > asOf
+          ? CalendarHardGoalStatus.future
+          : required.isEmpty
+          ? CalendarHardGoalStatus.noGoal
+          : completedRequired == required.length
+          ? CalendarHardGoalStatus.complete
+          : completedRequired > 0
+          ? CalendarHardGoalStatus.partial
+          : CalendarHardGoalStatus.missed;
+      result.add(
+        CalendarDayProjection(
+          businessDate: date,
+          hardGoalStatus: status,
+          completedEligibleRecordCount: completedEligible,
+          completedRequiredCount: completedRequired,
+          requiredCount: required.length,
+        ),
+      );
+      if (date == toInclusive) break;
+      date = date.addDays(1);
+    }
+    return List<CalendarDayProjection>.unmodifiable(result);
+  }
 }
 
 final class _SnapshotIndex {

@@ -1845,6 +1845,138 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'全部纪念日'**
   String get todayOpenAnniversaries;
+
+  /// No description provided for @calendarPreviousMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'上个月'**
+  String get calendarPreviousMonth;
+
+  /// No description provided for @calendarNextMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'下个月'**
+  String get calendarNextMonth;
+
+  /// No description provided for @calendarMonthTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{year} 年 {month} 月'**
+  String calendarMonthTitle(int year, int month);
+
+  /// No description provided for @calendarOutsideMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'非当月'**
+  String get calendarOutsideMonth;
+
+  /// No description provided for @calendarSelectDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择日期查看明细'**
+  String get calendarSelectDate;
+
+  /// No description provided for @calendarReadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取月历，请重试'**
+  String get calendarReadFailed;
+
+  /// No description provided for @calendarNoHabitData.
+  ///
+  /// In zh, this message translates to:
+  /// **'当日没有习惯数据'**
+  String get calendarNoHabitData;
+
+  /// No description provided for @calendarNoDailyGoal.
+  ///
+  /// In zh, this message translates to:
+  /// **'无每日必做目标'**
+  String get calendarNoDailyGoal;
+
+  /// No description provided for @calendarCompletedRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 条记录已达标'**
+  String calendarCompletedRecords(int count);
+
+  /// No description provided for @calendarWeekProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'本周 {completed}/{target} 天'**
+  String calendarWeekProgress(int completed, int target);
+
+  /// No description provided for @calendarBackfill.
+  ///
+  /// In zh, this message translates to:
+  /// **'补录'**
+  String get calendarBackfill;
+
+  /// No description provided for @calendarFuture.
+  ///
+  /// In zh, this message translates to:
+  /// **'未来日期'**
+  String get calendarFuture;
+
+  /// No description provided for @calendarDailyGoalComplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日必做目标已完成'**
+  String get calendarDailyGoalComplete;
+
+  /// No description provided for @calendarDailyGoalPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日必做目标部分完成'**
+  String get calendarDailyGoalPartial;
+
+  /// No description provided for @calendarDailyGoalMissed.
+  ///
+  /// In zh, this message translates to:
+  /// **'每日必做目标未完成'**
+  String get calendarDailyGoalMissed;
+
+  /// No description provided for @calendarHabitComplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get calendarHabitComplete;
+
+  /// No description provided for @calendarHabitIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'未完成'**
+  String get calendarHabitIncomplete;
+
+  /// No description provided for @calendarHabitPaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'已暂停'**
+  String get calendarHabitPaused;
+
+  /// No description provided for @calendarHabitOffSchedule.
+  ///
+  /// In zh, this message translates to:
+  /// **'当日不执行'**
+  String get calendarHabitOffSchedule;
+
+  /// No description provided for @calendarHabitBeforeStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'习惯开始前'**
+  String get calendarHabitBeforeStart;
+
+  /// No description provided for @calendarActualAndTarget.
+  ///
+  /// In zh, this message translates to:
+  /// **'实际 {actual}，目标 {target}'**
+  String calendarActualAndTarget(String actual, String target);
+
+  /// No description provided for @calendarNoRecordWithTarget.
+  ///
+  /// In zh, this message translates to:
+  /// **'无记录，目标 {target}'**
+  String calendarNoRecordWithTarget(String target);
 }
 
 class _AppLocalizationsDelegate

@@ -17,6 +17,7 @@ import 'package:dailygram/features/anniversaries/data/drift_anniversary_reposito
 import 'package:dailygram/features/anniversaries/data/lunar_calendar_adapter.dart';
 import 'package:dailygram/features/anniversaries/domain/anniversary_occurrence.dart';
 import 'package:dailygram/features/anniversaries/domain/anniversary_repository.dart';
+import 'package:dailygram/features/calendar/application/calendar_projection_service.dart';
 import 'package:dailygram/features/habits/application/habit_transaction_service.dart';
 import 'package:dailygram/features/habits/application/habit_management_controller.dart';
 import 'package:dailygram/features/habits/application/habit_schedule_preview.dart';
@@ -314,6 +315,10 @@ final statisticsProjectionServiceProvider =
       (ref) => const StatisticsProjectionService(),
     );
 
+final calendarProjectionServiceProvider = Provider<CalendarProjectionService>(
+  (ref) => const CalendarProjectionService(),
+);
+
 final _statisticsRequestGenerationProvider = Provider(
   (ref) => StatisticsRequestGeneration(),
 );
@@ -362,7 +367,7 @@ final statisticsPeriodProvider = FutureProvider.autoDispose
     }, retry: (_, _) => null);
 
 final calendarMonthProvider = FutureProvider.autoDispose
-    .family<List<CalendarDayProjection>, CalendarMonthKey>((ref, key) async {
+    .family<CalendarMonthProjection, CalendarMonthKey>((ref, key) async {
       return _loadStatisticsProjection(ref, key, () async {
         final today = await ref.watch(currentBusinessDateProvider.future);
         final habits = await ref.watch(allHabitsProvider.future);
@@ -378,12 +383,8 @@ final calendarMonthProvider = FutureProvider.autoDispose
               toInclusive: periodKey.projectionToInclusive,
             );
         return ref
-            .watch(statisticsProjectionServiceProvider)
-            .projectCalendarDays(
-              snapshot: snapshot,
-              key: periodKey,
-              asOf: today,
-            );
+            .watch(calendarProjectionServiceProvider)
+            .project(snapshot: snapshot, month: key, asOf: today);
       });
     }, retry: (_, _) => null);
 

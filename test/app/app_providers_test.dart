@@ -199,7 +199,7 @@ void main() {
         habitLifetimeProvider(lifetimeKey).future,
       );
 
-      expect(calendar, hasLength(31));
+      expect(calendar.cells.where((cell) => cell.inMonth), hasLength(31));
       expect(lifetime?.habitId, archived.id);
       expect(reader.periodCalls.first.habitIds, {archived.id});
       expect(reader.periodCalls.first.from, BusinessDate.parse('2026-07-27'));

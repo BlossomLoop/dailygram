@@ -947,4 +947,80 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get todayOpenAnniversaries => '全部纪念日';
+
+  @override
+  String get calendarPreviousMonth => '上个月';
+
+  @override
+  String get calendarNextMonth => '下个月';
+
+  @override
+  String calendarMonthTitle(int year, int month) {
+    return '$year 年 $month 月';
+  }
+
+  @override
+  String get calendarOutsideMonth => '非当月';
+
+  @override
+  String get calendarSelectDate => '选择日期查看明细';
+
+  @override
+  String get calendarReadFailed => '无法读取月历，请重试';
+
+  @override
+  String get calendarNoHabitData => '当日没有习惯数据';
+
+  @override
+  String get calendarNoDailyGoal => '无每日必做目标';
+
+  @override
+  String calendarCompletedRecords(int count) {
+    return '$count 条记录已达标';
+  }
+
+  @override
+  String calendarWeekProgress(int completed, int target) {
+    return '本周 $completed/$target 天';
+  }
+
+  @override
+  String get calendarBackfill => '补录';
+
+  @override
+  String get calendarFuture => '未来日期';
+
+  @override
+  String get calendarDailyGoalComplete => '每日必做目标已完成';
+
+  @override
+  String get calendarDailyGoalPartial => '每日必做目标部分完成';
+
+  @override
+  String get calendarDailyGoalMissed => '每日必做目标未完成';
+
+  @override
+  String get calendarHabitComplete => '已完成';
+
+  @override
+  String get calendarHabitIncomplete => '未完成';
+
+  @override
+  String get calendarHabitPaused => '已暂停';
+
+  @override
+  String get calendarHabitOffSchedule => '当日不执行';
+
+  @override
+  String get calendarHabitBeforeStart => '习惯开始前';
+
+  @override
+  String calendarActualAndTarget(String actual, String target) {
+    return '实际 $actual，目标 $target';
+  }
+
+  @override
+  String calendarNoRecordWithTarget(String target) {
+    return '无记录，目标 $target';
+  }
 }

@@ -45,22 +45,26 @@ final class DriftPauseRepository implements PauseRepository {
   }
 
   @override
+  Future<domain.HabitPause> getOpen({required String habitId}) {
+    return _guard(() async {
+      final query = _database.select(_database.habitPauses)
+        ..where((row) => row.habitId.equals(habitId) & row.endsOn.isNull());
+      final rows = await query.get();
+      if (rows.isEmpty) {
+        throw TransactionFailure.notFound(cause: habitId);
+      }
+      if (rows.length != 1) {
+        throw TransactionFailure.conflict(cause: habitId);
+      }
+      return _fromRow(rows.single);
+    });
+  }
+
+  @override
   Future<domain.HabitPause> closeOpen(CloseOpenPauseCommand command) {
     return _guard(() {
       return _database.transaction(() async {
-        final query = _database.select(_database.habitPauses)
-          ..where(
-            (row) => row.habitId.equals(command.habitId) & row.endsOn.isNull(),
-          );
-        final rows = await query.get();
-        if (rows.isEmpty) {
-          throw TransactionFailure.notFound(cause: command.habitId);
-        }
-        if (rows.length != 1) {
-          throw TransactionFailure.conflict(cause: command.habitId);
-        }
-
-        final openPause = _fromRow(rows.single);
+        final openPause = await getOpen(habitId: command.habitId);
         if (command.endsOn < openPause.startsOn) {
           throw TransactionFailure.validation(cause: command.endsOn);
         }
@@ -78,6 +82,42 @@ final class DriftPauseRepository implements PauseRepository {
           throw TransactionFailure.conflict(cause: openPause.id);
         }
         return closedPause;
+      });
+    });
+  }
+
+  @override
+  Future<domain.HabitPause> reopenClosed(ReopenClosedPauseCommand command) {
+    return _guard(() {
+      return _database.transaction(() async {
+        final query = _database.select(_database.habitPauses)
+          ..where(
+            (row) =>
+                row.id.equals(command.pauseId) &
+                row.habitId.equals(command.habitId) &
+                row.endsOn.equals(command.expectedEndsOn.toString()),
+          );
+        final row = await query.getSingleOrNull();
+        if (row == null) {
+          throw TransactionFailure.conflict(cause: command.pauseId);
+        }
+        final reopened = _fromRow(row).copyWith(endsOn: null);
+        await _assertNoOverlap(reopened, excludingId: reopened.id);
+
+        final update = _database.update(_database.habitPauses)
+          ..where(
+            (candidate) =>
+                candidate.id.equals(command.pauseId) &
+                candidate.habitId.equals(command.habitId) &
+                candidate.endsOn.equals(command.expectedEndsOn.toString()),
+          );
+        final affected = await update.write(
+          const drift_db.HabitPausesCompanion(endsOn: Value(null)),
+        );
+        if (affected != 1) {
+          throw TransactionFailure.conflict(cause: command.pauseId);
+        }
+        return reopened;
       });
     });
   }

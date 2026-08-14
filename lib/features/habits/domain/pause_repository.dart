@@ -6,6 +6,14 @@ abstract interface class PauseRepository {
 
   Future<HabitPause> closeOpen(CloseOpenPauseCommand command);
 
+  Future<HabitPause> reopenClosed(ReopenClosedPauseCommand command);
+
+  /// Reads the habit's only open pause.
+  ///
+  /// Implementations throw [TransactionFailure.notFound] when none exists and
+  /// [TransactionFailure.conflict] when persisted data contains more than one.
+  Future<HabitPause> getOpen({required String habitId});
+
   Future<HabitPause?> findOnDate({
     required String habitId,
     required BusinessDate onDate,
@@ -40,4 +48,17 @@ final class CloseOpenPauseCommand {
 
   final String habitId;
   final BusinessDate endsOn;
+}
+
+/// Reopens one exact pause that currently ends on [expectedEndsOn].
+final class ReopenClosedPauseCommand {
+  const ReopenClosedPauseCommand({
+    required this.pauseId,
+    required this.habitId,
+    required this.expectedEndsOn,
+  });
+
+  final String pauseId;
+  final String habitId;
+  final BusinessDate expectedEndsOn;
 }

@@ -147,6 +147,14 @@ final class _PauseRepository implements PauseRepository {
       throw UnsupportedError('not used');
 
   @override
+  Future<HabitPause> getOpen({required String habitId}) =>
+      throw UnsupportedError('not used');
+
+  @override
+  Future<HabitPause> reopenClosed(ReopenClosedPauseCommand command) =>
+      throw UnsupportedError('not used');
+
+  @override
   Future<int> countAvailableDaysInWeek({
     required String habitId,
     required BusinessDate weekStartsOn,

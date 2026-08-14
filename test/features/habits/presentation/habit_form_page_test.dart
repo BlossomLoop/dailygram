@@ -24,10 +24,60 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('schedule transition preview keeps weekly boundaries closed', () {
+    final friday = BusinessDate.parse('2026-08-07');
+    final monday = BusinessDate.parse('2026-08-03');
+    final saturday = BusinessDate.parse('2026-08-08');
+    final nextMonday = BusinessDate.parse('2026-08-10');
+
+    for (final transition in [
+      (
+        from: ScheduleKind.weekdays,
+        to: ScheduleKind.weekdays,
+        expected: saturday,
+      ),
+      (
+        from: ScheduleKind.weekdays,
+        to: ScheduleKind.weeklyQuota,
+        expected: nextMonday,
+      ),
+      (
+        from: ScheduleKind.weeklyQuota,
+        to: ScheduleKind.weekdays,
+        expected: nextMonday,
+      ),
+      (
+        from: ScheduleKind.weeklyQuota,
+        to: ScheduleKind.weeklyQuota,
+        expected: nextMonday,
+      ),
+    ]) {
+      expect(
+        previewScheduleEffectiveDate(
+          today: friday,
+          habitStartsOn: monday,
+          from: transition.from,
+          to: transition.to,
+          hasCurrentWeekRecord: false,
+          currentScheduleEffectiveFrom:
+              transition.from == ScheduleKind.weeklyQuota ? monday : null,
+        ),
+        transition.expected,
+        reason:
+            '${transition.from.databaseCode} -> '
+            '${transition.to.databaseCode}',
+      );
+    }
+  });
+
   test('weekly quota preview matches Monday record boundary rules', () {
     final monday = BusinessDate.parse('2026-08-03');
     final tuesday = monday.addDays(1);
-    final currentSchedule = _schedule('habit-1');
+    final currentSchedule = _schedule('habit-1').copyWith(
+      kind: ScheduleKind.weeklyQuota,
+      weekdaysMask: 0,
+      weeklyTargetDays: 3,
+    );
 
     expect(
       previewWeeklyQuotaEffectiveDate(
@@ -60,8 +110,8 @@ void main() {
 
   test('future habit previews never precede their replaceable boundary', () {
     final today = BusinessDate.parse('2026-08-03');
-    final startsOn = BusinessDate.parse('2026-08-12');
-    final quotaBoundary = BusinessDate.parse('2026-08-10');
+    final startsOn = BusinessDate.parse('2026-09-16');
+    final quotaBoundary = BusinessDate.parse('2026-09-14');
     final quota = HabitScheduleVersion(
       id: 'quota-1',
       habitId: 'habit-1',
@@ -93,7 +143,7 @@ void main() {
         currentSchedule: _schedule('habit-1'),
         hasCurrentWeekRecord: false,
       ),
-      BusinessDate.parse('2026-08-17'),
+      BusinessDate.parse('2026-09-21'),
     );
   });
 
@@ -840,6 +890,47 @@ void main() {
     expect(find.text('下周一（2026-08-03）生效'), findsOneWidget);
   });
 
+  testWidgets('quota to weekdays shows and submits the next Monday', (
+    tester,
+  ) async {
+    final habit = _habit();
+    final quotaSchedule = _schedule(habit.id).copyWith(
+      kind: ScheduleKind.weeklyQuota,
+      weekdaysMask: 0,
+      weeklyTargetDays: 3,
+    );
+    final commands = _CommandsFake();
+    final nextMonday = BusinessDate.parse('2026-08-03');
+    await tester.pumpWidget(
+      _form(
+        habitId: habit.id,
+        habit: habit,
+        schedule: quotaSchedule,
+        effectiveDate: nextMonday,
+        commands: commands,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pump();
+    await tester.tap(find.text('固定星期'));
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.textContaining(nextMonday.toString()),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('本次周期修改将于 2026-08-03 生效'), findsOneWidget);
+    await _tapSave(tester);
+    await tester.pumpAndSettle();
+
+    final replacement =
+        commands.edits.single.scheduleReplacement
+            as ReplaceWeekdaysScheduleRequest;
+    expect(replacement.effectiveFrom, nextMonday);
+  });
+
   testWidgets('future quota beyond next week uses the generic date hint', (
     tester,
   ) async {
@@ -860,6 +951,48 @@ void main() {
 
     expect(find.text('本次周期修改将于 2026-08-17 生效'), findsOneWidget);
     expect(find.text('下周一（2026-08-17）生效'), findsNothing);
+  });
+
+  testWidgets('future quota to weekdays submits its initial quota boundary', (
+    tester,
+  ) async {
+    final startsOn = BusinessDate.parse('2026-09-16');
+    final boundary = BusinessDate.parse('2026-09-14');
+    final habit = _habit().copyWith(startsOn: startsOn);
+    final schedule = _schedule(habit.id).copyWith(
+      kind: ScheduleKind.weeklyQuota,
+      weekdaysMask: 0,
+      weeklyTargetDays: 3,
+      effectiveFrom: boundary,
+    );
+    final commands = _CommandsFake();
+    await tester.pumpWidget(
+      _form(
+        habitId: habit.id,
+        habit: habit,
+        schedule: schedule,
+        commands: commands,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pump();
+    await tester.tap(find.text('固定星期'));
+    await tester.pump();
+    await tester.scrollUntilVisible(
+      find.textContaining(boundary.toString()),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('本次周期修改将于 2026-09-14 生效'), findsOneWidget);
+    await _tapSave(tester);
+    await tester.pumpAndSettle();
+
+    final replacement =
+        commands.edits.single.scheduleReplacement
+            as ReplaceWeekdaysScheduleRequest;
+    expect(replacement.effectiveFrom, boundary);
   });
 
   testWidgets('edit skips an unchanged schedule version', (tester) async {

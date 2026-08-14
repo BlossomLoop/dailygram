@@ -144,14 +144,15 @@ git commit -m "feat(database): migrate habit lifecycle to schema v5" -m "Co-auth
 **Files:**
 - Modify: `lib/features/habits/application/habit_schedule_preview.dart`
 - Modify: `lib/features/habits/application/habit_transaction_service.dart`
-- Modify: `lib/features/habits/application/habit_form_draft.dart`
+- Modify: `lib/features/habits/domain/pause_repository.dart`
+- Modify: `lib/features/habits/data/drift_pause_repository.dart`
 - Modify: `lib/features/habits/presentation/habit_form_page.dart`
-- Modify: `lib/l10n/app_zh.arb`
-- Regenerate: `lib/l10n/app_localizations*.dart`
 - Modify: `test/features/habits/application/habit_transaction_service_test.dart`
+- Modify: `test/features/habits/data/drift_pause_repository_test.dart`
+- Modify: `test/features/habits/domain/habit_repository_contract_test.dart`
 - Modify: `test/features/habits/presentation/habit_form_page_test.dart`
 
-- [ ] **Step 1: Write lifecycle transaction RED tests**
+- [x] **Step 1: Write lifecycle transaction RED tests**
 
 Cover active→archive creates an open pause on the exact current business date, paused→archive preserves its open pause, restore closes it, duplicates conflict without a partial status write, and rollback preserves the original row.
 
@@ -162,7 +163,7 @@ await service.restoreHabit(const RestoreHabitRequest(habitId: 'h1'));
 expect((await pauseRepository.findOnDate(habitId: 'h1', onDate: today))?.endsOn, today);
 ```
 
-- [ ] **Step 2: Write schedule transition RED tests**
+- [x] **Step 2: Write schedule transition RED tests**
 
 Freeze this matrix:
 
@@ -175,7 +176,7 @@ expect(previewScheduleEffectiveDate(today: friday, startsOn: monday, from: weekl
 
 Run focused application and form tests. Expected: old preview permits a quota→weekdays Saturday and archive closes instead of preserving the exclusion interval.
 
-- [ ] **Step 3: Implement one transition function and atomic archive/restore**
+- [x] **Step 3: Implement one transition function and atomic archive/restore**
 
 Replace separate preview decisions with:
 
@@ -198,11 +199,11 @@ BusinessDate previewScheduleEffectiveDate({
 
 Keep the existing no-record Monday optimization only when both current and replacement remain quota and the effective boundary is exactly that Monday. Archive active creates a pause; archive paused leaves it open; restore closes it before status update.
 
-- [ ] **Step 4: Verify UI copy and GREEN**
+- [x] **Step 4: Verify UI copy and GREEN**
 
-Generate l10n and run the two focused suites. Expected: exact effective date is visible, archive/restore state remains atomic, and existing weekdays-only edits keep next-day behavior.
+Reuse the existing generic exact-date copy and run the focused suites. Expected: exact effective date is visible, archive/restore state remains atomic, and existing weekdays-only edits keep next-day behavior.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add lib/features/habits lib/l10n test/features/habits

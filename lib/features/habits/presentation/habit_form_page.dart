@@ -177,9 +177,13 @@ class _HabitFormPageState extends ConsumerState<HabitFormPage> {
             ? schedule.weekdaysMask
             : 0x7f,
         weeklyTargetDays: schedule.weeklyTargetDays,
-        startsOn: previewWeekdaysEffectiveDate(
+        startsOn: previewScheduleEffectiveDate(
           today: today,
           habitStartsOn: habit.startsOn,
+          from: schedule.kind,
+          to: ScheduleKind.weekdays,
+          hasCurrentWeekRecord: false,
+          currentScheduleEffectiveFrom: schedule.effectiveFrom,
         ),
         reminder: ReminderFormDraft.fromConfig(reminder),
       ),

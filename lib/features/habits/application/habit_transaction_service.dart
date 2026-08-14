@@ -255,18 +255,54 @@ final class HabitTransactionService {
       if (current == null) {
         throw TransactionFailure.notFound(cause: request.habitId);
       }
-      if (current.status == HabitStatus.paused) {
-        await _pauseRepository.closeOpen(
-          CloseOpenPauseCommand(
-            habitId: current.id,
-            endsOn: await _currentBusinessDate(),
-          ),
+      final changedAtUtc = _nowUtc();
+      final businessDate = await _currentBusinessDate();
+      if (current.status == HabitStatus.archived) {
+        final openPause = await _pauseRepository.getOpen(habitId: current.id);
+        if (openPause.startsOn > businessDate) {
+          throw TransactionFailure.conflict(cause: openPause);
+        }
+        return;
+      }
+      if (current.status == HabitStatus.active) {
+        final coveringPause = await _pauseRepository.findOnDate(
+          habitId: current.id,
+          onDate: businessDate,
         );
+        if (coveringPause == null) {
+          await _pauseRepository.create(
+            CreatePauseCommand(
+              pause: _validated(
+                () => HabitPause(
+                  id: _nextId(),
+                  habitId: current.id,
+                  startsOn: businessDate,
+                  createdAtUtc: changedAtUtc,
+                ),
+              ),
+            ),
+          );
+        } else if (coveringPause.endsOn == businessDate) {
+          await _pauseRepository.reopenClosed(
+            ReopenClosedPauseCommand(
+              pauseId: coveringPause.id,
+              habitId: current.id,
+              expectedEndsOn: businessDate,
+            ),
+          );
+        } else {
+          throw TransactionFailure.conflict(cause: coveringPause);
+        }
+      } else {
+        final openPause = await _pauseRepository.getOpen(habitId: current.id);
+        if (openPause.startsOn > businessDate) {
+          throw TransactionFailure.conflict(cause: openPause);
+        }
       }
       await _habitRepository.archive(
         habit_repository.ArchiveHabitCommand(
           habitId: request.habitId,
-          updatedAtUtc: _nowUtc(),
+          updatedAtUtc: changedAtUtc,
         ),
       );
     });
@@ -278,15 +314,30 @@ final class HabitTransactionService {
       if (current == null) {
         throw TransactionFailure.notFound(cause: request.habitId);
       }
+      if (current.status == HabitStatus.active) {
+        try {
+          final openPause = await _pauseRepository.getOpen(habitId: current.id);
+          throw TransactionFailure.conflict(cause: openPause);
+        } on TransactionNotFoundFailure {
+          return;
+        }
+      }
       if (current.status != HabitStatus.archived) {
         throw TransactionFailure.conflict(cause: current.status);
       }
+      final changedAtUtc = _nowUtc();
+      await _pauseRepository.closeOpen(
+        CloseOpenPauseCommand(
+          habitId: current.id,
+          endsOn: await _currentBusinessDate(),
+        ),
+      );
       await _habitRepository.update(
         habit_repository.UpdateHabitCommand(
           habit: _validated(
             () => current.copyWith(
               status: HabitStatus.active,
-              updatedAtUtc: _nowUtc(),
+              updatedAtUtc: changedAtUtc,
             ),
           ),
         ),
@@ -349,11 +400,23 @@ final class HabitTransactionService {
     if (habit == null) {
       throw TransactionFailure.notFound(cause: request.habitId);
     }
-    final earliestEffectiveDate = previewWeekdaysEffectiveDate(
+    final currentSchedule = await _scheduleRepository.resolveEffective(
+      habitId: request.habitId,
+      onDate: habit.startsOn > today ? habit.startsOn : today,
+    );
+    final earliestEffectiveDate = previewScheduleEffectiveDate(
       today: today,
       habitStartsOn: habit.startsOn,
+      from: currentSchedule.kind,
+      to: ScheduleKind.weekdays,
+      hasCurrentWeekRecord: false,
+      currentScheduleEffectiveFrom: currentSchedule.effectiveFrom,
     );
-    if (request.effectiveFrom < earliestEffectiveDate) {
+    final requiresWeeklyBoundary =
+        currentSchedule.kind == ScheduleKind.weeklyQuota;
+    if (requiresWeeklyBoundary
+        ? request.effectiveFrom != earliestEffectiveDate
+        : request.effectiveFrom < earliestEffectiveDate) {
       throw TransactionFailure.validation(cause: request.effectiveFrom);
     }
     final current = await _resolveCurrentSchedule(

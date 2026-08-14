@@ -355,6 +355,12 @@ final class _PauseFake implements PauseRepository {
   Future<HabitPause> closeOpen(CloseOpenPauseCommand command) =>
       throw UnsupportedError('not used');
   @override
+  Future<HabitPause> getOpen({required String habitId}) =>
+      throw UnsupportedError('not used');
+  @override
+  Future<HabitPause> reopenClosed(ReopenClosedPauseCommand command) =>
+      throw UnsupportedError('not used');
+  @override
   Future<HabitPause?> findOnDate({
     required String habitId,
     required BusinessDate onDate,

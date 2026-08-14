@@ -740,14 +740,33 @@ final class _MemoryPauseRepository implements PauseRepository {
 
   @override
   Future<HabitPause> closeOpen(CloseOpenPauseCommand command) async {
+    final open = await getOpen(habitId: command.habitId);
+    final index = _pauses.indexWhere((pause) => pause.id == open.id);
+    final closed = open.copyWith(endsOn: command.endsOn);
+    _pauses[index] = closed;
+    return closed;
+  }
+
+  @override
+  Future<HabitPause> reopenClosed(ReopenClosedPauseCommand command) async {
+    final index = _pauses.indexWhere(
+      (pause) =>
+          pause.id == command.pauseId &&
+          pause.habitId == command.habitId &&
+          pause.endsOn == command.expectedEndsOn,
+    );
+    if (index == -1) {
+      throw const TransactionFailure.conflict();
+    }
+    final reopened = _pauses[index].copyWith(endsOn: null);
+    _pauses[index] = reopened;
+    return reopened;
+  }
+
+  @override
+  Future<HabitPause> getOpen({required String habitId}) async {
     final matches = _pauses
-        .asMap()
-        .entries
-        .where(
-          (entry) =>
-              entry.value.habitId == command.habitId &&
-              entry.value.endsOn == null,
-        )
+        .where((pause) => pause.habitId == habitId && pause.endsOn == null)
         .toList();
     if (matches.isEmpty) {
       throw const TransactionFailure.notFound();
@@ -755,10 +774,7 @@ final class _MemoryPauseRepository implements PauseRepository {
     if (matches.length > 1) {
       throw const TransactionFailure.conflict();
     }
-    final match = matches.single;
-    final closed = match.value.copyWith(endsOn: command.endsOn);
-    _pauses[match.key] = closed;
-    return closed;
+    return matches.single;
   }
 
   @override

@@ -242,6 +242,42 @@ void main() {
     expect(await _endsOn(database, pause.id), endsOn.toString());
   });
 
+  test('reopenClosed atomically reopens the exact closed pause', () async {
+    final endsOn = BusinessDate.parse('2026-08-03');
+    final pause = _pause(endsOn: endsOn);
+    await repository.create(CreatePauseCommand(pause: pause));
+
+    final reopened = await repository.reopenClosed(
+      ReopenClosedPauseCommand(
+        pauseId: pause.id,
+        habitId: pause.habitId,
+        expectedEndsOn: endsOn,
+      ),
+    );
+
+    expect(reopened, pause.copyWith(endsOn: null));
+    expect(await repository.getOpen(habitId: pause.habitId), reopened);
+  });
+
+  test('reopenClosed rejects a stale expected end without mutation', () async {
+    final endsOn = BusinessDate.parse('2026-08-03');
+    final pause = _pause(endsOn: endsOn);
+    await repository.create(CreatePauseCommand(pause: pause));
+
+    await expectLater(
+      repository.reopenClosed(
+        ReopenClosedPauseCommand(
+          pauseId: pause.id,
+          habitId: pause.habitId,
+          expectedEndsOn: endsOn.addDays(-1),
+        ),
+      ),
+      throwsA(isA<TransactionConflictFailure>()),
+    );
+
+    expect(await _endsOn(database, pause.id), endsOn.toString());
+  });
+
   test('closeOpen reports no open pause as not found', () async {
     await expectLater(
       repository.closeOpen(
